@@ -7,6 +7,7 @@
  const wait=async fn=>{for(let i=0;i<600;i++){if(fn())return;await pause(25)}throw Error('等待超时')};
  let entry;
  try{
+  reqnode(path.join(_options.userDataPath,'typora_code/assets/update/workspace_update_service.cjs')).check_update=async()=>undefined;
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')));await pause(1500);
   for(const title of ['Windows PowerShell','Git Bash']){
    command('terminal_toggle');await wait(()=>document.querySelector('.linux-note-terminal')?.dataset.state==='running');
@@ -20,10 +21,17 @@
    reqnode('child_process').execFileSync('git',['init',path.join(base,'workspace')],{windowsHide:true,stdio:'ignore'});
    const ps=title.includes('PowerShell');
    // The first output may simply be the startup banner, and the test command should be submitted after the real prompt appears.
-   await wait(()=>ps?/>[\t ]*(?:\n|$)/.test(text()):/(?:^|\n)\$\s*(?:\n|$)/.test(text()));
-   surface.focus();await pause(500);
-   term.paste(ps?"1..200 | % { 'NATIVE_HISTORY_' + $_ }; 'NATIVE_DONE'":"for i in {1..200}; do echo NATIVE_HISTORY_$i; done; echo NATIVE_DONE");term.textarea.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true}));
+   const prompts=()=>text().split('\n').filter(row=>ps?/>\s*$/.test(row):/^\$\s*$/.test(row)).length;
+   await wait(()=>prompts()>0);surface.focus();
+   const previous_prompts=prompts();term.input('\r',true);
+   await wait(()=>prompts()>previous_prompts);
+   const verify_home=ps
+    ? "if (($env:USERPROFILE -eq $PWD.Path) -and ([Environment]::GetCommandLineArgs() -contains '-NoProfile')) { 'PRIVATE_SHELL_HOME' }; "
+    : "if [[ \"$HOME\" -ef . ]]; then echo PRIVATE_SHELL_HOME; fi; ";
+   // Seed the scrollback through xterm's public input channel, independent of shell paste negotiation.
+   term.input(verify_home+(ps?"1..200 | % { 'NATIVE_HISTORY_' + $_ }; 'NATIVE_DONE'":"for i in {1..200}; do echo NATIVE_HISTORY_$i; done; echo NATIVE_DONE"),true);term.textarea.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true}));
    term.textarea.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}));await wait(()=>text().includes('NATIVE_HISTORY_200'));await pause(500);
+   assert(text().split('\n').some(row=>row.trim()==='PRIVATE_SHELL_HOME'),title+' uses the isolated home');
    assert(term.options.windowsPty?.backend==='conpty','ConPTY前后端匹配');const sample={title,mode:term.modes,base:term.buffer.active.baseY,before:term.buffer.active.viewportY};samples.push(sample);
    const wheel=new WheelEvent('wheel',{deltaY:-180,bubbles:true,cancelable:true});Object.defineProperty(wheel,'wheelDeltaY',{value:360});term.element.querySelector('.xterm-screen').dispatchEvent(wheel);await pause(350);
    sample.after=term.buffer.active.viewportY;assert(sample.after<sample.before,title+'滚轮改变历史视口');sample.first=text().includes('NATIVE_HISTORY_1');sample.wheel_prevented=wheel.defaultPrevented;

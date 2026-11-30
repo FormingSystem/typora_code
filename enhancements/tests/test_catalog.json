@@ -6034,7 +6034,8 @@
       "implementation": [
         "enhancements/src/terminal_workspace.ts",
         "enhancements/src/terminal_session.ts",
-        "enhancements/src/terminal_surface.ts"
+        "enhancements/src/terminal_surface.ts",
+        "enhancements/fixtures/terminal_scrollback_setup.js"
       ],
       "related_modules": [
         "keyboard",
@@ -6044,15 +6045,14 @@
       ],
       "script": "enhancements/fixtures/terminal_scrollback_native.js",
       "environment": "原始Typora 1.14.10独立副本、Windows私有桌面、真实ConPTY",
-      "preconditions": "使用prepare_stability_native.py准备当前清单资产；不操作用户窗口。",
+      "preconditions": "已验证的私有终端 Node、支持 ConPTY 的 Windows、Windows PowerShell 和 Git for Windows Bash。提前加载测试设置，将 Shell 主目录、Git 配置和历史与用户环境隔离。",
       "steps": [
         "PowerShell与Git Bash各200行输出、滚轮、100次Enter；记录默认提示符输出尾延迟"
       ],
       "expected": [
-        "历史视口移动、100次输入单次传递；尾延迟仅报告，默认Git提示符仍有积压"
+        "两种 Shell 的历史视口均能滚动，100 次 Enter 各转发一次，分别记录提示符输出尾延迟。"
       ],
       "timeout_ms": 60000,
-      "manual_reason": "需按脚本参数准备独立原生宿主/系统运行环境；禁止默认使用用户安装或真实剪贴板",
       "runner": "enhancements/scripts/run_private_desktop.ps1",
       "platform": "win32"
     },

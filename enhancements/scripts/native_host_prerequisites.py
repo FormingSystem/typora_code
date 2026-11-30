@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import platform
+import shutil
 import sys
 from pathlib import Path
 
@@ -26,7 +27,8 @@ PLUGIN_ARCHIVES = {
     'community_mapper_plugin': 'eb38a5f5a9e5388edcd06d86fecf1d7e22971b4403f16a0355500c27364ea756',
 }
 NIGHT_SHA256 = '8a88f1e138d30240234cdfd50fe7e7efc393dda4de4ff4284e6fa2aedb6b5f25'
-EARLY_FIXTURES = {'terminal_scrollbar_native.js': 'terminal_scrollbar_setup.js'}
+EARLY_FIXTURES = {'terminal_scrollbar_native.js': 'terminal_scrollbar_setup.js',
+                  'terminal_scrollback_native.js': 'terminal_scrollback_setup.js'}
 
 
 def digest(file):
@@ -60,6 +62,21 @@ def original_night_root(host_root):
 
 
 def check_samples(fixture, host_root):
+    if fixture == 'terminal_scrollback_native.js':
+        if platform.system() != 'Windows' or sys.getwindowsversion().build < 18309:
+            raise ValueError('Windows ConPTY support is required')
+        windows = Path(os.environ['SystemRoot'])
+        if not (windows/'System32/WindowsPowerShell/v1.0/powershell.exe').is_file():
+            raise ValueError('Windows PowerShell is required')
+        git = shutil.which('git.exe')
+        if not git or not any((root/'cmd/git.exe').is_file() and
+                              any((root/relative).is_file() for relative in ('bin/bash.exe', 'usr/bin/bash.exe'))
+                              for root in Path(git).parents):
+            raise ValueError('Git for Windows and its Git Bash are required')
+        release = json.loads((REPOSITORY/'enhancements/node_runtime.json').read_text(encoding='utf-8'))
+        node = Path(os.environ['APPDATA'])/'Typora/linux_note_enhancements/terminal_runtime/node'/release['version']/'node.exe'
+        if not node.is_file() or digest(node) not in {item['executable_sha256'] for item in release['archives'].values()}:
+            raise ValueError('Verified private terminal Node runtime required')
     if fixture == 'terminal_scrollbar_native.js':
         if platform.system() != 'Windows' or sys.getwindowsversion().build != 19045:
             raise ValueError(f'Windows 10 22H2 (build 19045) required; observed {platform.platform()}')

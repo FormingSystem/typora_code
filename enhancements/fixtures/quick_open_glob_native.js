@@ -5,6 +5,7 @@
  const wait=async(fn,label)=>{for(let i=0;i<400;i++){if(fn())return;await pause(20);}throw Error(label);};
  const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);};
  try{
+  reqnode(path.join(_options.userDataPath,'typora_code/assets/update/workspace_update_service.cjs')).check_update=async()=>undefined;
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')),'窗口就绪');await pause(600);
   const core=window[Symbol.for('typora-code:workspace')],files=core.app[Symbol.for('linux-note.workspace-files@v1')].host,root=files.context_root();
   assert(root===path.join(base,'workspace'),'隔离工程');
@@ -12,7 +13,12 @@
   document.querySelector('.workspace-titlebar-search').click();
   const panel=document.querySelector('.workspace-quick-open:not(.workspace-recent-open)'),input=panel.querySelector('input'),regex=panel.querySelector('[aria-label="使用正则表达式"]'),glob=panel.querySelector('[aria-label="使用通配符"]');
   assert(regex.hidden&&glob.hidden,'功能首页隐藏模式按钮');
-  const query=async text=>{input.value=text;input.dispatchEvent(new Event('input'));await wait(()=>!panel.querySelector('.workspace-quick-open-status').textContent.includes('正在'),'匹配完成 '+text+' / '+panel.hidden);};
+  const query=async text=>{
+   input.value=text;input.dispatchEvent(new Event('input'));
+   const status=panel.querySelector('.workspace-quick-open-status');
+   try{await wait(()=>!panel.hidden&&!status.textContent.includes('正在'),'匹配完成 '+text);}
+   catch(error){samples.push({query:input.value,hidden:panel.hidden,status:status.textContent,regex:regex.getAttribute('aria-pressed'),glob:glob.getAttribute('aria-pressed'),results:names(),focused:document.activeElement?.className});throw error;}
+  };
   const names=()=>[...panel.querySelectorAll('.workspace-quick-open-name')].map(item=>item.textContent).sort().join(',');
   await query('*.c');await wait(()=>names().includes('.codecov.yml'),'默认上游模糊结果');
   assert(regex.getAttribute('aria-pressed')==='false'&&glob.getAttribute('aria-pressed')==='false'&&!panel.textContent.includes('正则表达式无效'),'默认双按钮关闭并采用上游模糊');
