@@ -26,10 +26,24 @@
     assert(!!diff.toolbar.querySelector('[data-diff-open-file]'),'保留打开原文件图标');
     const alt=key=>window.dispatchEvent(new KeyboardEvent('keydown',{key,altKey:true,bubbles:true,cancelable:true}));
     const settled=async()=>{await pause(700);await wait(()=>!File.isFileLoading());};
-    preview.scroll.scrollTop=700;await pause(100);const remembered=preview.scroll.scrollTop;
-    diff.toolbar.querySelector('[data-diff-open-file]').click();await wait(()=>app.workspace.activeLeaf!==leaf&&File.bundle.filePath.replace(/\\/g,'/').endsWith('/review.md'));await settled();
+    const open_file=editor=>{
+      const button=editor.toolbar.querySelector('[data-diff-open-file]');
+      button.dispatchEvent(new PointerEvent('pointerdown',{button:0,bubbles:true,composed:true}));
+      button.focus();
+      button.dispatchEvent(new PointerEvent('pointerup',{button:0,bubbles:true,composed:true}));
+      button.click();
+    };
+    const scroll_comparison=async(scroll,top)=>{
+      await settled();
+      scroll.dispatchEvent(new WheelEvent('wheel',{deltaY:top,bubbles:true,cancelable:true}));
+      scroll.scrollTop=top;await pause(150);
+    };
+    await scroll_comparison(preview.scroll,700);
+    const remembered=preview.scroll.scrollTop;
+    assert(Math.abs(remembered-700)<2,'比较页在导航前滚动到目标位置 '+remembered);
+    open_file(diff);await wait(()=>app.workspace.activeLeaf!==leaf&&File.bundle.filePath.replace(/\\/g,'/').endsWith('/review.md'));await settled();
     alt('ArrowLeft');await wait(()=>app.workspace.activeLeaf===leaf);await settled();
-    assert(diff.rendered_markdown&&Math.abs(preview.scroll.scrollTop-remembered)<2,'打开工作树Markdown后Alt后退恢复比较模式和位置');
+    assert(diff.rendered_markdown&&Math.abs(preview.scroll.scrollTop-remembered)<2,'打开工作树Markdown后Alt后退恢复比较模式和位置 '+JSON.stringify({rendered:diff.rendered_markdown,expected_top:remembered,actual_top:preview.scroll.scrollTop,visible_height:preview.scroll.clientHeight,content_height:preview.scroll.scrollHeight}));
     alt('ArrowRight');await wait(()=>app.workspace.activeLeaf!==leaf);await settled();assert(File.bundle.filePath.replace(/\\/g,'/').endsWith('/review.md'),'Alt前进重新激活工作树文件');
     alt('ArrowLeft');await wait(()=>app.workspace.activeLeaf===leaf);await settled();
     for(const [theme,name] of [['github.css','Github'],['night.css','Night'],['vscode_default_light.css','Cpp Github Consolas']]){
@@ -38,9 +52,14 @@
       for(const property of ['fontFamily','fontSize','lineHeight','color'])assert(getComputedStyle(rendered)[property]===getComputedStyle(native)[property],'主题正文继承 '+name+' '+property+' '+getComputedStyle(rendered)[property]+'/'+getComputedStyle(native)[property]);
       for(const [selector,properties] of [['h1',['fontFamily','fontSize','color']],['th',['fontFamily','fontSize','backgroundColor']]])for(const property of properties)assert(getComputedStyle(rendered.querySelector(selector))[property]===getComputedStyle(native.querySelector(selector))[property],'主题块属性 '+name+' '+selector+' '+property);
     }
-    await diff.set_markdown_mode(false);const code=diff.editor.getModifiedEditor();code.setPosition({lineNumber:120,column:2});code.revealLineInCenter(120);code.focus();await settled();const code_top=code.getScrollTop();
-    diff.toolbar.querySelector('[data-diff-open-file]').click();await wait(()=>app.workspace.activeLeaf!==leaf);await settled();alt('ArrowLeft');await wait(()=>app.workspace.activeLeaf===leaf);await settled();
-    assert(!diff.rendered_markdown&&code.getPosition().lineNumber===120&&Math.abs(code.getScrollTop()-code_top)<2,'源码比较返回保留选区和滚动');
+    await diff.set_markdown_mode(false);await settled();
+    const code=diff.editor.getModifiedEditor();code.focus();
+    code.getDomNode().dispatchEvent(new PointerEvent('pointerdown',{button:0,bubbles:true,composed:true}));
+    code.setPosition({lineNumber:120,column:2});code.revealLineInCenter(120);await settled();
+    const code_top=code.getScrollTop();
+    assert(code.getPosition().lineNumber===120&&code_top>0,'源码比较在导航前定位到第120行 '+JSON.stringify({cursor:code.getPosition(),scroll_top:code_top}));
+    open_file(diff);await wait(()=>app.workspace.activeLeaf!==leaf);await settled();alt('ArrowLeft');await wait(()=>app.workspace.activeLeaf===leaf);await settled();
+    assert(!diff.rendered_markdown&&code.getPosition().lineNumber===120&&Math.abs(code.getScrollTop()-code_top)<2,'源码比较返回保留选区和滚动 '+JSON.stringify({rendered:diff.rendered_markdown,cursor:code.getPosition(),expected_top:code_top,actual_top:code.getScrollTop()}));
     // Keyboard shortcuts still handled by the same navigation service when issued from Monaco's textarea.
     code.focus();code.getDomNode().querySelector('textarea').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',altKey:true,bubbles:true,cancelable:true}));await wait(()=>app.workspace.activeLeaf!==leaf);await settled();
     leaf.parent.removeTab(leaf.state.path);await pause(100);alt('ArrowLeft');await wait(()=>app.workspace.activeLeaf?.state.path===leaf.state.path);await settled();
@@ -75,7 +94,7 @@
     git(['add','--',filename]);git(['commit','-m','test: second historical snapshot']);await panel.refresh();await wait(()=>!panel.pending);
     const first=git(['rev-parse','HEAD~1']).toString().trim(),second=git(['rev-parse','HEAD']).toString().trim();
     await panel.workbench.open_file({path:filename,status:'M'},first,second,[{path:filename,status:'M'}]);await wait(()=>app.workspace.activeLeaf?.view.editor?.markdown_preview?.container.dataset.ready==='true');
-    const historical=app.workspace.activeLeaf;historical.view.editor.markdown_preview.scroll.scrollTop=500;
+    const historical=app.workspace.activeLeaf;await scroll_comparison(historical.view.editor.markdown_preview.scroll,500);
     await wait(()=>historical.parent.containerEl.querySelector('[data-git-diff-reveal]'));
     historical.parent.containerEl.querySelector('[data-git-diff-reveal]').click();
     await wait(()=>document.querySelector('.git-scm-history [data-git-source-selected=true]'));
@@ -100,15 +119,20 @@
     historical.parent.containerEl.querySelector('[data-git-diff-reveal]').click();await wait(()=>document.querySelector('.git-scm-history [data-history-file][data-workspace-selected=true]'));
     assert(!document.querySelector('.git-scm-history-commit[data-workspace-selected=true]'),'原生定位文件清除父提交选择');
 
-    historical.view.editor.toolbar.querySelector('[data-diff-open-file]').click();await wait(()=>!!app.workspace.activeLeaf?.view.document?.options.navigation);await settled();
+    const historical_top=historical.view.editor.markdown_preview.scroll.scrollTop;
+    assert(Math.abs(historical_top-500)<2,'历史比较在打开历史文件前保留阅读位置 '+historical_top);
+    open_file(historical.view.editor);await wait(()=>!!app.workspace.activeLeaf?.view.document?.options.navigation);await settled();
     assert(!document.querySelector('.git-scm-history [data-git-source-selected=true]'),'历史单版本不沿用旧比较选中');
     const revision_leaf=app.workspace.activeLeaf,revision_article=revision_leaf.view.containerEl.querySelector('.git-revision-markdown').shadowRoot.querySelector('#write');
     assert(getComputedStyle(revision_article).fontFamily===getComputedStyle(document.querySelector('content > #write')).fontFamily,'历史单版本正文沿用当前主题字体');
-    revision_leaf.view.document.options.navigation.restore({scroll_top:600,scroll_left:0});await settled();
+    const revision_navigation=revision_leaf.view.document.options.navigation;
+    revision_navigation.restore({scroll_top:600,scroll_left:0});await settled();
+    const revision_top=revision_navigation.capture().scroll_top;
+    assert(Math.abs(revision_top-600)<2,'历史正文文内跳转前有实际滚动位置 '+revision_top);
     [...revision_article.querySelectorAll('a')].find(node=>node.textContent==='回到标题').click();await pause(100);assert(revision_leaf.view.document.options.navigation.capture().scroll_top<100,'历史阅读文内链接定位标题');
-    alt('ArrowLeft');await settled();assert(app.workspace.activeLeaf===revision_leaf&&Math.abs(revision_leaf.view.document.options.navigation.capture().scroll_top-600)<2,'历史阅读显式文内跳转也可后退');
+    alt('ArrowLeft');await settled();assert(app.workspace.activeLeaf===revision_leaf&&Math.abs(revision_navigation.capture().scroll_top-revision_top)<2,'历史阅读显式文内跳转也可后退 '+JSON.stringify({same_leaf:app.workspace.activeLeaf===revision_leaf,expected_top:revision_top,actual_top:revision_navigation.capture().scroll_top}));
     document.querySelectorAll('.workspace-titlebar-history')[0].click();await wait(()=>app.workspace.activeLeaf===historical);await settled();
-    assert(Math.abs(historical.view.editor.markdown_preview.scroll.scrollTop-500)<2,'历史版本打开原文后主顶栏后退恢复原比较');assert(document.querySelector('.git-scm-history [data-git-source-selected=true]')?.dataset.historyFile===filename,'后退返回比较同步来源选中');
+    assert(Math.abs(historical.view.editor.markdown_preview.scroll.scrollTop-historical_top)<2,'历史版本打开原文后主顶栏后退恢复原比较 '+JSON.stringify({expected_top:historical_top,actual_top:historical.view.editor.markdown_preview.scroll.scrollTop}));assert(document.querySelector('.git-scm-history [data-git-source-selected=true]')?.dataset.historyFile===filename,'后退返回比较同步来源选中');
     document.querySelectorAll('.workspace-titlebar-history')[1].click();await wait(()=>app.workspace.activeLeaf===revision_leaf);await settled();assert(revision_leaf.state.path.includes(encodeURIComponent(second)),'主顶栏前进返回正确提交版本');
     alt('ArrowLeft');await wait(()=>app.workspace.activeLeaf===historical);await settled();
     historical.view.editor.toolbar.querySelector('[data-diff-action=split_editor]').click();await wait(()=>app.workspace.activeLeaf!==historical&&app.workspace.activeLeaf?.view.editor);await settled();
@@ -138,7 +162,19 @@
     assert([...inline_shadow.querySelectorAll('h1')].every(node=>node.closest('[data-changed]').dataset.changed==='false'),'原生行内修改不误标共同标题');
     assert([...inline_shadow.querySelectorAll('[data-diff-inline=left]')].map(n=>n.textContent).join('')==='旧old','原生行内精确标记中英文变化');
     assert([...inline_shadow.querySelectorAll('.markdown-diff-cell')].every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'),'原生对齐空白不着色');
-    assert(getComputedStyle(inline_shadow.querySelector('[data-diff-inline=left]')).backgroundColor==='rgba(173, 7, 7, 0.15)','原生正式资产使用浅红透明色');
+    const swatch=document.createElement('span'),colors=[];
+    document.body.append(swatch);
+    try{
+      for(const [side,role] of [['left','removedTextBackground'],['right','insertedTextBackground']]){
+        const token=getComputedStyle(document.documentElement).getPropertyValue('--vscode-diffEditor-'+role).trim();
+        assert(token&&CSS.supports('background-color',token),'工作台差异颜色已解析 '+role);
+        swatch.style.backgroundColor=token;
+        const expected=getComputedStyle(swatch).backgroundColor,actual=getComputedStyle(inline_shadow.querySelector('[data-diff-inline='+side+']')).backgroundColor;
+        assert(actual===expected&&actual!=='rgba(0, 0, 0, 0)','行内差异沿用当前工作台颜色 '+role+' '+actual+'/'+expected);
+        colors.push(actual);
+      }
+      assert(colors[0]!==colors[1],'删除和新增行内差异颜色可区分');
+    }finally{swatch.remove();}
     assert([...inline_shadow.querySelectorAll('[data-side=right] p')].some(n=>getComputedStyle(n).boxShadow.includes('-4px')),'原生修改段落有4px定位侧线');
     fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage:'inline_diff_light'}));await pause(450);inline_diff.dispose();
     sample_diff.dispose();

@@ -255,13 +255,16 @@ export class git_diff_editor {
     if(!("getModifiedEditor" in this.editor))return;
     const view=anchor.side==="left"?this.editor.getOriginalEditor():this.editor.getModifiedEditor();
     let frame=0;
-    const changes=view.onDidContentSizeChange(event=>{
-      if(!event.contentHeightChanged||frame)return;
+    const reapply=()=>{
+      if(frame)return;
       frame=requestAnimationFrame(()=>{frame=0;this.apply_content_anchor(anchor);});
-    });
+    };
+    const changes=view.onDidContentSizeChange(event=>{if(event.contentHeightChanged)reapply();});
+    const zones=view.onDidChangeViewZones(reapply);
     this.cancel_source_anchor=()=>{
       cancelAnimationFrame(frame);
       changes.dispose();
+      zones.dispose();
       this.cancel_source_anchor=undefined;
     };
     this.apply_content_anchor(anchor);
@@ -302,7 +305,10 @@ export class git_diff_editor {
     const scroll=this.rendered_markdown?this.markdown_preview?.scroll:undefined;
     if(scroll){scroll.scrollTop=state.scroll_top;scroll.scrollLeft=state.scroll_left;scroll.tabIndex=-1;scroll.focus({preventScroll:true});}
     else{const view='getOriginalEditor' in this.editor?(state.original?this.editor.getOriginalEditor():this.editor.getModifiedEditor()):this.editor;view.setScrollTop(state.scroll_top);view.setScrollLeft(state.scroll_left);view.focus();}
-    if(state.content_anchor&&typeof state.word_wrap==='boolean'&&state.word_wrap!==this.wrapped)this.restore_content_anchor(state.content_anchor);
+    if(state.content_anchor){
+      if(!this.rendered_markdown&&'getModifiedEditor' in this.editor)this.restore_visible_source(state.content_anchor);
+      else if(typeof state.word_wrap==='boolean'&&state.word_wrap!==this.wrapped)this.restore_content_anchor(state.content_anchor);
+    }
     return true;
     }finally{this.restoring_navigation=false;}
   }

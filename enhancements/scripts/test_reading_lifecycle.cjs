@@ -223,6 +223,35 @@ app.whenReady().then(async () => {
     console.log('NAVIGATION_QUEUE '+rounds+' rounds / '+rounds*2+' ordered restores');
   }
   await evaluate(`dispose_source_nav();release_port();document.querySelector('.linux-note-source-file').remove();void 0;`);
+  const comparison_history=await evaluate(`(async()=>{
+    let active={kind:'git',file_path:'git://review',view_id:9,cursor:{rendered_markdown:true},scroll_top:0,scroll_left:0};
+    const worktree={kind:'source',file_path:'/test/review.md',view_id:10,line:1,cursor:{startLineNumber:1},scroll_top:0,scroll_left:0};
+    const port=kind=>({capture:()=>active.kind===kind?active:null,restore:async target=>{active=target;return true;}});
+    const stop_git=qa.register_navigation_editor(port('git'),'git');
+    const stop_source=qa.register_navigation_editor(port('source'));
+    const stop_navigation=qa.bind_reading_navigation();
+    try{
+      qa.notify_navigation_selection(true);
+      active={...active,scroll_top:700};
+      window.dispatchEvent(new Event('workspace-file-open-intent'));
+      active=worktree;qa.notify_navigation_selection(true);
+      const travel=async direction=>{
+        window.dispatchEvent(new CustomEvent('linux-note-reading-history-travel',{detail:{direction}}));
+        await new Promise(resolve=>setTimeout(resolve,120));
+      };
+      await travel(-1);const restored={kind:active.kind,top:active.scroll_top};
+      window.dispatchEvent(new Event('workspace-file-open-intent'));
+      await travel(1);const forward=active.file_path;
+      await travel(-1);
+      active={...active,scroll_top:500};
+      qa.notify_navigation_selection('departure');
+      active={...active,scroll_top:0};qa.notify_navigation_selection(true);
+      await travel(-1);
+      return {restored,forward,revision_link_source:active.scroll_top};
+    }finally{stop_navigation();stop_source();stop_git();}
+  })()`);
+  assert.deepEqual(comparison_history,{restored:{kind:'git',top:700},forward:'/test/review.md',revision_link_source:500},
+    'Git departure snapshots the scrolled editor and an unfulfilled open preserves forward history');
   // Native positioning across frames during wait period: Do not scroll new viewport or restore old selection.
   await evaluate(`(() => {
     const wrapper=document.createElement('div');wrapper.className='CodeMirror';wrapper.tabIndex=0;document.querySelector('#write').append(wrapper);

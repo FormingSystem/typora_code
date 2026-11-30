@@ -7,7 +7,7 @@ import { create_reading_workspace, reading_delay, type reading_context } from ".
 import { get_workspace_app } from "./workspace_bootstrap";
 import { capture_markdown_location, reveal_markdown_location } from "./workspace_markdown_location";
 import type { file_location } from "./workspace_files";
-import {navigation_editor, observe_navigation_selection} from "./reading_navigation_ports";
+import {capture_navigation_editor, navigation_editor, observe_navigation_selection} from "./reading_navigation_ports";
 
 // Typora 1.14.9 appsrc/window/frame.js: modules 5e ClientCommand and 66 megaMenu, editor.stylize, and searchPanel; window.html data-insert defines block types. Reuse only verified call behavior. The native Menu tree was not obtained; this does not claim complete parity with its entries or state.
 type typora_editor = {
@@ -119,6 +119,15 @@ export function bind_reading_navigation(): () => void {
     return !document_interaction && current && last_location && current.file_path === last_location.file_path
       && current.kind === last_location.kind && current.view_id === last_location.view_id ? last_location : current;
   };
+  const checkpoint_git_departure = () => {
+    if (navigating || history.is_navigating()) return false;
+    // The file service can activate the destination before Typora emits file:will-open.
+    const current = capture_navigation_editor("git");
+    if (!current || !history.checkpoint(current)) return false;
+    last_location = current;
+    return true;
+  };
+  window.addEventListener("workspace-file-open-intent", checkpoint_git_departure, {signal: controller.signal});
   const finish_pending = () => {
     window.clearTimeout(pending_timer);
     if (disposed) return;
@@ -399,7 +408,10 @@ export function bind_reading_navigation(): () => void {
     if (!(restoring_focus && !explicit && history.checkpoint(current))) history.record_selection(current, explicit);
     last_location = current; publish_history_state();
   };
-  collect(observe_navigation_selection(record_selection));
+  collect(observe_navigation_selection(notice => {
+    if (notice === 'departure' && checkpoint_git_departure()) return;
+    record_selection(notice === true);
+  }));
   const schedule_selection = (editor_change_only = false) => {
     clearTimeout(selection_timer);
     selection_timer = window.setTimeout(() => record_selection(false, editor_change_only), 100);

@@ -316,7 +316,7 @@ export function create_graph_host(core: graph_core) {
       return new TextDecoder(settings.encoding).decode(await reader.run_bytes(root, ["show", revision_object(revision, file)]));
     },
     open_document(data: diff_document, group = "active", options: document_options = {}, previous_parent?:graph_leaf['parent']) {
-      notify_navigation_selection();
+      notify_navigation_selection('departure');
       const uri = `typ://linux_note.git_document/${encodeURIComponent(options.root || "")}/${encodeURIComponent(options.key || String(++serial))}/${encodeURIComponent(data.title)}`;
       contents.set(uri, {data, options});
       let existing: graph_leaf | undefined;
@@ -341,13 +341,13 @@ export function create_graph_host(core: graph_core) {
         const target = relative_target(root, file, href);
         const value = reading_image_mime(target) ? "" : await this.revision_text(root, revision, target, settings);
         if (!disposed && !reader_disposed) this.open_revision_document(root, revision, target, value, settings, href.includes('#') ? href.slice(href.indexOf('#')) : '');
-      }, this.revision_images(root, revision, file, settings),explicit=>{if(core.app.workspace.activeLeaf?.view.containerEl.contains(reader.container))notify_navigation_selection(explicit);});
+      }, this.revision_images(root, revision, file, settings),explicit=>{if(core.app.workspace.activeLeaf?.view.containerEl.contains(reader.container))notify_navigation_selection(explicit || 'departure');});
       this.open_panel(title, JSON.stringify(["revision", revision, file]), root, reader.container, {file, dispose: () => {reader_disposed = true; reader.dispose();},
         navigation:{capture:reader.capture,restore:reader.restore,reopen:parent=>this.open_revision_document(root,revision,file,content,{...settings,new_tab_group:'active'},'',parent)}}, group,previous_parent);
       reader.reveal_fragment(fragment);
     },
     open_panel(title: string, key: string, root: string, panel: HTMLElement, options: document_options = {}, group = "active",previous_parent?:graph_leaf['parent']) {
-      notify_navigation_selection();
+      notify_navigation_selection('departure');
       const uri = `typ://linux_note.git_document/${encodeURIComponent(root)}/${encodeURIComponent(key)}/${encodeURIComponent(title)}`;
       contents.get(uri)?.options.dispose?.(); contents.set(uri, {panel, options: {...options, root}}); let existing: graph_leaf | undefined;
       core.app.workspace.eachLeaves(leaf => { if (leaf.state.path === uri) existing = leaf; });
