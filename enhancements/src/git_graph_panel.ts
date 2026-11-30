@@ -746,7 +746,10 @@ export class git_graph_panel {
       if(!plan)return "";
       if(this.disposed||activity!==this.write_progress||this.root!==root||this.writer!==writer||plan.context.root!==root)throw new Error(text("quick.target_changed"));
       activity?.phase(this.operation_label(plan.action.id));
-      return await execute_git_action(writer.run,plan,()=>this.host.can_change_files(),{trash_files:(root,files)=>this.host.trash_files(root,files)})||text("graph.action_complete");
+      return await execute_git_action(writer.run,plan,()=>this.host.can_change_files(),{
+        trash_files:(root,files)=>this.host.trash_files(root,files),
+        restored_files:(root,files)=>this.host.restored_files(root,files),
+      })||text("graph.action_complete");
     },expected_writer);
   }
   async execute_prepared_action(plan: action_plan, writer = this.writer): Promise<string> {

@@ -131,6 +131,15 @@ await evaluate('actions.split(first,"right")');await wait('ws.activeLeaf!==first
 await evaluate('window.duplicate=ws.activeLeaf;void 0');
 await check('first.view.editor.models[0]===duplicate.view.editor.models[0]&&duplicate.view.dirty()','splitting source shares the current dirty model');
 assert.equal(fs.readFileSync(first,'utf8'),'int original = 1;\n');
+const moved_folder=path.join(folder,'move target');
+fs.mkdirSync(moved_folder);
+await evaluate(`files.transfer_entries(${JSON.stringify(folder)},[first_path],${JSON.stringify(moved_folder)},false)`);
+const moved_first=path.join(moved_folder,path.basename(first));
+assert(!fs.existsSync(first));
+assert.equal(fs.readFileSync(moved_first,'utf8'),'int original = 1;\n');
+await check(`[first,duplicate].every(leaf=>leaf.view.file_path===${JSON.stringify(moved_first)}&&leaf.view.editor.models[0]===original_model&&leaf.view.dirty())`,'moving a split source updates both views and retains one dirty model');
+await evaluate('files.replay_file_history()');
+await check('[first,duplicate].every(leaf=>leaf.view.file_path===first_path&&leaf.view.editor.models[0]===original_model&&leaf.view.dirty())','undoing the move keeps both split identities and draft');
 await evaluate('edit(duplicate,"int changed_from_split = 3;\\n");void 0');
 await check('first.view.editor.models[0].getValue()===duplicate.view.editor.models[0].getValue()','edits from a split update both views');
 await evaluate('files.save_leaf(duplicate)');await check('!first.view.dirty()&&!duplicate.view.dirty()','saving a split updates the shared baseline and modified markers');

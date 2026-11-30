@@ -61,7 +61,25 @@
   const old_active=File.isActiveWindow;File.isActiveWindow=()=>true;
   try{await files.save_active();await wait(()=>!File.changeCounter.isDocumentEdited(),'Markdown saved');}finally{File.isActiveWindow=old_active;}
   assert(fs.readFileSync(new_markdown,'utf8').includes('Unsaved native text.')&&!fs.existsSync(markdown),'Markdown saves at new path');
+  const folder=path.join(root,'notes'),child=path.join('sub','child.txt');
+  const moved_folder=path.join(destination,'notes');
+  fs.mkdirSync(path.join(folder,'sub'),{recursive:true});
+  fs.writeFileSync(path.join(folder,child),'nested entry\n');
+  await files.open_file(path.join(folder,child));
+  await wait(()=>workspace.activeLeaf.view?.loaded,'nested source ready');
+  const left=workspace.activeLeaf;
+  core.app.commands.run('linux_note:editor_split_right');
+  await wait(()=>workspace.activeLeaf.parent!==left.parent&&workspace.activeLeaf.view?.loaded,'split source ready');
+  const right=workspace.activeLeaf,shared=left.view.editor.models[0];
+  assert(right.view.editor.models[0]===shared,'split editors share the nested source model');
+  await refresh();await drag(folder,destination);
+  assert(fs.readFileSync(path.join(moved_folder,child),'utf8')==='nested entry\n','moving a folder retains its subtree');
+  for(const split of [left,right])assert(split.view.file_path===path.join(moved_folder,child)&&split.view.editor.models[0]===shared,'split view follows its moved folder');
+  await history_key('z',folder,moved_folder);
+  assert(fs.readFileSync(path.join(folder,child),'utf8')==='nested entry\n','undo restores the folder subtree');
+  await history_key('y',moved_folder,folder);
+  assert(fs.readFileSync(path.join(moved_folder,child),'utf8')==='nested entry\n','redo moves the folder subtree');
   fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage:'explorer_drag'}));await pause(600);
   fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,input:'DOM drag and Ctrl+Z/Y events in original Typora; physical OS gesture not tested'},null,2));
- }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',error:String(error.stack||error),checks,tree:document.querySelector('.workspace-explorer-tree')?.outerHTML.slice(0,12000),status:document.querySelector('.workspace-explorer-status')?.textContent},null,2));}
+ }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',error:String(error.stack||error),checks,tree:document.querySelector('.workspace-explorer-tree')?.outerHTML.slice(0,12000),explorer_status:document.querySelector('.workspace-explorer-status')?.textContent},null,2));}
 })();

@@ -14,6 +14,9 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));const evaluate=sour
 const wait=async source=>{for(let index=0;index<240;index++){if(await evaluate(source))return;await delay(25)}throw new Error('Timed out: '+source)};
 const click_point=async(point,modifiers=[],count=1)=>{for(const type of ['mouseMove','mouseDown','mouseUp']){test_window.webContents.sendInputEvent({type,...point,button:'left',clickCount:count,modifiers});await delay(30)}};
 const click=async(selector,modifiers=[])=>{await evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'nearest'})`);const point=await evaluate(`(()=>{const box=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return{x:Math.round(box.x+box.width/2),y:Math.round(box.y+box.height/2)}})()`);await click_point(point,modifiers);await delay(80);return point};
+const preview_in_sidebar=async selector=>{
+  await evaluate(`document.querySelector(${JSON.stringify(selector)}).dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:120,clientY:80}));[...document.querySelectorAll('.git-graph-menu button')].find(item=>item.textContent.includes('在侧栏预览匹配项')).click()`);
+};
 const double_click=async selector=>{const point=await click(selector);await click_point(point,[],2);await delay(100)};
 const key=async(key_code,modifiers=[])=>{for(const type of ['keyDown','keyUp'])test_window.webContents.sendInputEvent({type,keyCode:key_code,modifiers});await delay(80)};
 app.whenReady().then(async()=>{
@@ -43,8 +46,9 @@ app.whenReady().then(async()=>{
   assert.equal(await evaluate('open_calls.length'),0);assert.equal(await evaluate('core.app.workspace.activeLeaf===native_leaf'),true);assert.equal(await evaluate('native_leaf.view.containerEl.scrollTop'),reading_top);
   assert(await evaluate('[...document.querySelectorAll("[data-path]")].some(node=>node.dataset.path.endsWith("source.md"))'));
   checks.push('real Ctrl-click inside a rendered selection searches all occurrences including its source without moving the central document');
-  assert(!await evaluate('document.querySelector(".workspace-search-preview-section").hidden'),'frozen search shows its lower reading preview by default');
-  checks.push('the default lower reading preview preserves the selected source and central document');
+  assert(await evaluate('document.querySelector(".workspace-search-preview-section").hidden'));
+  await preview_in_sidebar(".workspace-search-match");
+  checks.push('an explicit sidebar preview preserves the central document');
   await wait('!!document.querySelector(".workspace-lookup-preview-body").dataset.previewPath');
   const before_disclosure=await evaluate('({calls:open_calls.length,path:document.querySelector(".workspace-lookup-preview-body").dataset.previewPath,selected:getSelection().toString(),reading_top:native_leaf.view.containerEl.scrollTop})');
   const file_group='.workspace-search-file[data-path$="target.md"]',file_arrow=file_group+'>summary .workspace-search-file-toggle';
@@ -93,7 +97,8 @@ app.whenReady().then(async()=>{
   checks.push('file label, file icon and right whitespace toggle immediately; Space and arrows use the same expanded state without renaming or opening a tab');
   await evaluate('search_panel.search({query:"unique_lookup_value"})');await wait('search_panel.container.dataset.state==="ready" && document.querySelectorAll(".workspace-search-match").length===1');
   assert.equal(await evaluate('open_calls.length'),0);assert(await evaluate('core.app.workspace.activeLeaf===native_leaf'));
-  checks.push('a unique result remains a visible list entry with preview and never auto-opens');
+  checks.push('a unique result remains a visible list entry and never auto-opens');
+  await preview_in_sidebar('.workspace-search-match');
   await wait('document.querySelector(".workspace-lookup-preview-body").dataset.previewPath?.endsWith("unique.c")');
   const preview_geometry=await evaluate(`(()=>{const rect=selector=>document.querySelector(selector).getBoundingClientRect().toJSON();return{heading:rect('.workspace-search-heading'),form:rect('.workspace-search-form'),query:rect('[aria-label="搜索内容"]'),split:rect('.workspace-search-split'),preview:rect('.workspace-search-preview-heading'),actions:rect('.workspace-preview-scale-controls'),section:rect('.workspace-search-preview-section'),main_tag:document.querySelector('.workspace-search-heading').tagName,preview_tag:document.querySelector('.workspace-search-preview-heading').tagName}})()`);
   assert.equal(preview_geometry.main_tag,'DIV');assert.equal(preview_geometry.preview_tag,'DIV');
@@ -122,8 +127,8 @@ app.whenReady().then(async()=>{
   checks.push('170px sidebar keeps a visible, keyboard-operable inline slider and percentage by hiding only redundant plus/minus buttons');
   assert.equal(await evaluate('sidebar.panels.length'),1);assert.equal(await evaluate('document.querySelectorAll(".typ-ribbon-item").length'),1);
   await click('[aria-label="收起预览"]');assert(await evaluate('document.querySelector(".workspace-search-preview-section").classList.contains("is-collapsed")'));
-  await click('.workspace-search-match');assert(!await evaluate('document.querySelector(".workspace-search-preview-section").classList.contains("is-collapsed")'));assert.equal(await evaluate('open_calls.length'),0);
-  checks.push('only one Search panel exists and selecting a result reopens its collapsed lower preview without opening a tab');
+  await preview_in_sidebar('.workspace-search-match');assert(!await evaluate('document.querySelector(".workspace-search-preview-section").classList.contains("is-collapsed")'));assert.equal(await evaluate('open_calls.length'),0);
+  checks.push('only one Search panel exists and explicit sidebar preview reopens its collapsed lower preview without opening a tab');
   // Same hit repeated selection must be explicitly localized; it cannot be for this reason re-read or rebuild the preview.
   for(const extension of ['md','c']){
     const name='revisit.'+extension;
@@ -132,13 +137,13 @@ app.whenReady().then(async()=>{
     await evaluate(`search_panel.search({query:'revisit_target'})`);
     await wait(`search_panel.container.dataset.state==='ready'&&[...document.querySelectorAll('.workspace-search-match')].some(n=>n.closest('[data-path]').dataset.path.endsWith('${name}'))`);
     const hit='.workspace-search-file[data-path$="'+name+'"] .workspace-search-match';
-    await click(hit);await wait(`document.querySelector('.workspace-lookup-preview-body').dataset.previewPath?.endsWith('${name}')`);await delay(100);
+    await preview_in_sidebar(hit);await wait(`document.querySelector('.workspace-lookup-preview-body').dataset.previewPath?.endsWith('${name}')`);await delay(100);
     await evaluate(`window.preview_body=document.querySelector('.workspace-lookup-preview-body');window.preview_node=preview_body.firstElementChild;window.preview_editor=lookup_qa.monaco.editor.getEditors().find(e=>preview_body.contains(e.getDomNode()));window.preview_model=preview_editor?.getModel();window.preview_reads=0;window.original_read=files.fs.promises.readFile;files.fs.promises.readFile=async(...args)=>{preview_reads++;return original_read(...args)};void 0`);
     for(const control of [hit,'.workspace-search-file[data-path$="'+name+'"]>summary',hit]){
       await evaluate(`if(preview_editor){preview_editor.setSelection({startLineNumber:1,startColumn:1,endLineNumber:1,endColumn:1});preview_editor.setScrollTop(0)}else preview_body.scrollTop=0;void 0`);await delay(70);
       if(control===hit&&await evaluate('preview_reads===0')){await click('[aria-label="收起预览"]')}
       if(control===hit&&!await evaluate(`document.querySelector(${JSON.stringify(hit)}).closest('.workspace-search-file').open`))await click('.workspace-search-file[data-path$="'+name+'"] .workspace-search-file-toggle');
-      await click(control);await delay(100);
+      if(control===hit)await preview_in_sidebar(hit);else await click(control);await delay(100);
       assert(await evaluate(`(()=>{if(preview_editor)return preview_editor.getSelection().startLineNumber===185&&preview_editor.getScrollTop()>0;const mark=preview_body.querySelector('.workspace-lookup-markdown').shadowRoot.querySelector('mark'),r=mark.getBoundingClientRect(),b=preview_body.getBoundingClientRect();return r.top>=b.top&&r.bottom<=b.bottom})()`),'same '+extension+' hit reselect returns to original match');
       assert(await evaluate('preview_body.firstElementChild===preview_node&&(!preview_editor||preview_editor.getModel()===preview_model)'));assert.equal(await evaluate('preview_reads'),0);
     }
@@ -151,10 +156,11 @@ app.whenReady().then(async()=>{
   const target_matches=await evaluate('(()=>{const row=document.querySelector("'+target_selector.replaceAll('"','\\"')+'");return [...row.parentElement.querySelectorAll("[data-match-id]")].map(node=>node.dataset.matchId)})()');
   assert(!await evaluate(`document.querySelector(${JSON.stringify(target_selector)}).parentElement.open`),'single-click file row collapses its results while keeping lower preview');
   await click('.workspace-search-file[data-path$="target.md"] .workspace-search-file-toggle');
-  await click('[data-match-id="'+target_matches[1]+'"]');assert.equal(await evaluate('open_calls.length'),0);
-  await double_click(target_selector);await wait('open_calls.length===1');
-  assert.deepEqual(await evaluate('open_calls.at(-1)[1]'),{source:false,line:5,column:8,end_line:5,end_column:14,expected_text:'needle'});
-  checks.push('single-click file and match only render lower Markdown preview; double-click file opens its remembered match and selects exact text');
+  await click('[data-match-id="'+target_matches[1]+'"]');await wait('open_calls.length===1');
+  assert(await evaluate('open_calls.at(-1)[1].preview && document.querySelector(".workspace-search-preview-section").hidden'));
+  await double_click(target_selector);await wait('open_calls.length===2');
+  assert.deepEqual(await evaluate('(({line,column,end_line,end_column,source,expected_text})=>({line,column,end_line,end_column,source,expected_text}))(open_calls.at(-1)[1])'),{source:false,line:5,column:8,end_line:5,end_column:14,expected_text:'needle'});
+  checks.push('click previews the exact match in the editor; double-clicking its file group keeps the remembered location open');
   await evaluate('void(core.app.workspace.activeLeaf=native_leaf)');await double_click('[data-match-id="'+target_matches[0]+'"]');await wait('open_calls.at(-1)[1].line===3');
   assert.equal(await evaluate('open_calls.at(-1)[1].expected_text'),'needle');
   await evaluate('void(core.app.workspace.activeLeaf=native_leaf)');await click('[data-match-id="'+target_matches[1]+'"]');const before_enter=await evaluate('open_calls.length');await key('Enter');await wait('open_calls.length>'+before_enter);assert.equal(await evaluate('open_calls.at(-1)[1].line'),5);
@@ -164,7 +170,7 @@ app.whenReady().then(async()=>{
   await evaluate('(()=>{const input=document.querySelectorAll(".workspace-search-pattern-box input")[0];input.value="*.md";input.dispatchEvent(new Event("input",{bubbles:true}))})()');await wait('search_panel.container.dataset.state==="ready" && document.querySelectorAll(".workspace-search-match").length===4');
   await evaluate('(()=>{const input=document.querySelectorAll(".workspace-search-pattern-box input")[1];input.value="source.md";input.dispatchEvent(new Event("input",{bubbles:true}))})()');await wait('search_panel.container.dataset.state==="ready" && document.querySelectorAll(".workspace-search-match").length===2');assert.equal(await evaluate('open_calls.length'),calls);
   checks.push('whole-word and include/exclude filters narrow only the lookup list without opening files');
-  const split=await click('.workspace-search-split');const split_before=await evaluate('document.querySelector(".workspace-search-split").getAttribute("aria-valuenow")');await key('Down');assert(Number(await evaluate('document.querySelector(".workspace-search-split").getAttribute("aria-valuenow")'))>Number(split_before));
+  await preview_in_sidebar('.workspace-search-match');const split=await click('.workspace-search-split');const split_before=await evaluate('document.querySelector(".workspace-search-split").getAttribute("aria-valuenow")');await key('Down');assert(Number(await evaluate('document.querySelector(".workspace-search-split").getAttribute("aria-valuenow")'))>Number(split_before));
   await click('[data-id="core.search"]');assert(!await evaluate('sidebar.isShown'));await key('f',['control','shift']);assert(await evaluate('sidebar.isShown'));
   checks.push('one existing Search activity entry toggles the sidebar, Ctrl+Shift+F restores it, and the list/preview divider is adjustable');
   await evaluate('document.querySelector("#typora-sidebar").classList.add("active-tab-files","ty-show-search");void 0');await wait('!document.querySelector("#typora-sidebar").classList.contains("active-tab-files")');await evaluate('new Promise(resolve=>requestAnimationFrame(()=>resolve(true)))');
@@ -202,7 +208,22 @@ app.whenReady().then(async()=>{
   await evaluate('(()=>{const api=require("fs").promises;window.original_lookup_read=api.readFile;window.lookup_read_waiting=false;window.lookup_read_gate=new Promise(resolve=>window.release_lookup_read=resolve);api.readFile=async(file,...args)=>{if(require("path").dirname(file).endsWith("one")){lookup_read_waiting=true;await lookup_read_gate;}return original_lookup_read(file,...args)}})()');
   const race_calls=await evaluate('open_calls.length');await double_click('.workspace-search-file>summary[data-lookup-test="one"]');await wait('lookup_read_waiting');await double_click('.workspace-search-file>summary[data-lookup-test="two"]');await wait('open_calls.length>'+race_calls);await evaluate('release_lookup_read();void 0');await delay(100);await evaluate('require("fs").promises.readFile=original_lookup_read;void 0');assert.equal(await evaluate('open_calls.length'),race_calls+1);assert.equal(path.normalize(await evaluate('files.current_file()')),path.join(workspace,'two/shared.c'));
   checks.push('a delayed earlier double-click cannot replace a newer requested document after its disk read completes');
-  const drag_point=await click('.workspace-search-split');const drag_before=Number(await evaluate('document.querySelector(".workspace-search-split").getAttribute("aria-valuenow")'));
+  await evaluate(`window.other_open_gate=new Promise(resolve=>window.release_other_open=resolve);
+    window.blocked_match=false;
+    files.fs.promises.readFile=async(file,...args)=>{
+      if(require('path').dirname(file).endsWith('one')){blocked_match=true;await other_open_gate;}
+      return original_lookup_read(file,...args);
+    };void 0`);
+  await evaluate(`document.querySelector('.workspace-search-file>summary[data-lookup-test="one"]').parentElement.querySelector('.workspace-search-match').click()`);
+  await wait('blocked_match');
+  await evaluate(`files.open_file(${JSON.stringify(path.join(workspace,'target.c'))})`);
+  const newer_open_count=await evaluate('open_calls.length');
+  await evaluate('release_other_open();void 0');await delay(250);
+  await evaluate('files.fs.promises.readFile=original_lookup_read;void 0');
+  assert.equal(await evaluate('open_calls.length'),newer_open_count,'a delayed match must yield to a newer file-open action outside search');
+  assert.equal(path.normalize(await evaluate('files.current_file()')),path.join(workspace,'target.c'));
+  checks.push('an explicit file open from another surface wins over an earlier search click still validating its match');
+  await preview_in_sidebar('.workspace-search-match');const drag_point=await click('.workspace-search-split');const drag_before=Number(await evaluate('document.querySelector(".workspace-search-split").getAttribute("aria-valuenow")'));
   test_window.webContents.sendInputEvent({type:'mouseDown',...drag_point,button:'left',clickCount:1});await delay(50);test_window.webContents.sendInputEvent({type:'mouseMove',x:drag_point.x,y:drag_point.y+70,button:'left',modifiers:['leftButtonDown']});await delay(60);test_window.webContents.sendInputEvent({type:'mouseUp',x:drag_point.x,y:drag_point.y+70,button:'left',clickCount:1});await delay(100);assert(Number(await evaluate('document.querySelector(".workspace-search-split").getAttribute("aria-valuenow")'))>drag_before+3);
   checks.push('real pointer dragging redistributes list and preview height without moving the central editor');
   const calls_before_cancel=await evaluate('open_calls.length');await evaluate('window.cancelled_lookup=search_panel.search({query:"needle"});search_panel.container.querySelector(".workspace-search-status button").click();void 0');await wait('search_panel.container.dataset.state==="stopped"');assert.equal(await evaluate('open_calls.length'),calls_before_cancel);
@@ -245,7 +266,7 @@ app.whenReady().then(async()=>{
   documents['outline.md']=Array.from({length:100},(_,index)=>`Section ${index} outline_probe, with enough text for a preview paragraph.\n\n`).join('');
   fs.writeFileSync(path.join(workspace,'outline.md'),documents['outline.md']);
   await evaluate('search_panel.search({query:"outline_probe"})');await wait('search_panel.container.dataset.state==="ready"');
-  await click('.workspace-search-file[data-path$="outline.md"] .workspace-search-match');
+  await preview_in_sidebar('.workspace-search-file[data-path$="outline.md"] .workspace-search-match');
   await wait('document.querySelector(".workspace-lookup-markdown")?.shadowRoot.querySelectorAll("mark[data-lookup-match]").length===100');
   const anchored=await evaluate('document.querySelector(".workspace-search-match.is-selected").dataset.matchId');
   const preview_point=await evaluate('(()=>{const r=document.querySelector(".workspace-lookup-preview-body").getBoundingClientRect();return{x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()');

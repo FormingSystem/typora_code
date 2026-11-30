@@ -21,12 +21,18 @@ const documents = {
   'link_offset.md': '[repeat_link](https://preview.invalid/repeat_link) repeat_link intended repeat_link later.\n',
   'tab_positions.md': ['---','title: Metadata stays hidden','---','','# Source map','','```c','static int sample(void) {','\treturn 1;','}','```','','```mermaid','sequenceDiagram','  A->>B: Earlier diagram','```','','## Correct paragraph','','`ct_rcu_watching_cpu_acquire()` is the expected rendered position.',''].join('\r\n'),
   'diagram.md':['# Diagram preview','','```mermaid','flowchart LR','  A[diagram_target] --> B[Next step]','```','','Selected paragraph_target stays below the rendered diagram.',''].join('\n'),
+  'media.md': '# Media\n\n![green](assets/green%20box.svg)\n\n![missing](assets/missing.png)\n\n![outside](../outside.svg)\n',
+  'two_diagrams.md': ['# Double diagram','','```mermaid','flowchart LR','  A --> B','```','','```mermaid','flowchart LR','  C --> D','```','','double_target'].join('\n'),
   'large.md': 'large_target',
   'outline.md': Array.from({length:1000},(_,index)=>`Paragraph ${index}: outline_needle with **bold** content.\n\n`).join(''),
   'outline.ts': Array.from({length:1000},(_,index)=>`const outline_needle_${index} = ${index};`).join('\n'),
   'binary.bin': '\0binary_target',
 };
 for (const [name, text] of Object.entries(documents)) fs.writeFileSync(path.join(workspace, name), text);
+fs.mkdirSync(path.join(workspace,'assets'));
+const svg_source = '<svg xmlns="http://www.w3.org/2000/svg" width="23" height="19"><rect width="23" height="19" fill="green"/></svg>';
+fs.writeFileSync(path.join(workspace,'assets','green box.svg'),svg_source);
+fs.writeFileSync(path.join(evidence,'outside.svg'),svg_source);
 app.setPath('userData', path.join(evidence, 'user_data')); app.disableHardwareAcceleration();
 let test_window;
 const checks = [], failures = [], network_requests = [];
@@ -55,7 +61,7 @@ app.whenReady().then(async () => {
     const style=document.createElement('style');style.textContent=${JSON.stringify(fs.readFileSync(path.join(__dirname,'../src/git_graph.css'),'utf8'))};document.head.append(style);
     window.documents=${JSON.stringify(documents)};window.workspace_path=${JSON.stringify(workspace)};window.preview_attack=0;window.reads=[];window.delay_files=new Map();
     const files_api=require('node:fs').promises;window.path_api=require('node:path');
-    window.preview_copies=[];window.files={copy:text=>window.preview_copies.push(text),fs:{promises:{stat:async file=>file.endsWith('large.md')?{isFile:()=>true,size:3*1024*1024}:files_api.stat(file),readFile:async file=>{reads.push(file);const pause=delay_files.get(file);if(pause)await new Promise(resolve=>setTimeout(resolve,pause));return files_api.readFile(file);}}},path_api,open_file(){throw new Error('Preview must not open the central file');}};
+    window.preview_copies=[];window.files={context_root:()=>workspace_path,copy:text=>window.preview_copies.push(text),fs:{promises:{realpath:files_api.realpath,stat:async file=>file.endsWith('large.md')?{isFile:()=>true,size:3*1024*1024}:files_api.stat(file),readFile:async file=>{reads.push(file);const pause=delay_files.get(file);if(pause)await new Promise(resolve=>setTimeout(resolve,pause));return files_api.readFile(file);}}},path_api,open_file(){throw new Error('Preview must not open the central file');}};
     window.make_match=(name,needle,occurrence=0)=>{const text=documents[name];let start=-1;for(let index=0;index<=occurrence;index++)start=text.indexOf(needle,start+1);const end=start+needle.length;if(start<0)throw new Error('missing fixture match');const lines=text.slice(0,start).split(/\\r\\n|\\r|\\n/),ends=text.slice(0,end).split(/\\r\\n|\\r|\\n/);return{id:name+':'+start,start,end,line:lines.length,column:lines.at(-1).length+1,end_line:ends.length,end_column:ends.at(-1).length+1,text:needle,preview:needle,preview_ranges:[{start:0,end:needle.length}]};};
     window.file_result=(name,needle,occurrence=0)=>({file_path:path_api.join(workspace_path,name),relative_path:name,matches:[make_match(name,needle,occurrence)]});
     window.show_file=(name,needle,occurrence=0)=>preview.show(file_result(name,needle,occurrence),make_match(name,needle,occurrence));
@@ -174,6 +180,22 @@ app.whenReady().then(async () => {
   await evaluate('show_file("tab_positions.md","ct_rcu_watching_cpu_acquire")');await delay(80);
   await verify('Tabs in earlier fences and CRLF do not shift a later Markdown hit into the preceding diagram',async()=>{
     const state=await evaluate('(()=>{const root=markdown_root(),mark=root.querySelector("mark"),body=preview.container.querySelector(".workspace-lookup-preview-body"),a=mark.getBoundingClientRect(),b=body.getBoundingClientRect();return{text:mark.textContent,code:mark.parentElement.tagName,block:mark.closest(".lookup-target-block").textContent.trim(),metadata:root.querySelector("#write").textContent.includes("Metadata stays hidden"),top:a.top-b.top,bottom:a.bottom-b.top,height:b.height}})()');assert.equal(state.text,'ct_rcu_watching_cpu_acquire');assert.equal(state.code,'CODE');assert.equal(state.block,'ct_rcu_watching_cpu_acquire() is the expected rendered position.');assert.equal(state.metadata,false);assert(state.top>=0&&state.bottom<=state.height);
+  });
+  await verify('Local preview images resolve from Markdown and are released when switching documents',async()=>{
+    await evaluate('show_file("media.md","Media")');
+    await wait('markdown_root().querySelector("img")?.naturalWidth===23');
+    const media = await evaluate(`(()=>{
+      const reader=markdown_root(), image=reader.querySelector('img');
+      return {width:image.naturalWidth,height:image.naturalHeight,url:image.src,missing:reader.textContent.includes('assets/missing.png'),outside:reader.textContent.includes('../outside.svg')};
+    })()`);
+    assert.equal(media.height,19);assert(media.url.startsWith('blob:'));assert(media.missing);assert(media.outside);
+    assert(!await evaluate(`reads.includes(path_api.resolve(workspace_path,'../outside.svg'))`));
+    await evaluate('show_file("fast.md","fast_target")');
+    assert(await evaluate(`fetch(${JSON.stringify(media.url)}).then(()=>false,()=>true)`));
+  });
+  if(!typora_root)await verify('Both diagrams keep their visual output when the host library is unavailable',async()=>{
+    await evaluate('show_file("two_diagrams.md","double_target")');
+    assert.equal(await evaluate('markdown_root().querySelectorAll(".visual-code-view[data-visual-format=mermaid]").length'),2);
   });
   if(typora_root)await verify('The installed Mermaid library renders in isolation and keeps both diagram and source-hit positions',async()=>{
     await evaluate('window.mermaid={initialize(){throw new Error("Must not reconfigure central diagrams")},render(){throw new Error("Must not use central diagram instance")}};show_file("diagram.md","paragraph_target")');await delay(100);

@@ -233,21 +233,25 @@
         window.dispatchEvent(new CustomEvent('linux-note-search-selection', {detail: {query, source_path: edit_path, line: 1, column: 1}}));
         await wait(() => lookup.dataset.state === 'ready' && lookup.querySelector('[aria-label="搜索内容"]').value === query, '搜索查询未完成');
       };
+      const preview_in_sidebar=row=>{
+        row.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:120,clientY:80}));
+        [...document.querySelectorAll('.git-graph-menu button')].find(item=>item.textContent.includes('在侧栏预览匹配项')).click();
+      };
       const preview_body = lookup.querySelector('.workspace-lookup-preview-body');
       await request('workspace_probe_shared');
-      await wait(() => lookup.querySelectorAll('.workspace-search-match').length === 3 && preview_body.dataset.previewPath, '多处命中未展示预览');
-      expect(!lookup.querySelector('.workspace-search-preview-section').hidden, '搜索出现命中后默认显示下方阅读预览');
+      await wait(() => lookup.querySelectorAll('.workspace-search-match').length === 3, '搜索尚未给出多个命中');
+      expect(lookup.querySelector('.workspace-search-preview-section').hidden, '搜索完成保留结果列表');
       expect(lookup.querySelectorAll('.workspace-search-file').length === 2 && app.workspace.activeLeaf === central && leaves().length === original_leaves, '多文件查询只显示跳转列表和预览，不创建中央标签');
       expect(!document.querySelector('.typ-ribbon-item[data-id="linux_note:lookup"]') && !document.querySelector('.linux-note-workspace-lookup'), '手动搜索和选中文字只使用一个搜索侧栏与活动按钮');
       const group = file_path => [...lookup.querySelectorAll('.workspace-search-file')].find(node => norm(node.dataset.path) === norm(file_path));
-      const markdown_match = group(lookup_markdown).querySelector('.workspace-search-match'); markdown_match.click();
+      const markdown_match = group(lookup_markdown).querySelector('.workspace-search-match'); preview_in_sidebar(markdown_match);
       await wait(() => norm(preview_body.dataset.previewPath) === norm(lookup_markdown) && preview_body.querySelector('.workspace-lookup-markdown')?.shadowRoot.querySelector('strong'), 'Markdown 命中未渲染到侧栏预览');
-      expect(app.workspace.activeLeaf === central && JSON.stringify(central.view.editor.focused_editor().getSelection()) === central_selection, '单击 Markdown 结果保留中央文档与精确选区');
-      lookup.querySelector('[aria-label="收起预览"]').click();expect(lookup.querySelector('.workspace-search-preview-section').classList.contains('is-collapsed'), '搜索结果下方预览支持收起');markdown_match.click();
-      expect(!lookup.querySelector('.workspace-search-preview-section').classList.contains('is-collapsed') && app.workspace.activeLeaf===central, '再次单击结果展开预览，中央文档保持不变');
-      const code_match = group(lookup_code).querySelectorAll('.workspace-search-match')[1]; code_match.click();
+      expect(app.workspace.activeLeaf === central && JSON.stringify(central.view.editor.focused_editor().getSelection()) === central_selection, '侧栏预览 Markdown 保留中央文档与精确选区');
+      lookup.querySelector('[aria-label="收起预览"]').click();expect(lookup.querySelector('.workspace-search-preview-section').classList.contains('is-collapsed'), '搜索结果下方预览支持收起');preview_in_sidebar(markdown_match);
+      expect(!lookup.querySelector('.workspace-search-preview-section').classList.contains('is-collapsed') && app.workspace.activeLeaf===central, '再次在侧栏查看时展开预览，中央文档保持不变');
+      const code_match = group(lookup_code).querySelectorAll('.workspace-search-match')[1]; preview_in_sidebar(code_match);
       await wait(() => norm(preview_body.dataset.previewPath) === norm(lookup_code) && preview_body.querySelector('.monaco-editor'), '源码命中未进入侧栏预览');
-      expect(app.workspace.activeLeaf === central, '单击源码命中只更新预览');
+      expect(app.workspace.activeLeaf === central, '在侧栏查看源码命中只更新预览');
       const preview_heading=lookup.querySelector('.workspace-search-preview-heading'), search_heading=lookup.querySelector('.workspace-search-heading');
       const heading_bounds=preview_heading.getBoundingClientRect(), split_bounds=lookup.querySelector('.workspace-search-split').getBoundingClientRect(), query_bounds=lookup.querySelector('[aria-label="搜索内容"]').getBoundingClientRect();
       expect(preview_heading.tagName==='DIV'&&search_heading.tagName==='DIV'&&heading_bounds.top>=split_bounds.bottom-1&&query_bounds.top>=search_heading.getBoundingClientRect().bottom-1&&query_bounds.height>=20,'原生全局 header 样式不影响搜索与下方预览工具栏，搜索输入框完整可见');
@@ -274,6 +278,7 @@
       fs.writeFileSync(long_path, long_lines.join('\n'), 'utf8');
       lookup.querySelector('[aria-label="包含的文件"]').value = 'workspace_samples/preview_long.md';
       await request('workspace_preview_late_token');
+      preview_in_sidebar(lookup.querySelector('.workspace-search-match'));
       const late_mark = () => preview_body.querySelector('.workspace-lookup-markdown')?.shadowRoot.querySelector('mark');
       const mark_visible = () => {
         const mark = late_mark(); if (!mark) return false;

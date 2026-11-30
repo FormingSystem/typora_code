@@ -26,11 +26,15 @@ try:
     # New host versions are admitted only for fixtures whose ports are checked.
     expected_asar = '4dbee896f9d5a7f393c69611f57bd877a6b9da895f3884028215c2da7894fb53'
     host_version = '1.14.10'
-    if fixture_path.name in ('diagram_controls_native.js', 'git_images_native.js', 'explorer_stable_native.js', 'image_layout_native.js', 'visual_code_native.js', 'github_reading_native.js', 'preview_find_native.js') and digest(asar) == '3fa8667e560dd55a6d98cf2991e3cb5a5137dfa78e99cd5366afe32d30848822':
-        expected_asar = digest(asar)
+    source_asar = digest(asar)
+    if fixture_path.name in ('git_interactions_native.js', 'reading_preview_media_native.js', 'explorer_drag_native.js', 'search_preview_native.js', 'git_images_native.js') and source_asar == '8da24c608eaf1075e0a96cfa3393901d7206796ca4c5d9b67ae25551ec426ab4':
+        expected_asar = source_asar
+        host_version = '1.14.18'
+    elif fixture_path.name in ('diagram_controls_native.js', 'git_images_native.js', 'explorer_stable_native.js', 'image_layout_native.js', 'visual_code_native.js', 'github_reading_native.js', 'preview_find_native.js') and source_asar == '3fa8667e560dd55a6d98cf2991e3cb5a5137dfa78e99cd5366afe32d30848822':
+        expected_asar = source_asar
         host_version = '1.14.15'
-        assert json.loads((host_root / 'resources/package.json').read_text(encoding='utf-8'))['version'] == host_version
-    assert digest(asar) == expected_asar, 'Native fixture requires a verified host version for its specific ports'
+    assert json.loads((host_root / 'resources/package.json').read_text(encoding='utf-8'))['version'] == host_version
+    assert source_asar == expected_asar, 'Native fixture requires a verified host version for its specific ports'
     assert (host_root / 'Typora.exe').is_file()
     shutil.copytree(host_root, host, ignore=shutil.ignore_patterns('cache', 'Cache'))
     if fixture_path.name in ('network_settings_native.js', 'web_preview_browser_native.js'):

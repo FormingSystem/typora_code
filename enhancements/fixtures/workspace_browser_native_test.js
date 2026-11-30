@@ -56,9 +56,9 @@
       await wait(()=>search.querySelectorAll('.workspace-search-match').length===2&&search.querySelector('mark')?.textContent==='sampleToken','Worker regex did not return two native matches');
       expect(true,'installed offline regex worker returns highlighted file matches');
       const module_group=[...search.querySelectorAll('.workspace-search-file')].find(group=>norm(group.dataset.path)===norm(path.join(root,'module.test.ts')));
-      const match=module_group.querySelector('.workspace-search-match'),before_leaf=app.workspace.activeLeaf;match.click();
-      await wait(()=>{const body=document.querySelector('.workspace-lookup-preview-body');return norm(body?.dataset.previewPath)===norm(path.join(root,'module.test.ts'))&&body.dataset.previewKind==='source'&&body.dataset.previewLine==='1'&&body.dataset.previewColumn==='7'&&body.dataset.previewEndLine==='1'&&body.dataset.previewEndColumn==='18'&&body.dataset.previewText==='sampleToken'&&Boolean(body.querySelector('.monaco-editor'))},'single-click preview did not reach the exact TypeScript match');
-      expect(app.workspace.activeLeaf===before_leaf,'single-click search result updates only the lower preview');
+      const match=module_group.querySelector('.workspace-search-match');match.click();
+      await wait(()=>norm(app.workspace.activeLeaf.view.file_path)===norm(path.join(root,'module.test.ts'))&&app.workspace.activeLeaf.view.editor?.focused_editor?.().getModel().getValueInRange(app.workspace.activeLeaf.view.editor.focused_editor().getSelection())==='sampleToken','single click did not preview the exact TypeScript match');
+      expect(search.querySelector('.workspace-search-preview-section').hidden,'content click displays the editor preview');
       match.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
       await wait(()=>norm(app.workspace.activeLeaf.view.file_path)===norm(path.join(root,'module.test.ts'))&&app.workspace.activeLeaf.view.editor?.focused_editor?.().getModel().getValueInRange(app.workspace.activeLeaf.view.editor.focused_editor().getSelection())==='sampleToken','double-click did not open and select the exact source match');
       expect(true,'double-click search result opens the file at the exact selected text');

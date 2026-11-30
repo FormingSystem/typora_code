@@ -81,7 +81,10 @@ export type action_context = { target: string; hash: string; root: string; opera
 type sync_target = { local_branch: string; upstream_ref: string; remote: string; remote_ref: string; remote_urls: string };
 type discard_plan = {restore_paths: string[]; deleted_paths: string[]; untracked_paths: string[]; untracked_guards: string[]};
 export type action_plan = { action: graph_action; args: string[]; preview: string; fingerprint: string; context: action_context; todo?: string; stdin?: string; index_guard?: string; network_guard?: string; file_guard?: string; sync?: {target: sync_target; push_args: string[]}; discard?: discard_plan; followup?: {args: string[]; if_staged: boolean}; worktree_guard?:string };
-export type action_services = {trash_files?: (root: string, files: string[]) => Promise<void>};
+export type action_services = {
+  trash_files?: (root: string, files: string[]) => Promise<void>;
+  restored_files?: (root: string, files: string[]) => Promise<void>;
+};
 const busy_repositories = new Set<string>();
 const text_value = (value: unknown, name: string, required = true): string => {
   const normalized = typeof value === "string" ? value.trim() : "";
@@ -328,7 +331,10 @@ export async function execute_git_action(run: git_run, plan: action_plan, can_ch
       if (current_guards.some((guard, index) => guard !== untracked_guards[index])) throw new Error(text("action.error.untracked_changed"));
       // File verification includes asynchronous reading; users may start editing during the waiting period, and must verify again before the first write.
       if (!can_change_files()) throw new Error(text("action.error.unsaved_document"));
-      if (restore_paths.length) await run(root, plan.args);
+      if (restore_paths.length) {
+        await run(root, plan.args);
+        await services.restored_files?.(root, restore_paths);
+      }
       try {
         if (untracked_paths.length) {
           // Recovery of tracked files also waits for Git, and continue to protect the newly appearing editor drafts before recycling.

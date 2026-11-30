@@ -14,7 +14,7 @@
 
 搜索与拖动的当前实现分别见[大目录搜索性能](search_performance.md)和[左键拖动与独立窗口](drag_and_windows.md)。搜索借鉴独立匹配与流式结果职责，不接入VS Code扩展后端；标签按固定 VS Code 的原生 HTML DnD、标签图像及实际窗口边界实现，移除30px离组规则；独立窗口使用Typora宿主。活动栏保留6px起拖。
 
-当前界面：Typora 无边框窗口与35px单行顶栏（Typora七类菜单及终端）、48px连续活动栏、35px编辑标签条、26px Explorer树行和22px SCM行；Explorer没有Open Editors和紧凑目录链，大纲独立；Explorer与真实文件标签使用固定Seti，大纲保留原始fa-list。搜索单击下方预览、双击打开；2026-09-12 按最新要求，终端默认独立底部面板并可搬移到编辑器；SCM不增加文件筛选框。中央Git Graph保留已验证的扩展布局与正确性修复。
+当前界面：Typora 无边框窗口与35px单行顶栏（Typora七类菜单及终端）、48px连续活动栏、35px编辑标签条、26px Explorer树行和22px SCM行；Explorer没有Open Editors和紧凑目录链，大纲独立；Explorer与真实文件标签使用固定Seti，大纲保留原始fa-list。搜索内容命中单击在编辑区预览、双击保持打开；2026-09-12 按最新要求，终端默认独立底部面板并可搬移到编辑器；SCM不增加文件筛选框。中央Git Graph保留已验证的扩展布局与正确性修复。
 
 编辑标签条使用13px Segoe UI与Light 2026／Dark 2026状态颜色；Ctrl+P及顶栏中央搜索入口打开 `440ec3f` 中的文件选择器。选择器当前宽度为 `min(62vw, 600px, calc(100vw - 12px))`，最大高度为 `min(70vh, 560px)`；结果行22px、输入框23px。`440ec3f` 是历史提交标识，不是440px尺寸。单行顶栏35px、菜单行24px、搜索框22px、窗控按钮46px宽，取自固定 VS Code 对应源码；原窗口动作由宿主处理。物理键盘与原生 accelerator 的冲突尚未实证；验证记录见[反馈复查记录](feedback_review.md)。
 

@@ -89,5 +89,15 @@ app.whenReady().then(async()=>{
   await evaluate(`window.current_open=[];window.saved_open=host.open_file;host.open_file=async(...args)=>current_open.push(args);owner.file_entries({path:'sample.c',status:'M'},'INDEX','WORKTREE',[]).find(entry=>entry.id==='open_file').action();`);await wait('current_open.length===1');assert.equal(await evaluate('current_open[0][1]'),'sample.c');await evaluate('void (host.open_file=saved_open)');checks.push('working comparison retains current-file action');
   await evaluate(`window.saved_revision=host.revision_text;window.finish_revision=null;host.revision_text=async()=>new Promise(resolve=>finish_revision=resolve);window.pending_read=owner.open_revision(to,'sample.c');void 0`);await wait('!!finish_revision');await evaluate(`owner.panel.root+='-other';finish_revision('int stale = 1;');pending_read`);assert.equal(await evaluate('core.app.workspace.activeLeaf.state.path'),previous_uri);await evaluate('void (host.revision_text=saved_revision)');checks.push('late historical load cannot replace active reader after repository switch');
   assert.deepEqual(await evaluate('forbidden_calls'),[]);assert.deepEqual(external_requests,[],'sanitization never requests original external image URL');assert.equal(await evaluate('File.getMarkdown()'),'UNSAVED original markdown draft');assert(await evaluate('File.changeCounter.isDocumentEdited()'));assert.deepEqual(snapshot(),before);checks.push('no native File navigation, host write, external resource fetch, index or worktree mutation; dirty Markdown remains exact');
+  const image_path='after/assets/图.svg';
+  await evaluate(`window.prior_tab=core.app.workspace.activeLeaf;owner.panel.root=${JSON.stringify(root)};owner.open_file({path:${JSON.stringify(image_path)},status:'M'},'INDEX','WORKTREE')`);
+  await evaluate("window.image_diff=core.app.workspace.activeLeaf;window.image_widths=()=>Array.from(image_diff.view.containerEl.querySelectorAll('img'),image=>image.naturalWidth).join(',');void 0");
+  await wait('image_widths()==="201,251"');
+  await evaluate("core.app.workspace.activeLeaf=prior_tab.parent.toggleTab(prior_tab.state.path);void 0");
+  git(['checkout-index','--force','--index','--',image_path]);
+  await evaluate(`host.restored_files(${JSON.stringify(root)},[${JSON.stringify(image_path)}])`);
+  await wait('image_widths()==="201,201"');
+  assert(await evaluate('core.app.workspace.activeLeaf===prior_tab'));
+  checks.push('restored SVG refreshes the open comparison in the background with the staged pixels on both sides');
   fs.writeFileSync(path.join(evidence,'checks.json'),JSON.stringify({status:'PASS',checks,from,to},null,2));console.log(JSON.stringify({status:'PASS',checks,evidence}));await evaluate('host.dispose()');test_window.destroy();app.exit(0);
 }).catch(async error=>{console.error(error);console.error(evidence);if(test_window&&!test_window.isDestroyed()){await capture('failure');test_window.destroy();}app.exit(1);});

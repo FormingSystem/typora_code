@@ -58,7 +58,8 @@ export function bind_workspace_search(core: graph_core, files: workspace_file_ho
     preview_toggle = git_icon_button("chevron-down", workspace_text("search_collapse_preview"), () => this.set_preview_open(!this.preview_open), "workspace-search-preview-toggle"); preview_open = true;
     preview_scale = lifetime.own(create_preview_scale_controls(this.preview));
     reading_match_id = "";
-    selected?: {file:workspace_search_file;match:workspace_search_match}; remembered = new Map<string,string>(); open_generation = 0;
+    selected?: {file:workspace_search_file;match:workspace_search_match}; remembered = new Map<string,string>();
+    pending_open?: AbortController;
     options: workspace_search_options = {query:"",regex:DEFAULT_SEARCH_REGEX,use_ignore:true}; result?: workspace_search_result;
     controller?: AbortController; visible=false; timer=0; tree=false; sort="path"; only_open=false; only_changed=false; history: string[]=[]; history_index=-1;
     git_status = new Map<string,string>();
@@ -68,7 +69,11 @@ export function bind_workspace_search(core: graph_core, files: workspace_file_ho
     native_observer = new MutationObserver(() => this.clear_native());
     constructor() {
       super();lifetime.add(acquire_workspace_interaction(this.containerEl).remove);
-      lifetime.add(()=>{++this.open_generation;clearTimeout(this.timer);this.controller?.abort();this.native_observer.disconnect();this.containerEl.remove();});
+      lifetime.listen(window,"workspace-file-open-intent",event=>{
+        const pending=this.pending_open;
+        if(pending&&pending.signal!==(event as CustomEvent<AbortSignal>).detail)pending.abort();
+      });
+      lifetime.add(()=>{this.pending_open?.abort();clearTimeout(this.timer);this.controller?.abort();this.native_observer.disconnect();this.containerEl.remove();});
       this.containerEl.setAttribute("data-linux-note-workspace-search","ready");this.results.dataset.workspaceList="";
       // Apply fixed/top:0 to all header by Typora; the workspace toolbar uses an independent div, avoiding overlap with the main title bar.
       const heading = el("div", "workspace-search-heading"); heading.append(el("strong","",workspace_text("search_search")));
@@ -143,7 +148,7 @@ export function bind_workspace_search(core: graph_core, files: workspace_file_ho
     }
     set_split(value:number){value=Math.max(15,Math.min(75,Math.round(value)));this.body.style.setProperty("--search-results-size",`${value}%`);this.split.setAttribute("aria-valuenow",String(value));}
     set_preview_open(open:boolean){this.preview_open=open;this.preview_section.classList.toggle("is-collapsed",!open);this.preview.container.hidden=!open;this.split.hidden=!open||this.preview_section.hidden;this.body.classList.toggle("has-preview",open&&!this.preview_section.hidden);this.preview_toggle.setAttribute("aria-expanded",String(open));this.preview_toggle.title=open?workspace_text("search_collapse_preview"):workspace_text("search_preview_expansion");this.preview_toggle.setAttribute("aria-label",this.preview_toggle.title);}
-    clear_results(){preview_context.clear();this.reading_match_id="";this.preview.clear();++this.open_generation;this.render_versions.set(this.results,(this.render_versions.get(this.results)||0)+1);this.omitted_files.clear();this.result=undefined;this.selected=undefined;this.results.replaceChildren();this.preview_section.hidden=true;this.split.hidden=true;this.body.classList.remove("has-preview");this.containerEl.dataset.state="waiting";}
+    clear_results(){preview_context.clear();this.reading_match_id="";this.preview.clear();this.pending_open?.abort();this.render_versions.set(this.results,(this.render_versions.get(this.results)||0)+1);this.omitted_files.clear();this.result=undefined;this.selected=undefined;this.results.replaceChildren();this.preview_section.hidden=true;this.split.hidden=true;this.body.classList.remove("has-preview");this.containerEl.dataset.state="waiting";}
     clear_native(){if(this.visible&&native_sidebar){const classes=["active-tab-files","active-tab-outline","ty-show-search","ty-on-search"];if(classes.some(name=>native_sidebar.classList.contains(name)))native_sidebar.classList.remove(...classes);}}
     onshow(){this.visible=true;this.clear_native();if(native_sidebar)this.native_observer.observe(native_sidebar,{attributes:true,attributeFilter:["class"]});}
     onhide(){this.visible=false;this.native_observer.disconnect();}
@@ -173,7 +178,7 @@ export function bind_workspace_search(core: graph_core, files: workspace_file_ho
       this.omitted_files.add(file.file_path);
       result.files=result.files.filter(item=>item!==file);result.counts.matched_files=result.files.length;result.counts.matches=result.files.reduce((sum,item)=>sum+item.matches.length,0);
       group.remove();this.update_status();this.render();
-      if(this.selected?.file===file){this.selected=undefined;this.preview_section.hidden=true;this.split.hidden=true;this.body.classList.remove("has-preview");++this.open_generation;}
+      if(this.selected?.file===file){this.selected=undefined;this.preview_section.hidden=true;this.split.hidden=true;this.body.classList.remove("has-preview");this.pending_open?.abort();}
     }
     async search(){
       clearTimeout(this.timer);this.timer=0;this.controller?.abort();this.controller=undefined;this.clear_results();if(!this.query.value||disposed){this.status.textContent="";return;}
@@ -203,7 +208,6 @@ export function bind_workspace_search(core: graph_core, files: workspace_file_ho
         this.result=result;await this.render();if(disposed||this.controller!==controller)return;this.containerEl.dataset.state=result.cancelled?"stopped":"ready";
         this.history=[this.query.value,...this.history.filter(value=>value!==this.query.value)].slice(0,30);this.history_index=-1;
         this.update_status();
-        if(!result.cancelled&&!this.selected&&result.files[0]?.matches[0])this.select(result.files[0],result.files[0].matches[0]);
       }catch(error){if(!disposed&&this.controller===controller){this.clear_results();this.containerEl.dataset.state="error";this.status.textContent=String(error);}}
     }
     set_group_open(group:HTMLDetailsElement,open:boolean){
@@ -250,7 +254,6 @@ export function bind_workspace_search(core: graph_core, files: workspace_file_ho
         let pointer_open = group.open;
         summary.onmousedown=event=>{if(event.button===0&&event.detail<2)pointer_open=group.open;};
         summary.onclick=event=>{if((event.target as Element).closest("button"))return;event.preventDefault();if(event.detail>=2)return;this.set_group_open(group,!group.open);this.select(file,this.file_match(file));};
-        summary.onfocus=()=>this.select(file,this.file_match(file));
         summary.ondblclick=event=>{if((event.target as Element).closest("button,.git-disclosure-icon"))return;event.preventDefault();this.set_group_open(group,pointer_open);this.open_match(file,this.file_match(file));};
         summary.onkeydown=event=>{
           if(event.target!==summary||event.isComposing)return;
@@ -261,12 +264,14 @@ export function bind_workspace_search(core: graph_core, files: workspace_file_ho
         group.append(summary);this.set_group_open(group,group.open);parent.append(group);
         for(const match of file.matches){
           if(rendered++%64===63||performance.now()>deadline){await new Promise<void>(resolve=>window.setTimeout(resolve,0));if(!current())return;deadline=performance.now()+8;}
-          const row=button("",()=>this.select(file,match),"workspace-search-match");row.dataset.matchId=match.id;row.title=`${file.relative_path}:${match.line}:${match.column}\n${match.preview}`;row.setAttribute("aria-label",workspace_text("search_line_column", {value_0: String(file.relative_path), value_1: String(match.line), value_2: String(match.column), value_3: String(match.preview)}));
+          const row=el("button","workspace-search-match");row.type="button";
+          row.onclick=event=>{if(event.detail<2)this.open_match(file,match,{preview:true});};
+          row.dataset.matchId=match.id;row.title=`${file.relative_path}:${match.line}:${match.column}\n${match.preview}`;row.setAttribute("aria-label",workspace_text("search_line_column", {value_0: String(file.relative_path), value_1: String(match.line), value_2: String(match.column), value_3: String(match.preview)}));
           const selected=this.selected?.match.id===match.id;apply_workspace_row_selection(row,selected,selected);row.setAttribute("aria-current",this.reading_match_id===row.dataset.matchId?"location":"false");
           row.append(el("span","workspace-search-line",String(match.line)));const preview=el("span","workspace-search-preview");let start=0;
           for(const range of match.preview_ranges){preview.append(document.createTextNode(match.preview.slice(start,range.start)),el("mark","",match.preview.slice(range.start,range.end)));start=range.end;}preview.append(document.createTextNode(match.preview.slice(start)));row.append(preview);
-          row.oncontextmenu=event=>workspace_menu(event,[{title:workspace_text("search_open_matching_location"),action:()=>this.open_match(file,match)}, {title:workspace_text("file_tree_open_on_the_right"),action:()=>this.open_match(file,match,"right")}, {title:workspace_text("search_copy_matching_line"),action:()=>files.copy(match.preview)}, {title:workspace_text("search_replace_this_match"),action:()=>void this.replace(file.file_path,[match.id])}]);
-          row.onfocus=()=>this.select(file,match);row.ondblclick=event=>{event.preventDefault();this.open_match(file,match);};row.onkeydown=event=>this.navigate(event,row,file,()=>match,target);
+          row.oncontextmenu=event=>workspace_menu(event,[{title:workspace_text("search_open_matching_location"),action:()=>this.open_match(file,match)}, {title:workspace_text("search_preview_match_in_sidebar"),action:()=>this.select(file,match)}, {title:workspace_text("file_tree_open_on_the_right"),action:()=>this.open_match(file,match,{group:"right"})}, {title:workspace_text("search_copy_matching_line"),action:()=>files.copy(match.preview)}, {title:workspace_text("search_replace_this_match"),action:()=>void this.replace(file.file_path,[match.id])}]);
+          row.ondblclick=event=>{event.preventDefault();this.open_match(file,match);};row.onkeydown=event=>this.navigate(event,row,file,()=>match,target);
           group.append(row);
         }
         this.rendered_groups.set(group,file);
@@ -285,14 +290,27 @@ export function bind_workspace_search(core: graph_core, files: workspace_file_ho
       else if(row.bottom>list.bottom)this.results.scrollTop+=row.bottom-list.bottom;
     }
     file_match(file:workspace_search_file){return file.matches.find(match=>match.id===this.remembered.get(file.file_path))||file.matches[0];}
+    remember_match(file:workspace_search_file,match:workspace_search_match){
+      this.reading_match_id=match.id;
+      this.selected={file,match};
+      this.remembered.set(file.file_path,match.id);
+      for(const row of this.results.querySelectorAll<HTMLElement>("[data-match-id]")){
+        const selected=row.dataset.matchId===match.id;
+        apply_workspace_row_selection(row,selected,selected);
+        row.setAttribute("aria-current",selected?"location":"false");
+      }
+    }
     select(file:workspace_search_file,match:workspace_search_match){
-
-      if(!match||disposed)return;this.preview_section.hidden=false;this.set_preview_open(true);
-      if(this.selected?.file===file&&this.selected.match===match){this.preview.reveal_match();return;}
-      ++this.open_generation;this.reading_match_id=match.id;this.selected={file,match};this.remembered.set(file.file_path,match.id);preview_context.publish(file);
-      for(const row of this.results.querySelectorAll<HTMLElement>("[data-match-id]")){const selected=row.dataset.matchId===match.id;apply_workspace_row_selection(row,selected,selected);row.setAttribute("aria-current",this.reading_match_id===row.dataset.matchId?"location":"false");}
-
-      void Promise.resolve(this.preview.show(file,match,"",true)).catch(error=>{if(!disposed&&this.selected?.match===match)this.status.textContent=String(error);});
+      if(!match||disposed)return;
+      this.pending_open?.abort();
+      const same=!this.preview_section.hidden&&this.selected?.file===file&&this.selected.match===match;
+      this.preview_section.hidden=false;
+      this.set_preview_open(true);
+      if(same){this.preview.reveal_match();return;}
+      this.remember_match(file,match);
+      void Promise.resolve(this.preview.show(file,match,"",true)).catch(error=>{
+        if(!disposed&&this.selected?.match===match)this.status.textContent=String(error);
+      });
     }
     navigate(event:KeyboardEvent,row:HTMLElement,file:workspace_search_file,match:()=>workspace_search_match,target:HTMLElement){
       if(event.isComposing)return;if(event.key==="Enter"){event.preventDefault();this.open_match(file,match());return;}
@@ -300,8 +318,19 @@ export function bind_workspace_search(core: graph_core, files: workspace_file_ho
       const rows=[...target.querySelectorAll<HTMLElement>(".workspace-search-file>summary,.workspace-search-match")].filter(node=>node.getClientRects().length);
       rows[Math.max(0,Math.min(rows.length-1,rows.indexOf(row)+(event.key==="ArrowUp"?-1:1)))]?.focus();
     }
-    open_match(file:workspace_search_file,match:workspace_search_match,group="active"){
-      const generation=++this.open_generation;const current=()=>!disposed&&generation===this.open_generation;
+    open_match(file:workspace_search_file,match:workspace_search_match,options:{group?:string;preview?:boolean}={}){
+      this.pending_open?.abort();
+      const controller=new AbortController();
+      this.pending_open=controller;
+      const origin=core.app.workspace.activeLeaf;
+      let handed_to_editor=false;
+      const current=()=>!controller.signal.aborted&&(handed_to_editor||core.app.workspace.activeLeaf===origin);
+      if(!this.preview_section.hidden){
+        this.preview_section.hidden=true;
+        this.set_preview_open(false);
+        this.preview.clear();
+      }
+      this.remember_match(file,match);
       void(async()=>{
         const stat=await files.fs.promises.stat(file.file_path);if(!current())return;if(!stat.isFile())throw new Error(workspace_text("search_the_file_has_changed_please_refresh_the_search_results"));
         const bytes=await files.fs.promises.readFile(file.file_path);if(!current())return;if(detect_binary_bytes(bytes))throw new Error(workspace_text("search_the_file_has_changed_please_refresh_the_search_results"));
@@ -309,8 +338,10 @@ export function bind_workspace_search(core: graph_core, files: workspace_file_ho
         const position=(offset:number)=>{const newline=/\r\n|\r|\n/gu;let line=1,start=0,found:RegExpExecArray|null;while((found=newline.exec(text))&&found.index+found[0].length<=offset){line++;start=found.index+found[0].length;}return{line,column:offset-start+1};};
         const from=position(match.start),to=position(match.end);
         if(text.slice(match.start,match.end)!==match.text||from.line!==match.line||from.column!==match.column||to.line!==match.end_line||to.column!==match.end_column)throw new Error(workspace_text("search_the_file_has_changed_please_refresh_the_search_results_and_t"));
-        await files.open_file(file.file_path,{line:match.line,column:match.column,end_line:match.end_line,end_column:match.end_column,source:!is_markdown_file(file.file_path),expected_text:match.text},group);
-      })().catch(error=>{if(current())this.status.textContent=String(error instanceof Error?error.message:error);});
+        handed_to_editor=true;
+        await files.open_file(file.file_path,{line:match.line,column:match.column,end_line:match.end_line,end_column:match.end_column,source:!is_markdown_file(file.file_path),expected_text:match.text,preview:options.preview,preserve_focus:options.preview,signal:controller.signal},options.group);
+      })().catch(error=>{if(current())this.status.textContent=String(error instanceof Error?error.message:error);})
+        .finally(()=>{if(this.pending_open===controller)this.pending_open=undefined;});
     }
     open_results(){if(!this.result)return;const panel=el("div","workspace-search-editor-results");panel.append(el("h3","",workspace_text("search_search_ea25a11e", {value_0: String(this.result.options.query)})));const list=el("div");this.render(list);panel.append(list);const uri=workspace_text("search_typ_linux_note_search_results_search_results", {value_0: String(++serial)});panels.set(uri,panel);const parent=core.app.workspace.activeLeaf?.parent;if(!parent)return;const leaf=core.app.workspace.createLeaf({type:"linux_note.search_results",state:{path:uri,git_cwd:files.context_root()}});parent.appendChild(leaf);core.app.workspace.activeLeaf=leaf;}
     async replace(file_path?:string,match_ids?:string[]){

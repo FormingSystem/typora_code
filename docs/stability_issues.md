@@ -612,3 +612,10 @@ R071.7复发补充：BUG-split-black-screen-unconfirmed的稳定编号保留，�
 
 
 2026-11-15 R074.13：BUG-reading-code-selection-padding（reading/geometry）。无class的CodeMirror隐藏pre误继承代码框16px内边距，实际行仍为4px，导致蓝色选区右移12px；原生拖选文本完整，绘制红测失败。内部测量范围与正文表面隔离，补验实际选区矩形、行高与鼠标手势；交付证据另记，其他未决不变。
+
+## R088 工作台回归（2026-11-30）
+
+- **BUG-git-restore-open-editor**。从 Changes 行恢复后，磁盘已经是暂存版本，打开的源码模型仍保留恢复前的内容。在独立 Git 仓库分别核对磁盘、已打开的编辑器和暂存区。[恢复设计](git_scm_actions.md#r088-restored-editors)
+- **BUG-files-split-relocation**。一个源码文件在两个编辑组中打开时，移动其父目录会对同一文档准备两次迁移，第二次返回忙碌。回归核对两栏模型身份、嵌套文件字节、撤销及重做。[文件设计](file_operations.md#r088-split-relocation)
+- **BUG-reading-preview-media**。只读 Markdown 清理 HTML 时丢弃图片，备用渲染器还可能在阅读器挂载前清理相邻的图表。原生用例在同一文档中逐处核对图片解码、图表节点及缩略图颜色。[预览设计](link_preview.md#r088-只读-markdown-的图片与图表)
+- **BUG-search-late-open**。搜索命中复核仍在读取时，从另一个入口打开文件，旧读取完成会抢回编辑器。通过延迟读取再交替打开两个目标验证请求归属。[搜索设计](search_performance.md#search-match-editor-preview)

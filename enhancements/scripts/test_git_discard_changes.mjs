@@ -170,7 +170,16 @@ try {
   assert.equal(read(invalid, 'tracked.md'), 'working\n'); checks.push('empty scope, directories, traversal, ignored files, staged-only files, and Git internals cannot expand a discard request');
 
   const failed_recycle = create_repo('failed_recycle'); const failed_index = index_entries(failed_recycle);
-  await assert.rejects(api.execute_git_action(writer.run, await plan(failed_recycle), () => true, {trash_files: async () => { throw new Error('test recycle failure'); }}), /未执行永久删除/);
+  const restored = [];
+  await assert.rejects(api.execute_git_action(writer.run, await plan(failed_recycle), () => true, {
+    restored_files: async (root, paths) => {
+      assert.equal(root,failed_recycle);
+      assert.equal(read(root,'tracked.md'),'staged\n');
+      restored.push(...paths);
+    },
+    trash_files: async () => { throw new Error('test recycle failure'); }
+  }), /未执行永久删除/);
+  assert.deepEqual(restored,['tracked.md','deleted.md','literal[1].md']);
   assert.equal(read(failed_recycle, 'new[1].md'), 'chosen new\n'); assert.equal(read(failed_recycle, 'tracked.md'), 'staged\n'); assert.equal(index_entries(failed_recycle), failed_index);
   checks.push('recycle failures report partial completion and never fall back to permanent deletion');
   console.log(JSON.stringify({status: 'PASS', checks}, null, 2));

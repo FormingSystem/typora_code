@@ -394,15 +394,18 @@ export class git_source_control {
       if (file.status === "U") throw new Error(text("scm.unresolved_conflict"));
       const old_path=file.old_path||file.path,settings={...this.panel.settings};
       const has_left=!file.status.startsWith("A") && file.status!=="??" && from!==EMPTY;
-      const has_right=!file.status.startsWith("D") && to!==EMPTY;
-      const sides=[{present:has_left,path:old_path,revision:from},{present:has_right,path:file.path,revision:to}];
       const label=(path:string,revision:string)=>text("scm.readonly_label",{file:path,revision:short_revision(revision)});
-      const image_compare=sides.filter(side=>side.present).every(side=>reading_image_mime(side.path));
-      const image_sides:image_file_side[]|undefined=image_compare?sides.filter(side=>side.present).map(side=>({
-        label:label(side.path,side.revision),read:signal=>this.panel.host.revision_image(root,side.revision,side.path,settings,signal)
-      })):undefined;
-      const [left,right]=image_sides?["",""]:await Promise.all(sides.map(side=>
-        side.present?this.panel.host.revision_text(root,side.revision,side.path,settings):""));
+      const read_sides=async(has_right:boolean)=>{
+        const sides=[{present:has_left,path:old_path,revision:from},{present:has_right,path:file.path,revision:to}];
+        const present=sides.filter(side=>side.present);
+        const image_sides:image_file_side[]|undefined=present.every(side=>reading_image_mime(side.path))?present.map(side=>({
+          label:label(side.path,side.revision),read:signal=>this.panel.host.revision_image(root,side.revision,side.path,settings,signal)
+        })):undefined;
+        const [left,right]=image_sides?["",""]:await Promise.all(sides.map(side=>
+          side.present?this.panel.host.revision_text(root,side.revision,side.path,settings):""));
+        return {left,right,image_sides};
+      };
+      const {left,right,image_sides}=await read_sides(!file.status.startsWith("D") && to!==EMPTY);
       if (epoch !== this.load_epoch || root !== this.panel.root) return;
       this.panel.host.open_document({title: `${file.path.split("/").at(-1)!} (${short_revision(from)} ↔ ${short_revision(to)})`, file: file.path, left, right,
         images:is_markdown_file(file.path) ? {
@@ -426,6 +429,7 @@ export class git_source_control {
             }catch(error){this.panel.report(error);throw error;}
           }
         }:{}),
+        restored_worktree:to===WORKTREE?()=>read_sides(true):undefined,
         source:{root,from,to,file:file.path,old_path:file.old_path},
         root, key: JSON.stringify([from, to, file.path]), menu: () => this.file_entries(file, from, to, files, root),
         refresh: () => { if (this.repository_action_available(root)) void this.open_file(file, from, to, files); },

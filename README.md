@@ -13,7 +13,7 @@ This is an independently maintained community project. It is not an official Typ
 | Documents | Tabs, split views, reading positions, shared back/forward navigation, and per-workspace session restoration |
 | Explorer | Files, open editors, and a timeline; single-click previews a file, Alt+click keeps it open, and editing promotes a preview to a persistent tab |
 | Source editing | Monaco editing, encoding and line endings, language services, symbol outlines, and source navigation; external language servers are configured separately |
-| Search | Filename/path search and workspace content search; click a result to preview it, double-click or press Enter to open it |
+| Search | Filename/path search and workspace content search; click a match to preview it in the editor, double-click or press Enter to keep it open |
 | Markdown | Native Typora editing, heading outlines, a minimap, code copying and folding, and image/Mermaid viewers |
 | Visual code blocks | Local SVG/HTML, DOT, WaveDrom, Vega/Vega-Lite, ECharts, PlantUML, math, and flow/sequence; explicit HTML/JS and React JSX/TSX execution |
 | Link previews | Independent reading history, pinning, resizing, zoom, and read-only split previews; local content follows the active theme |

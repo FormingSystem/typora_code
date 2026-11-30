@@ -81,7 +81,7 @@ export type workspace_file_host = {
   auto_save_leaf(leaf:graph_leaf):Promise<boolean>;
   save_all(): Promise<boolean>;
   can_write(file_path: string): boolean;
-  refresh_files(paths: string[]): void;
+  refresh_files(paths:readonly string[], preserve_focus?:boolean):Promise<void>;
   capture_transfer(leaf:graph_leaf,signal?:AbortSignal):Promise<workspace_document_snapshot>;
   receive_transfer(snapshot:workspace_document_snapshot,target:workspace_transfer_target,signal?:AbortSignal):Promise<graph_leaf>;
   release_transfer(leaf:graph_leaf,snapshot:workspace_document_snapshot,signal?:AbortSignal):Promise<boolean>;
@@ -267,7 +267,7 @@ export function bind_workspace_files(core: graph_core): workspace_file_host {
       if (!this.loaded && !this.loading) this.load_task=this.load_file(); else this.reveal();
       queueMicrotask(()=>{if(!this.disposed&&this.focus_requested&&core.app.workspace.activeLeaf===this.leaf)this.editor?.focused_editor().focus();});
     }
-    async load_file(encoding?: string) {
+    async load_file(encoding?: string, preserve_focus = false) {
       if (renaming) { this.status.textContent = workspace_text("files_renaming_in_progress_please_try_again_later_to_read_the_file"); return; }
       if (this.loading||this.saving||this.disposed) return; this.loading = true; this.refresh_shared(); this.status.textContent = workspace_text("breadcrumbs_picker_reading");
       const previous_version=this.editor?.models[0].getAlternativeVersionId(),previous_format=this.format_key();
@@ -303,7 +303,7 @@ export function bind_workspace_files(core: graph_core): workspace_file_host {
         this.editor.focused_editor().updateOptions({readOnly:false});
         this.saved_version=this.editor.models[0].getAlternativeVersionId();
         this.loaded = true; this.refresh_shared(); this.reveal();refresh_source_analysis();
-        if(this.focus_requested&&core.app.workspace.activeLeaf===this.leaf)this.editor.focused_editor().focus();
+        if(!preserve_focus&&this.focus_requested&&core.app.workspace.activeLeaf===this.leaf)this.editor.focused_editor().focus();
       } catch (error) {
         if(this.disposed)return;
         this.status.textContent = workspace_text("files_cannot_be_previewed_as_text");
@@ -421,7 +421,7 @@ export function bind_workspace_files(core: graph_core): workspace_file_host {
   }
   const unregister_view = core.app.viewManager.registerView(SOURCE_FILE_VIEW_ID, leaf => new source_file_view(leaf));
   const open_file = async (file_path: string, location: file_location = {}, group = "active") => {
-    if(location.reason!=="restore")window.dispatchEvent(new Event("workspace-file-open-intent"));
+    if(location.reason!=="restore")window.dispatchEvent(new CustomEvent("workspace-file-open-intent",{detail:location.signal}));
     if(workspace_context_switching())throw new Error(workspace_text("files_the_workspace_is_switching_please_open_the_file_later"));
     if(location.signal?.aborted)throw new Error(workspace_text("files_opening_file_has_been_canceled"));
     if (renaming) throw new Error(workspace_text("files_renaming_in_progress_please_try_again_later_to_open_the_file"));
@@ -614,7 +614,8 @@ export function bind_workspace_files(core: graph_core): workspace_file_host {
   const relocate_file = async (root: string, old_path: string, name: string, moving = false) => {
     if (renaming || runtime.File?._onFileSwitching || runtime.File?.inSavingProcess) throw new Error(workspace_text("files_the_file_is_currently_being_switched_saved_or_renamed_please"));
     renaming = true;
-    const relocations: {view: source_file_view; target: string; became_markdown: boolean; previous_path: string; transaction: Awaited<ReturnType<source_file_view["text_document"]["prepare_relocation"]>>}[] = [];
+    const relocations: {view: source_file_view; target: string; became_markdown: boolean; previous_path: string}[] = [];
+    const documents = new Map<source_file_view["text_document"], Awaited<ReturnType<source_file_view["text_document"]["prepare_relocation"]>>>();
     const library = runtime.File?.editor?.library;
     let paused = false, native_watch_paused = false, old_native_path = "", new_native_path = "", applied = false, renamed_path = "";
     try {
@@ -624,7 +625,8 @@ export function bind_workspace_files(core: graph_core): workspace_file_host {
       for (const view of views) {
         const target = map(view.file_path); if (!target) continue;
         if (view.loading || view.saving) throw new Error(workspace_text("files_some_tabs_are_currently_being_read_or_saved_please_try_again"));
-        relocations.push({view, target, previous_path:view.file_path, became_markdown:!is_markdown_file(view.file_path)&&is_markdown_file(target), transaction: await view.text_document.prepare_relocation(target)});
+        if (!documents.has(view.text_document)) documents.set(view.text_document, await view.text_document.prepare_relocation(target));
+        relocations.push({view, target, previous_path:view.file_path, became_markdown:!is_markdown_file(view.file_path)&&is_markdown_file(target)});
       }
       old_native_path = runtime.File?.bundle?.filePath || ""; new_native_path = map(old_native_path) || "";
       if (new_native_path && typeof runtime.doApplyRename !== "function") throw new Error(workspace_text("files_the_typora_does_not_provide_a_native_document_renaming_inter"));
@@ -644,7 +646,10 @@ export function bind_workspace_files(core: graph_core): workspace_file_host {
       await plan.apply(); applied = true; renamed_path = plan.new_path;
       for (const {leaf, target} of tabs) (leaf.parent as unknown as {renameTab(old_path: string, new_path: string): void}).renameTab(leaf.state.path, target);
       const problems: string[] = [];
-      for (const {view, target, transaction, became_markdown, previous_path} of relocations) {
+      for (const transaction of documents.values()) {
+        try { await transaction.commit(); } catch (error) { problems.push(String(error)); }
+      }
+      for (const {view, target, became_markdown, previous_path} of relocations) {
         view.file_path = target; view.leaf.state.git_cwd = path_api.dirname(target);
         if (view.editor) { view.editor.data.file = target; view.editor.data.title = path_api.basename(target); view.editor.data.left_label = target; }
         if(view.editor) {
@@ -654,11 +659,7 @@ export function bind_workspace_files(core: graph_core): workspace_file_host {
         }
         if(became_markdown)renamed_markdown_leaves.add(view.leaf);
         else if(!is_markdown_file(target))renamed_markdown_leaves.delete(view.leaf);
-        try { await transaction.commit(); } catch (error) { problems.push(String(error)); }
-        for (const tab of document.querySelectorAll<HTMLElement>(".typ-tab[data-id]")) if (tab.dataset.id === view.leaf.state.path) {
-          const label = tab.querySelector(".typ-file-basename"); if (label) label.textContent = path_api.basename(target);
-          tab.querySelector(".typ-file-ext")?.remove(); tab.title = target;
-        }
+        view.sync_tab_label();
         view.update_status();
       }
       if (new_native_path) runtime.doApplyRename!(new_native_path);
@@ -673,12 +674,23 @@ export function bind_workspace_files(core: graph_core): workspace_file_host {
       if (applied) throw Object.assign(new Error(String(error instanceof Error ? error.message : error)), {renamed_path});
       throw error;
     } finally {
-      for (const relocation of relocations) relocation.transaction.cancel();
+      for (const transaction of documents.values()) transaction.cancel();
       if (!applied && native_watch_paused && old_native_path) runtime.doApplyRename?.(old_native_path);
       if (paused) library?.resumeOnChange?.();
       renaming = false;
     }
   };
+  async function refresh_files(paths:readonly string[], preserve_focus = false) {
+    const restored = new Set(paths.map(file_key));
+    const documents = new Set<source_file_view["shared"]>();
+    const reads:Promise<void>[] = [];
+    for (const view of views) {
+      if (view.disposed || view.loading || view.saving || view.dirty() || !restored.has(file_key(view.file_path)) || documents.has(view.shared)) continue;
+      documents.add(view.shared);
+      reads.push(view.load_file(undefined, preserve_focus));
+    }
+    await Promise.all(reads);
+  }
   const relocate_with_editors=async(root:string,old_path:string,target:string)=>{const result=await relocate_file(root,old_path,target,true);try{await refresh_renamed_editors();}catch(error){throw Object.assign(new Error(String(error)),{renamed_path:result});}return result;};
   const file_history=create_workspace_file_history({fs,path_api},context_root,relocate_with_editors);
   const clear_file_history=()=>file_history.clear();
@@ -1306,7 +1318,7 @@ export function bind_workspace_files(core: graph_core): workspace_file_host {
     },
     current_file: () => real_path(core.app.workspace.activeLeaf),
     can_write: (file_path: string) => (![...views].some(view=>file_key(view.file_path)===file_key(file_path)&&view.dirty()))&&(!runtime.File?.changeCounter?.isDocumentEdited() || file_key(runtime.File?.bundle?.filePath || "") !== file_key(file_path)),
-    refresh_files: (paths: string[]) => { const keys=new Set(paths.map(file_key));for (const view of views) if (keys.has(file_key(view.file_path))&&!view.dirty()) void view.load_file(); },
+    refresh_files,
     assert_can_dispose, dispose
   };
   binding = {host, active: false, install, dispose};

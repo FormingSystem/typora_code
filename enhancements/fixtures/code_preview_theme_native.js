@@ -25,7 +25,7 @@
   window.dispatchEvent(new CustomEvent('linux-note-search-selection',{detail:{query:'preview_palette_marker'}}));
   const panel=()=>document.querySelector('.linux-note-workspace-search');
   await wait(()=>panel()?.dataset.state==='ready'&&panel().querySelectorAll('.workspace-search-match').length===2,'two search files');
-  panel().querySelector('.workspace-search-file[data-path$="all_read.md"] .workspace-search-match').click();
+  panel().querySelector('.workspace-search-file[data-path$="all_read.md"]>summary').click();
   await wait(()=>panel().querySelector('.workspace-lookup-markdown')?.shadowRoot.querySelector('code.language-bash span'),'search before native fences');
   const shadow=panel().querySelector('.workspace-lookup-markdown').shadowRoot;
   assert(!!shadow.querySelector('[class*=vsc-]'),'shared TextMate tokens available for initial search');

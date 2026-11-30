@@ -4,7 +4,7 @@ import {workspace_text} from "./workspace_i18n";
 import {bind_reading_font_zoom} from './reading_font_zoom';
 import {refine_markdown_change} from './git_markdown_semantics';
 import {type TokensList} from 'marked';
-import {bind_git_markdown_images,sanitize_git_markdown,type git_image_reader} from './git_markdown_images';
+import {bind_reading_markdown_images,sanitize_reading_markdown,type markdown_image_reader} from './reading_markdown_images';
 import {markdown_theme_rules,observe_markdown_theme} from './workspace_markdown_theme';
 import {create_preview_diagrams,highlight_preview_code} from './workspace_markdown_preview_render';
 import {git_yield} from './git_status_snapshot';
@@ -30,7 +30,7 @@ async function blocks(source:string,current:()=>boolean):Promise<markdown_block[
     line+=gap.split('\n').length-1;
     const end=line+token.raw.replace(/\n+$/u,'').split('\n').length-1;
     const single=Object.assign([token],{links:tokens.links}) as TokensList;
-    let html=sanitize_git_markdown(marked.parser(single,{gfm:true}),'diff');
+    let html=sanitize_reading_markdown(marked.parser(single,{gfm:true}),'diff');
     if(!html.trim()&&token.raw.trim())html='<pre><code>'+escape(token.raw)+'</code></pre>';
     if(token.raw.trim())result.push({raw:token.raw,html,start:line,end});
     line+=token.raw.split('\n').length-1;offset=start+token.raw.length;
@@ -66,7 +66,7 @@ export function create_git_markdown_diff(){
   const scroll=document.createElement('div');scroll.className='git-markdown-diff-scroll';container.append(scroll);
   const shadow=scroll.attachShadow({mode:'open'}),style=document.createElement('style'),reader=document.createElement('article');
   scroll.tabIndex=0;reader.id='write';shadow.append(style,reader);
-  const images=bind_git_markdown_images(reader);
+  const images=bind_reading_markdown_images(reader);
   const overview=create_markdown_overview(scroll,reader);container.append(overview.container);
   let last_side:'left'|'right'='right';
   for(const name of ['pointerdown','wheel'])shadow.addEventListener(name,event=>{const side=(event.target as Element)?.closest<HTMLElement>('[data-side]')?.dataset.side;if(side==='left'||side==='right')last_side=side;},{passive:true});
@@ -96,7 +96,7 @@ export function create_git_markdown_diff(){
   };
   return {container,shadow,scroll,navigate,theme,capture,restore,
     set_wrap(value:boolean){const anchor=capture();reader.dataset.wordWrap=String(value);if(anchor)restore(anchor);overview.refresh();},
-    async render(left:string,right:string,changes:readonly git_diff_line_change[],labels:[string,string],sources?:Record<'left'|'right',git_image_reader>):Promise<void>{
+    async render(left:string,right:string,changes:readonly git_diff_line_change[],labels:[string,string],sources?:Record<'left'|'right',markdown_image_reader>):Promise<void>{
       const request=++generation,current=()=>!disposed&&generation===request;
       images.clear();
       container.dataset.ready='false';

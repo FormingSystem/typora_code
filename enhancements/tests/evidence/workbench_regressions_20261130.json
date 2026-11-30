@@ -1,0 +1,145 @@
+{
+  "requirement": "R088",
+  "date": "2026-11-30",
+  "version": "2026.11.30.1",
+  "asset_manifest_sha256": "bfd9e13eba8de526e5530af7deccc5c2308e37b7b1916c5624f7071d3fa544e6",
+  "platform": "Windows x64, Typora 1.14.18",
+  "baseline": "c695325, release 2026.11.22.5",
+  "reproductions": {
+    "stale_open_source_after_git_restore": "8544b00670e44bdb90069266bb743f2f: the Changes row restored staged bytes on disk while the open source model retained worktree content.",
+    "folder_move_with_split_source": "b7de88e96d26431082b9eef83333dfa4: moving a folder failed during shared document relocation.",
+    "late_search_open": "An Electron regression delayed the file read and opened a different document. The original request opened an eleventh file instead of stopping at ten.",
+    "preview": "The read-only reader stripped image elements; the fallback diagram renderer could discard an earlier fence while its reader was detached."
+  },
+  "core": {
+    "command": "npm run check",
+    "exit_code": 0,
+    "run": "9bd86c11414e4c9dbba7876205076ead",
+    "coverage": [
+      "Git index/worktree/CRLF and cancellation",
+      "file create/read/save/rename/delete, file and directory moves, undo/redo",
+      "workspace content search and worker cancellation"
+    ]
+  },
+  "ui": [
+    {
+      "suite": "test_workspace_explorer.cjs",
+      "duration_ms": 40654
+    },
+    {
+      "suite": "test_workspace_editor_actions.cjs",
+      "duration_ms": 9944
+    },
+    {
+      "suite": "test_workspace_file_editing.cjs",
+      "duration_ms": 6633
+    },
+    {
+      "suite": "test_git_discard_confirmation.cjs",
+      "duration_ms": 46571
+    },
+    {
+      "suite": "test_git_scm_actions.cjs",
+      "duration_ms": 31863
+    },
+    {
+      "suite": "test_git_diff_source.cjs",
+      "duration_ms": 1161
+    },
+    {
+      "suite": "test_git_markdown_diff.cjs",
+      "duration_ms": 12341
+    },
+    {
+      "suite": "test_git_revision_reader.cjs",
+      "duration_ms": 4645
+    },
+    {
+      "suite": "test_workspace_files_search.cjs",
+      "duration_ms": 18368
+    },
+    {
+      "suite": "test_workspace_selection_search.cjs",
+      "duration_ms": 21167
+    },
+    {
+      "suite": "test_workspace_lookup_preview.cjs",
+      "duration_ms": 11118
+    },
+    {
+      "suite": "test_workspace_link_preview.cjs",
+      "duration_ms": 30711
+    },
+    {
+      "suite": "test_mermaid_theme.cjs",
+      "duration_ms": 740
+    },
+    {
+      "suite": "test_reading_minimap.cjs",
+      "duration_ms": 8954
+    },
+    {
+      "suite": "test_reading_media_viewer.cjs",
+      "duration_ms": 12534
+    }
+  ],
+  "native": [
+    {
+      "fixture": "explorer_drag_native.js",
+      "run": "e579b6d18e904994aad510b6e8067f45",
+      "assertions": 32,
+      "fixture_sha256": "3a2fa48249bb1975a62ceafa1845fb015dbabb24010f6a12b61f8798fc188787"
+    },
+    {
+      "fixture": "git_images_native.js",
+      "run": "0dc79459218248598665dce7642b0d37",
+      "assertions": 27,
+      "fixture_sha256": "f9e7aadc276f98c440ebd182d3f4ec6ae5d09b0d923b16c215e6feff70550a84"
+    },
+    {
+      "fixture": "git_interactions_native.js",
+      "run": "026cd38d702e47d1bd13daaa31afc5ba",
+      "assertions": 146,
+      "fixture_sha256": "30aa0a793a899297474a823a3af4e61b36b173bbda910cf72f54074f1b1d7537"
+    },
+    {
+      "fixture": "reading_preview_media_native.js",
+      "run": "09948ec8ac72445aa3225cd8cb895a82",
+      "assertions": 12,
+      "fixture_sha256": "300f83e26a65509a980167e30d45e17474aa61619d2fc5912fd986c93c159953"
+    },
+    {
+      "fixture": "search_preview_native.js",
+      "run": "2919004eef67476cb1bca2ab4815585e",
+      "assertions": 36,
+      "fixture_sha256": "09e44d28e1e7b2899ae46327ddd13481932393bf396daf325e6f6560686ff7d2"
+    }
+  ],
+  "scope": {
+    "git": "Restore through the actual Changes row for 20 cycles and refresh an open worktree comparison. Check the index, disk, clean source model and native Markdown. Verify a background image comparison independently in Electron.",
+    "files": "Move source and Markdown with unsaved edits; save at the new location. Move a folder with a nested source open in two groups. Verify undo/redo, disk bytes and model identity.",
+    "search": "Preview Markdown and source matches at the exact location, keep the tab with Enter or double-click, preserve unsaved text and avoid duplicate tabs.",
+    "media": "One document in the active native editor, inactive split and link preview. Verify image decoding, both diagram nodes and sampled minimap pixels."
+  },
+  "installation": {
+    "isolated_public_cycle": "bb67e685ef9543a890614d880805ae15",
+    "restore_and_detach": true,
+    "uninstall_assertions": 65,
+    "actual_uninstall": "read-only preflight",
+    "public_install_and_check": "PASS",
+    "assets": {
+      "workbench": 216,
+      "terminal": 24,
+      "themes": 5,
+      "manifest": "bfd9e13eba8de526e5530af7deccc5c2308e37b7b1916c5624f7071d3fa544e6",
+      "installed": "2026.11.30.1"
+    },
+    "protected_file_hashes_unchanged": 9,
+    "running_user_windows": "manual restart required"
+  },
+  "limits": [
+    "The 15 Electron suites target the affected features.",
+    "Explorer drag checks dispatch DOM drag events in a private native window. Physical mouse gestures and other platforms were not tested.",
+    "Scoped local Markdown image reads were tested. Remote image loading is outside this preview change."
+  ]
+}

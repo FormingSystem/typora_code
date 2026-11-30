@@ -1527,6 +1527,12 @@ Release 2026.10.25.2 passed the build, complete core checks, three related UI su
 
 The same candidate passed both isolated uninstall/reinstall modes and 65 exception checks. Local workbench installation, standard checks, read-only uninstall preflight, 73+24 assets and five themes passed. Three settings files were unchanged; the native profile exactly matched its installation backup and startup settings were preserved. The external document and host profile changed after an earlier snapshot; this task only observed and preserved those changes. Original PNG bytes remained unchanged. The outer installer preserved the existing Directory-menu ownership conflict. User windows were not restarted; save and fully exit all Typora windows before reopening. No push. Physical cross-monitor moves, the full UI suite and other platforms remain untested; existing navigation/rendering/PPT issues stay open. See [current evidence](../enhancements/tests/evidence/image_density_20261025.json).
 
+## R088 Workbench regression delivery (2026-11-30)
+
+Version 2026.11.30.1 is installed. Restoring a Changes row refreshes clean source editors and open worktree comparisons. Moving a source file or its folder preserves the shared document in both editor groups. A search hit previews its location in the editor. Double-click or Enter keeps it open. Read-only Markdown previews display relative workspace images and consecutive Mermaid diagrams.
+
+The full core checks and 15 relevant Electron suites passed. Five isolated Windows Typora 1.14.18 system tests passed 253 checks, including DOM drag events in a native window. The isolated installation, both uninstall/reinstall paths, 65 uninstall checks and local read-only uninstall preflight passed. Local verification covered 216 workbench assets, 24 terminal assets, five themes and nine protected files. Save and restart all Typora windows to load the installed release. [Verification record](../enhancements/tests/evidence/workbench_regressions_20261130.json)
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)

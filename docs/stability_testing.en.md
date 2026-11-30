@@ -157,3 +157,10 @@ Normal scroll regression covers document content, floating/search preview, backg
 Native host, isolated installation, and unified check runner usage [test product lifecycle](test_artifacts.en.md) ownership marking and final cleanup; success, failure, and timeout all recycle large payloads, logs, results, and screenshots are retained. Cross-restart phases are held by the outer layer, finally ending; abnormal exit only recovers expired and registered process test directories. Do not include user real backup or unmarked directories into automatic cleanup. New test reuse existing runners, do not directly accumulate host copies in the system TEMP long-term.
 
 2026-10-04: the same isolated input channel accepts ctrl_click, posting MK_CONTROL mouse messages only to the verified test HWND without changing global keyboard state. Fixtures verify matching delivery receipts, Monaco down/up isTrusted and ctrlKey, and actual targets. Synthetic DOM clicks or delivery receipts alone do not establish navigation success.
+
+<a id="r088"></a>
+## R088 Cross-view workbench regression
+
+In a disposable Git repository, activate restore on the Changes row, confirm, and verify the index, disk bytes and refreshed row. Use Explorer to operate on files, drag a file and a directory containing nested files, then undo and redo. Check open documents, neighboring files and the resulting tree. Open the same document with a relative image and a Mermaid fence in the editor and read-only preview. Check the decoded image, diagram labels and minimap. A content match opens at the match in the active editor group. Double-click or Enter keeps the tab open.
+
+Run file and Git service checks in temporary directories, activate production controls in UI tests, and use a separate Typora installation and user directory for system tests. Record the host version, candidate digest and input paths exercised.

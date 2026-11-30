@@ -274,7 +274,8 @@
       "requirements": [
         "R027",
         "R045",
-        "R027.3"
+        "R027.3",
+        "R088"
       ],
       "design": "docs/git_scm_actions.md",
       "implementation": [
@@ -307,7 +308,8 @@
         "R027",
         "R045",
         "R066",
-        "R027.3"
+        "R027.3",
+        "R088"
       ],
       "design": "docs/git_scm_actions.md",
       "implementation": [
@@ -373,7 +375,8 @@
       "purpose": "implementation",
       "requirements": [
         "R027",
-        "R045"
+        "R045",
+        "R088"
       ],
       "design": "docs/git_scm_actions.md",
       "implementation": [
@@ -769,7 +772,7 @@
         "enhancements/src/git_source_control.ts",
         "enhancements/src/reading_navigation_ports.ts",
         "enhancements/src/workspace_markdown_theme.ts",
-        "enhancements/src/git_markdown_images.ts"
+        "enhancements/src/reading_markdown_images.ts"
       ],
       "related_modules": [
         "scm",
@@ -2282,7 +2285,8 @@
         "R044",
         "R073.1",
         "R072.2",
-        "R080"
+        "R080",
+        "R088"
       ],
       "design": "docs/workspace_interaction.md",
       "implementation": [
@@ -2391,7 +2395,8 @@
         "R028.2",
         "R002.1",
         "R002.2",
-        "R028.3"
+        "R028.3",
+        "R088"
       ],
       "design": "docs/file_operations.md",
       "implementation": [
@@ -2628,7 +2633,8 @@
         "R002",
         "R042",
         "R002.2",
-        "R041"
+        "R041",
+        "R088"
       ],
       "design": "docs/file_operations.md",
       "implementation": [
@@ -2697,7 +2703,8 @@
       "requirements": [
         "R002",
         "R042",
-        "R058.4"
+        "R058.4",
+        "R088"
       ],
       "design": "docs/file_operations.md",
       "implementation": [
@@ -2976,7 +2983,8 @@
         "R020",
         "R044",
         "R069.1",
-        "R023.1"
+        "R023.1",
+        "R088"
       ],
       "design": "docs/workspace_interaction.md",
       "implementation": [
@@ -3138,7 +3146,8 @@
       "purpose": "implementation",
       "requirements": [
         "R002",
-        "R042"
+        "R042",
+        "R088"
       ],
       "design": "docs/file_operations.md",
       "implementation": [
@@ -3175,7 +3184,8 @@
         "R023",
         "R075",
         "R058.3",
-        "R058.4"
+        "R058.4",
+        "R088"
       ],
       "design": "docs/search_performance.md",
       "implementation": [
@@ -3283,7 +3293,8 @@
         "R042",
         "R069",
         "R069.3",
-        "R023.1"
+        "R023.1",
+        "R088"
       ],
       "design": "docs/file_operations.md",
       "implementation": [
@@ -7132,7 +7143,7 @@
         "enhancements/src/git_graph_host.ts",
         "enhancements/src/reading_navigation_ports.ts",
         "enhancements/src/git_markdown_inline.ts",
-        "enhancements/src/git_markdown_images.ts"
+        "enhancements/src/reading_markdown_images.ts"
       ],
       "related_modules": [
         "scm",
@@ -7417,7 +7428,8 @@
       "requirements": [
         "R034.4",
         "R034.8",
-        "R020.1"
+        "R020.1",
+        "R088"
       ],
       "design": "docs/git_markdown_diff.md",
       "implementation": [
@@ -7813,7 +7825,8 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
-        "R031.1"
+        "R031.1",
+        "R088"
       ],
       "design": "docs/reading_media_viewer.md",
       "implementation": [
@@ -9360,7 +9373,8 @@
       "level": "system",
       "purpose": "implementation",
       "requirements": [
-        "R023.1"
+        "R023.1",
+        "R088"
       ],
       "design": "docs/search_performance.md#r0231-搜索结果大纲与点击锚点2026-10-02",
       "implementation": [
@@ -9377,12 +9391,13 @@
       ],
       "script": "enhancements/scripts/test_stability_native.ps1",
       "fixture": "enhancements/fixtures/search_preview_native.js",
-      "environment": "Windows private desktop, original Typora 1.14.10, software rendering",
+      "environment": "Windows Typora on a private desktop with a fixture-verified host version",
       "preconditions": "Use the verified host and isolated user data; optional repro.md is a read-only copy, never the user original.",
       "steps": [
         "Run test_stability_native.ps1 -fixture search_preview_native.js with the verified host.",
         "Use 100 Markdown and 100 source matches, two native themes and trusted wheel messages in the isolated desktop.",
-        "Select a native Markdown link, scroll its floating preview, and record Markdown input-to-frame and trailing scroll timing."
+        "Select a native Markdown link, scroll its floating preview, and record Markdown input-to-frame and trailing scroll timing.",
+        "Single-click a content match to reveal it in an editor preview tab, then keep it open."
       ],
       "expected": [
         "All matches have decorations; explicit selection and reading marker remain independent; return reveals the anchor; main document and files remain unchanged.",
@@ -10257,7 +10272,8 @@
       "requirements": [
         "R002.1",
         "R002",
-        "R002.2"
+        "R002.2",
+        "R088"
       ],
       "design": "docs/file_operations.md",
       "implementation": [
@@ -10274,11 +10290,12 @@
       ],
       "script": "enhancements/fixtures/explorer_drag_native.js",
       "runner": "enhancements/scripts/test_stability_native.ps1",
-      "environment": "Verified original Typora 1.14.10, isolated profile and private desktop",
+      "environment": "Windows Typora on a private desktop with a fixture-verified host version",
       "preconditions": "Owned temporary workspace; final built candidate; no user files or production injection",
       "steps": [
         "Run test_stability_native.ps1 -fixture explorer_drag_native.js with the verified host.",
-        "Drop dirty source and native Markdown through production Explorer DOM events; expand the target and save after relocation."
+        "Drop dirty source and native Markdown through production Explorer DOM events; expand the target and save after relocation.",
+        "Move a folder with nested files through Explorer and verify undo and redo on disk."
       ],
       "expected": [
         "Same source model and undo version; drafts preserved without implicit save; subsequent writes use only the new paths.",
@@ -10461,7 +10478,8 @@
       "purpose": "implementation",
       "requirements": [
         "R034.11",
-        "R027.3"
+        "R027.3",
+        "R088"
       ],
       "design": "docs/git_scm_actions.md",
       "implementation": [
@@ -10476,14 +10494,13 @@
       ],
       "script": "enhancements/fixtures/git_interactions_native.js",
       "runner": "enhancements/scripts/test_stability_native.ps1",
-      "environment": [
-        "Original Typora 1.14.10 on private desktop"
-      ],
+      "environment": "Windows Typora on a private desktop with a fixture-verified host version",
       "preconditions": [
         "Final candidate, original host, exclusive repository with core.autocrlf=true"
       ],
       "steps": [
-        "20 actual width transitions and 20 confirmed discards with independent disk/status assertions."
+        "20 actual width transitions and 20 confirmed discards with independent disk/status assertions.",
+        "Start each restoration from its Changes row button. Check the open comparison, source editor and native Markdown against disk and index."
       ],
       "expected": [
         "Both sides wrap; confirmed writes and subsequent state agree."
@@ -10610,11 +10627,12 @@
       "purpose": "implementation",
       "requirements": [
         "R034.12",
-        "R031.8"
+        "R031.8",
+        "R088"
       ],
       "design": "docs/git_markdown_diff.md",
       "implementation": [
-        "enhancements/src/git_markdown_images.ts",
+        "enhancements/src/reading_markdown_images.ts",
         "enhancements/src/git_graph_host.ts",
         "enhancements/src/git_source_control.ts",
         "enhancements/src/workspace_image_document.ts",
@@ -10627,7 +10645,7 @@
         "reading"
       ],
       "script": "enhancements/scripts/test_stability_native.ps1",
-      "environment": "Windows Typora 1.14.15 private desktop",
+      "environment": "Windows Typora 1.14.15 or 1.14.18 private desktop",
       "preconditions": "专属临时仓库与独立宿主副本，运行私有桌面，不修改用户文档",
       "steps": [
         "Open a real Git comparison with different SVG bytes in the commit, index and worktree. Open the image viewer, then compare SVG against Mermaid.",
@@ -10670,6 +10688,37 @@
       ],
       "timeout_ms": 240000,
       "fixture": "enhancements/fixtures/diagram_controls_native.js"
+    },
+    {
+      "id": "TC-reading-preview-media-native",
+      "domain": "reading",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": [
+        "R088"
+      ],
+      "design": "docs/link_preview.md",
+      "implementation": [
+        "enhancements/src/workspace_lookup_preview.ts",
+        "enhancements/src/reading_markdown_images.ts",
+        "enhancements/src/workspace_markdown_preview_render.ts"
+      ],
+      "related_modules": [
+        "reading",
+        "minimap",
+        "preview"
+      ],
+      "script": "enhancements/scripts/test_stability_native.ps1",
+      "environment": "Windows Typora 1.14.18 private desktop",
+      "preconditions": "Disposable workspace, host copy and user directory",
+      "steps": [
+        "View a document containing a relative image and a Mermaid graph in the editor and the read-only reader. Inspect the minimap."
+      ],
+      "expected": [
+        "Both readers show the image and diagram. The minimap samples media from its own document."
+      ],
+      "timeout_ms": 240000,
+      "fixture": "enhancements/fixtures/reading_preview_media_native.js"
     }
   ]
 }

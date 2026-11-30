@@ -100,3 +100,14 @@ Validation covers paragraphs, repeated matches, tables, fences, links and multil
 Clarification on 2026-10-02: floating and embedded refer to containers; behavior depends on the preview origin. Link navigation previews borrow only ordinary same-file search highlights, with no search anchor, outline-following selection or return-to-search button. Link targets and independent history remain owned by the link session. Only embedded search-result previews own the explicit search anchor, reading indicator and return control. Search publishes read-only match context and revokes it on new queries, result removal and disposal; context updates never navigate or take focus.
 
 Decorations are prepared offscreen and committed only after generation checks, retaining the latest position immediately before replacement if the user scrolls during preparation. Link history restores its position after initial highlights are ready; errors from an old session cannot replace a new session. Explicit return also updates the shared reflow anchor so collapse/reopen cannot restore an older position. At the document boundaries, the reading indicator uses the first or last match. Current verification and platform limits are recorded in the [evidence](../enhancements/tests/evidence/search_preview_outline_20261002.json).
+
+<a id="search-match-editor-preview"></a>
+## Preview content matches in the editor (2026-11-30)
+
+Click a match to reveal its range in a replaceable preview tab in the active editor group. Double-click or press Enter to keep the file open. Completing a search, focusing a row, or expanding a group leaves the active document in place. For side-by-side reference, choose the sidebar preview action from a match's context menu. File group names can still show their remembered match there. Replacements retain their diff preview.
+
+In the fixed 6807068 upstream snapshot, `searchView.ts` passes the tree's open event, selection and pin intent to the editor service. Here the search sidebar validates file identity and the match against the current buffer. The file service owns preview replacement, dirty documents, native Markdown navigation and source ranges. A newer click, query or disposal cancels the preceding open. Failed validation leaves an error in the search panel.
+
+Regression coverage includes both document types, repeated matches in one file, rapid navigation across files, preview versus persistent tabs, keyboard activation and a sidebar preview that preserves the main document.
+
+If a disk check is still pending, a newer file open from another surface or a change of active tab supersedes the search click. The file service announces open intent in the current window. The search sidebar recognizes its own request by its cancellation signal. For an already open file, validation uses the current buffer and range. Revealing a match keeps its model, persistent state and unsaved edits.

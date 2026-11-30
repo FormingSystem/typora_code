@@ -22,7 +22,7 @@ import { get_workspace_files } from "./workspace_files";
 import { bind_workspace_editor_status } from "./workspace_editor_status";
 import { git_graph_language_tag, git_graph_text as text } from "./git_graph_i18n";
 import {is_markdown_file} from "./file_language";
-import type {git_image_reader} from './git_markdown_images';
+import type {markdown_image_reader} from './reading_markdown_images';
 import {reading_image_mime} from './reading_image_mime';
 import {create_git_revision_reader} from "./git_revision_reader";
 import {create_text_document} from "./workspace_text_document";
@@ -57,6 +57,7 @@ export function create_graph_host(core: graph_core) {
   const file_icon_style=acquire_workspace_file_icons();
   const child_process = runtime.reqnode("child_process"); const crypto = runtime.reqnode("crypto");
   type document_options = {image_sides?:image_file_side[];source?:git_diff_source;range_action?:(action:"stage"|"revert",snapshot:diff_range_snapshot)=>Promise<void>;range_available?:()=>boolean;root?: string; key?: string; file?: string; dispose?: () => void; menu?: () => workspace_menu_entry[]; refresh?: () => void; adjacent?: (direction: number) => void;
+    restored_worktree?:()=>Promise<{left:string;right:string;image_sides?:image_file_side[]}>;
     navigation?:{capture:()=>{scroll_top:number;scroll_left:number};restore:(state:{scroll_top:number;scroll_left:number})=>void;reopen:(parent?:graph_leaf['parent'])=>void}};
   const contents = new Map<string, {data?: diff_document; panel?: HTMLElement; options: document_options}>();
   const cache_path = path_api.join(runtime._options.userDataPath, "linux_note_enhancements", "git_graph", "avatars");
@@ -113,6 +114,9 @@ export function create_graph_host(core: graph_core) {
       this.sync_tab();
       if (!payload) { this.containerEl.textContent = text("host.expired_view"); return; }
       if (payload === this.document) { this.editor?.editor.layout();this.sync_file_action();this.attach_toolbar();editor_status.refresh(); return; }
+      this.show_document(payload, true);
+    }
+    show_document(payload:NonNullable<graph_document_view['document']>, attach_toolbar:boolean) {
       this.image?.dispose();this.image=undefined;
       if(payload.options.image_sides){
         if(this.editor){this.editor.dispose();this.editor=undefined;editor_status.release(this.leaf);}
@@ -122,7 +126,7 @@ export function create_graph_host(core: graph_core) {
         return;
       }
       if (this.editor && payload.data && this.document?.data) {
-        try { this.editor.update(payload.data); this.document = payload;this.sync_file_action();this.attach_toolbar(); }
+        try { this.editor.update(payload.data); this.document = payload;this.sync_file_action();if(attach_toolbar)this.attach_toolbar(); }
         catch (error) { this.editor.status.textContent = String(error); }
         return;
       }
@@ -141,7 +145,7 @@ export function create_graph_host(core: graph_core) {
         split.dataset.diffAction="split_editor";this.editor.toolbar.querySelector('[data-diff-action="more"]')?.before(split);
         this.sync_file_action();
         this.containerEl.append(this.editor.container);
-        this.attach_toolbar();
+        if(attach_toolbar)this.attach_toolbar();
         editor_status.register(this.leaf,this.editor.create_readonly_status());
       } catch (error) { this.containerEl.append(workspace_element("p", "git-scm-empty", String(error))); }
     }
@@ -210,6 +214,25 @@ export function create_graph_host(core: graph_core) {
       if(files)core.app.workspace.eachLeaves(leaf=>{const state=files.editor_state(leaf);if(state.dirty||state.busy)allowed=false;});
       return allowed;
     },
+    async restored_files(root:string, files:string[]) {
+      const paths = files.map(file => ensure_file_path(root, file));
+      const restored = new Set(files);
+      const refreshes:Promise<unknown>[] = [];
+      for (const [uri, payload] of contents) {
+        const {source, restored_worktree} = payload.options;
+        if (!payload.data || !restored_worktree || source?.root !== root || !restored.has(source.file)) continue;
+        const data = payload.data;
+        refreshes.push(restored_worktree().then(({left, right, image_sides}) => {
+          if (disposed || contents.get(uri) !== payload) return;
+          const updated = {data:{...data,left,right},options:{...payload.options,image_sides}};
+          contents.set(uri, updated);
+          for (const view of views) if (view.leaf.state.path === uri && view.document === payload) view.show_document(updated, false);
+        }).catch(error => {
+          if (!disposed && contents.get(uri) === payload) new core.Notice(String(error instanceof Error ? error.message : error), 5000);
+        }));
+      }
+      await Promise.all([get_workspace_files()?.refresh_files(paths, true), ...refreshes]);
+    },
     async trash_files(root: string, files: string[]): Promise<void> {
       const real_root = await fs.promises.realpath(root);
       const targets: string[] = [];
@@ -252,7 +275,7 @@ export function create_graph_host(core: graph_core) {
     open_folder(path:string,new_window=false){core.app.commands.run(new_window?"linux_note:open_folder_new_window":"linux_note:open_folder_path",[path]);},
     reveal_explorer(root:string,file:string){core.app.commands.run("linux_note:reveal_in_explorer",[ensure_file_path(root,file),root]);},
     reveal_file(root: string, file: string) { runtime.reqnode("electron").shell.showItemInFolder(ensure_file_path(root, file)); },
-    revision_images(root:string, revision:string, file:string, settings:graph_settings):git_image_reader {
+    revision_images(root:string, revision:string, file:string, settings:graph_settings):markdown_image_reader {
       return (href,signal)=>this.revision_image(root,revision,relative_target(root,file,href),settings,signal);
     },
     async revision_image(root:string,revision:string,target:string,settings:graph_settings,signal:AbortSignal):Promise<Blob> {

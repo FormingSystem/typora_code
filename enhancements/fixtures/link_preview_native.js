@@ -183,7 +183,7 @@
   modal.querySelector('.workspace-dialog-close').click();await pause(80);assert(!document.querySelector('.workspace-settings-modal'),'右上关闭释放浮层');
   core.app.commands.run('linux_note:search');await pause(80);assert(document.querySelector('.linux-note-workspace-search'),'自动链接预览关闭不影响搜索侧栏');
   const search_panel=document.querySelector('.linux-note-workspace-search'),query=search_panel.querySelector('[aria-label="搜索内容"]');query.value='目标正文';query.dispatchEvent(new Event('input',{bubbles:true}));query.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
-  await wait(()=>search_panel.dataset.state==='ready'&&search_panel.querySelector('.workspace-search-match'),'搜索匹配未就绪');search_panel.querySelector('.workspace-search-match').click();await pause(120);
+  await wait(()=>search_panel.dataset.state==='ready'&&search_panel.querySelector('.workspace-search-match'),'搜索匹配未就绪');search_panel.querySelector('.workspace-search-file>summary').click();await pause(120);
   const search_preview=search_panel.querySelector('.workspace-search-preview-section'),search_before=search_preview.getBoundingClientRect();
   search_preview.querySelector('[data-edge="north-east"]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));await pause(120);
   assert(search_preview.getBoundingClientRect().height>search_before.height,'搜索预览角落调整高度');

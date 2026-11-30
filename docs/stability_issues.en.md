@@ -656,3 +656,10 @@ Categories: preview/input and explorer/state. Capturing pointerdown dismissed th
 
 
 2026-11-15 R074.13: BUG-reading-code-selection-padding (reading/geometry). An unclassed CodeMirror measurement pre inherits 16px surface padding while visible lines retain 4px. Native selection text is complete but highlight painting starts 12px too far right, reproduced by a failing glyph-coverage assertion. Exclude internal measurement from surface styles and verify painted selection, line height and native mouse gestures. Delivery evidence is recorded separately; unrelated issues remain open.
+
+## R088 Workbench regressions (2026-11-30)
+
+- **BUG-git-restore-open-editor**. Restoring a Changes row updated the file on disk while its open source editor still showed the old text. Check the editor model, disk bytes and index independently in a disposable repository. [Restore design](git_scm_actions.en.md#r088-restored-editors)
+- **BUG-files-split-relocation**. Moving a folder containing a source file open in two editor groups prepared the same document twice and reported it as busy. Verify both models, nested file bytes, undo and redo. [File design](file_operations.en.md#r088-split-relocation)
+- **BUG-reading-preview-media**. Read-only HTML sanitization removed images. The fallback renderer could also release adjacent diagrams before the reader was mounted. Inspect decoded images, diagram nodes and minimap colors for the same document. [Preview design](link_preview.en.md#r088-images-and-diagrams-in-read-only-markdown)
+- **BUG-search-late-open**. Selecting a different document while a search hit was being checked could allow the delayed search operation to reclaim the editor. Delay the read, select another file and check the active document. [Search design](search_performance.en.md#search-match-editor-preview)

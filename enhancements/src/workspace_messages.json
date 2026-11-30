@@ -5371,8 +5371,8 @@
     "zh_cn": "搜索：先预览，再打开"
   },
   "onboarding_view_ctrl_shift_f_search_workspace_clicking_the_result_previews_i": {
-    "en": "Ctrl+Shift+F searches the workspace. Clicking a result previews it in the sidebar, double-clicking opens the file; filtering by include/exclude ranges narrows the search. Links in the preview have their own back/forward history.",
-    "zh_cn": "Ctrl+Shift+F 搜索工作区。单击结果在侧栏预览，双击打开文件；筛选包含/排除范围可缩小搜索。预览里的链接浏览有自己的后退/前进记录。"
+    "en": "Ctrl+Shift+F searches the workspace. Click a match to preview its location in the editor. Double-click or press Enter to keep the file open; filtering by include/exclude ranges narrows the search. Links in the preview have their own back/forward history.",
+    "zh_cn": "Ctrl+Shift+F 搜索工作区。单击匹配项在编辑区定位预览，双击或按 Enter 保持打开；筛选包含/排除范围可缩小搜索。预览里的链接浏览有自己的后退/前进记录。"
   },
   "onboarding_view_git_see_changes_and_sources": {
     "en": "Git: See changes and sources",
@@ -6293,6 +6293,10 @@
   "search_remove_from_results": {
     "en": "Remove from results",
     "zh_cn": "从结果中移除"
+  },
+  "search_preview_match_in_sidebar": {
+    "en": "Preview Match in Sidebar",
+    "zh_cn": "在侧栏预览匹配项"
   },
   "search_open_current_preview_location": {
     "en": "Open current preview location",

@@ -75,7 +75,7 @@ export function create_preview_diagrams() {
   const render_current=async(api:diagram_api,source:string,current:()=>boolean)=>{
     while(!disposed&&current()){
       const options=mermaid_theme_options(),fingerprint=JSON.stringify(options);
-      api.initialize({...options,startOnLoad:false,securityLevel:"strict",suppressErrorRendering:true,htmlLabels:false,flowchart:{...(options.flowchart as Record<string,unknown>|undefined),htmlLabels:false}});
+      api.initialize({...options,startOnLoad:false,securityLevel:"strict",suppressErrorRendering:true});
       const result=await api.render(`linux_note_lookup_diagram_${++diagram_serial}`,source);
       if(fingerprint===JSON.stringify(mermaid_theme_options()))return result;
     }

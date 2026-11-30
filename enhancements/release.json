@@ -2,6 +2,21 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026113001,
+      "version": "2026.11.30.1",
+      "date": "2026-11-30",
+      "notes": [
+        "单击搜索命中在当前编辑组定位，双击或回车保持打开。",
+        "Git 更改恢复后同步已打开的源码文件。拖动分栏打开的文件或其父目录时保留两栏的内容与位置。",
+        "只读 Markdown 预览显示相对路径图片，Mermaid 图表沿用正文的标签布局。"
+      ],
+      "notes_en": [
+        "Click a search match to preview its location in the active editor group. Double-click or press Enter to keep the tab open.",
+        "Open source files refresh after restoring a Git change. Moving a file open in split editors, or moving its parent folder, preserves both views.",
+        "Read-only Markdown previews display relative images and use the editor’s Mermaid label layout."
+      ]
+    },
+    {
       "sequence": 2026112205,
       "version": "2026.11.22.5",
       "date": "2026-11-22",
