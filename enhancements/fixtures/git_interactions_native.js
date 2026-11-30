@@ -3,6 +3,26 @@
  const fs=reqnode('fs'),path=reqnode('path'),cp=reqnode('child_process'),base=__CASE_ROOT__,root=path.join(base,'workspace'),checks=[];
  let panel;
  const pause=ms=>new Promise(r=>setTimeout(r,ms)),wait=async fn=>{for(let i=0;i<600;i++){if(fn())return;await pause(30);}throw Error('Native interaction timeout');},assert=(v,label)=>{if(!v)throw Error(label);checks.push(label);};
+ async function verify_wrapped_source_anchor(app,git){
+  const filename='wrapped-anchor.md',file=path.join(root,filename);
+  const text=Array.from({length:120},(_,i)=>'## Section '+i+'\n\nParagraph '+i+' '+('long line '.repeat(55))+'\n\n').join('');
+  fs.writeFileSync(file,text,'utf8');git(['add','--',filename]);fs.writeFileSync(file,text.replace('Paragraph 60','Changed 60'),'utf8');
+  await panel.refresh();await panel.workbench.open_file({path:filename,status:'M'},'INDEX','WORKTREE');
+  const editor=app.workspace.activeLeaf.view.editor;
+  await editor.set_markdown_mode(true);
+  await wait(()=>editor.markdown_preview?.container.dataset.ready==='true');
+  for(const [side,line] of [['right',241],['left',301]]){
+   editor.markdown_preview.restore({side,line,fraction:0});
+   const before=editor.capture_content_anchor();
+   await editor.set_markdown_mode(false);
+   await pause(350);
+   const view=side==='right'?editor.editor.getModifiedEditor():editor.editor.getOriginalEditor();
+   const visible=view.getVisibleRanges()[0].startLineNumber;
+   assert(Math.abs(before.line-line)<=2&&Math.abs(visible-before.line)<=2,'Wrapped source retains '+side+' line '+line+' after Monaco reflow (visible '+visible+')');
+   await editor.set_markdown_mode(true);
+   await wait(()=>editor.markdown_preview.container.dataset.ready==='true');
+  }
+ }
  try{
   const core=window[Symbol.for('typora-code:workspace')],app=core.app;
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json'))&&!File.isFileLoading());
@@ -62,6 +82,7 @@
   assert(fs.readFileSync(note_path,'utf8').trim()==='# Staged note','Markdown disk content restores from the index');
   await wait(()=>File.bundle.filePath===note_path&&File.editor.getMarkdown().includes('Staged note'));
   assert(!File.changeCounter.isDocumentEdited(),'active Markdown shows restored content without creating a draft');
+  await verify_wrapped_source_anchor(app,git);
   fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,scope:'Original host with DOM commands/clicks, actual Git and layout; no physical OS input or user files'},null,2));
  }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',error:String(error.stack),checks,notice:panel?.workbench.notice.textContent,pending:panel?.pending,writing:panel?.writing,dirty:File.changeCounter.isDocumentEdited(),can_change:panel?.host.can_change_files(),changes:panel?.state?.changes,git_status:cp.execFileSync('git',['status','--porcelain=v1'],{cwd:root,windowsHide:true}).toString(),git_diff:cp.execFileSync('git',['diff','--','long.md'],{cwd:root,windowsHide:true}).toString(),git_config:cp.execFileSync('git',['config','--get','core.autocrlf'],{cwd:root,windowsHide:true}).toString()},null,2));}
 })();

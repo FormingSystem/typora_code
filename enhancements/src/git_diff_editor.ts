@@ -93,6 +93,7 @@ export class git_diff_editor {
   rendered_markdown=false;
   private markdown_epoch=0;
   private pending_anchor?:markdown_view_anchor;
+  private cancel_source_anchor?:()=>void;
   private release_presentation?:()=>void;
   private input_epoch=0;
   constructor(public data: diff_document, public extra_menu: () => workspace_menu_entry[] = () => [], shared_model?: monaco.editor.ITextModel) {
@@ -117,7 +118,7 @@ export class git_diff_editor {
     if (data.right != null) {
       const modified = model(data.right, "modified");
       // The two sides of the history comparison are read-only, and do not instantiate the hunk operation menu that requires a writable model and its delayed context subscription.
-      const editor = monaco.editor.createDiffEditor(this.body, {...options, diffWordWrap:this.wrapped?"on":"off", renderSideBySide: this.side_by_side, useInlineViewWhenSpaceIsLimited: this.inline_when_narrow, originalEditable: false, renderGutterMenu:false, ignoreTrimWhitespace: this.ignore_whitespace, hideUnchangedRegions:{enabled:this.collapsed}, experimental:{showMoves:this.show_moves}, diffAlgorithm: "advanced", renderIndicators: true, renderOverviewRuler: true, enableSplitViewResizing: true, maxComputationTime: 0, maxFileSize: 0});
+      const editor = monaco.editor.createDiffEditor(this.body, {...options, automaticLayout:false, diffWordWrap:this.wrapped?"on":"off", renderSideBySide: this.side_by_side, useInlineViewWhenSpaceIsLimited: this.inline_when_narrow, originalEditable: false, renderGutterMenu:false, ignoreTrimWhitespace: this.ignore_whitespace, hideUnchangedRegions:{enabled:this.collapsed}, experimental:{showMoves:this.show_moves}, diffAlgorithm: "advanced", renderIndicators: true, renderOverviewRuler: true, enableSplitViewResizing: true, maxComputationTime: 0, maxFileSize: 0});
       // The two-column view retains its own narrow scroll bars, synchronized vertically by Monaco; the middle can still be dragged to adjust the divider line.
       // The rightmost uses Monaco native difference overview: the left half is marked red for deletions, and the right half is marked green for additions.
       // The width of the overview, the click positioning, and the viewport box are managed by the upstream, without additional display of full-text thumbnails.
@@ -153,7 +154,7 @@ export class git_diff_editor {
     const more=git_icon_button("more",text("history.more"),()=>{const rect=more.getBoundingClientRect();this.title_menu(new MouseEvent("contextmenu",{clientX:rect.right,clientY:rect.bottom}));});more.dataset.diffAction="more";
     this.toolbar.append(find,more,this.status);
     this.release_presentation=observe_text_presentation(value=>this.apply_wrap(value.word_wrap));
-    for(const name of ['wheel','pointerdown','keydown'])this.container.addEventListener(name,()=>{this.input_epoch++;this.pending_anchor=undefined;},{capture:true,passive:true});
+    for(const name of ['wheel','pointerdown','keydown'])this.container.addEventListener(name,()=>{this.input_epoch++;this.pending_anchor=undefined;this.cancel_source_anchor?.();},{capture:true,passive:true});
     this.subscriptions.push({dispose:acquire_monaco_code_theme()});
     this.release_settings=watch_git_diff_preferences(value=>this.apply_preferences(value));
     let font_anchor:markdown_view_anchor|undefined,font_size=content_font_size(design_baseline.editor_font_size);
@@ -163,8 +164,19 @@ export class git_diff_editor {
       this.editor.updateOptions({fontSize:font,lineHeight:font*design_baseline.editor_line_height/design_baseline.editor_font_size});this.editor.layout();
       if(anchor)this.restore_content_anchor(anchor);
     },()=>{font_anchor=this.capture_content_anchor();})});
-    this.observer = new ResizeObserver(() => this.editor.layout()); this.observer.observe(this.body);
     const diff_root=this.body.querySelector(".monaco-diff-editor");
+    // Capture the viewport before Monaco moves scroll positions while reconfiguring its two panes.
+    this.observer = new ResizeObserver(() => {
+      if (!diff_root || this.rendered_markdown || !this.body.clientWidth) {
+        this.editor.layout();
+        return;
+      }
+      const was_split = diff_root.classList.contains("side-by-side");
+      const anchor = this.capture_content_anchor();
+      this.editor.layout({width:this.body.clientWidth, height:this.body.clientHeight});
+      if (anchor && was_split !== diff_root.classList.contains("side-by-side")) this.restore_visible_source(anchor);
+    });
+    this.observer.observe(this.body);
     if(diff_root){this.mode_observer=new MutationObserver(()=>this.refresh_labels());this.mode_observer.observe(diff_root,{attributes:true,attributeFilter:["class"]});this.refresh_labels();}
     this.container.oncontextmenu = event => this.context_menu(event);
     for(const name of ['copy','cut','paste'])this.container.addEventListener(name,event=>{
@@ -211,7 +223,7 @@ export class git_diff_editor {
       mode.onclick=()=>{const rect=mode.getBoundingClientRect();workspace_menu(new MouseEvent("contextmenu",{clientX:rect.left,clientY:rect.bottom}),this.view_entries());};this.labels.append(mode);
     }
   }
-  accessible_diff(previous=false):void {this.set_markdown_mode(false);if("accessibleDiffViewerNext" in this.editor){if(previous)this.editor.accessibleDiffViewerPrev();else this.editor.accessibleDiffViewerNext();}}
+  accessible_diff(previous=false):void {this.set_markdown_mode(false);this.cancel_source_anchor?.();if("accessibleDiffViewerNext" in this.editor){if(previous)this.editor.accessibleDiffViewerPrev();else this.editor.accessibleDiffViewerNext();}}
   capture_content_anchor():markdown_view_anchor|undefined {
     if(this.rendered_markdown)return this.markdown_preview?.capture()||this.pending_anchor;
     const view=this.focused_editor(),range=view.getVisibleRanges()[0];if(!range)return;
@@ -221,6 +233,10 @@ export class git_diff_editor {
     return {column,delta:view.getScrollTop()-view.getTopForPosition(line,column),side:'getOriginalEditor' in this.editor&&view===this.editor.getOriginalEditor()?'left':'right',line,fraction:Math.max(0,Math.min(.999999,(view.getScrollTop()-top)/height))};
   }
   restore_content_anchor(anchor:markdown_view_anchor){
+    this.cancel_source_anchor?.();
+    this.apply_content_anchor(anchor);
+  }
+  private apply_content_anchor(anchor:markdown_view_anchor){
     if(this.rendered_markdown){this.markdown_preview?.restore(anchor);return;}
     const view='getOriginalEditor' in this.editor?(anchor.side==='left'?this.editor.getOriginalEditor():this.editor.getModifiedEditor()):this.editor;
     const line=Math.min(anchor.line,view.getModel()?.getLineCount()||1),top=view.getTopForLineNumber(line),height=Math.max(1,view.getTopForLineNumber(line+1)-top);
@@ -233,13 +249,31 @@ export class git_diff_editor {
     this.editor.updateOptions({wordWrap:value?'on':'off',...('getOriginalEditor' in this.editor?{diffWordWrap:value?'on':'off'}:{})});this.editor.layout();
     this.markdown_preview?.set_wrap(value);if(anchor)this.restore_content_anchor(anchor);
   }
+  /** Monaco remeasures wrapped lines and diff view zones after the source panes become visible. */
+  private restore_visible_source(anchor:markdown_view_anchor):void {
+    this.cancel_source_anchor?.();
+    if(!("getModifiedEditor" in this.editor))return;
+    const view=anchor.side==="left"?this.editor.getOriginalEditor():this.editor.getModifiedEditor();
+    let frame=0;
+    const changes=view.onDidContentSizeChange(event=>{
+      if(!event.contentHeightChanged||frame)return;
+      frame=requestAnimationFrame(()=>{frame=0;this.apply_content_anchor(anchor);});
+    });
+    this.cancel_source_anchor=()=>{
+      cancelAnimationFrame(frame);
+      changes.dispose();
+      this.cancel_source_anchor=undefined;
+    };
+    this.apply_content_anchor(anchor);
+  }
   async set_markdown_mode(value:boolean):Promise<void> {
     if(!this.markdown_preview||value===this.rendered_markdown)return;
+    this.cancel_source_anchor?.();
     const anchor=this.capture_content_anchor();this.pending_anchor=anchor;
     this.rendered_markdown=value;this.body.hidden=value;this.markdown_preview.container.hidden=!value;
     this.container.dataset.markdownDiff=String(value);this.toolbar.querySelector('[data-diff-action="markdown_preview"]')?.setAttribute('aria-pressed',String(value));
     this.refresh_labels();
-    if(value)await this.render_markdown();else{this.invalidate_markdown();this.editor.layout();if(anchor)this.restore_content_anchor(anchor);this.pending_anchor=undefined;}
+    if(value)await this.render_markdown();else{this.invalidate_markdown();this.editor.layout();if(anchor)this.restore_visible_source(anchor);this.pending_anchor=undefined;}
   }
   /** The presentation style and the positions of the two editors on either side belong to the comparative view; the navigation service only saves and returns a snapshot. */
   capture_navigation_state(){
@@ -251,9 +285,11 @@ export class git_diff_editor {
   }
   async restore_navigation_state(state:ReturnType<git_diff_editor['capture_navigation_state']>,signal:AbortSignal):Promise<boolean>{
     if(signal.aborted||this.disposed)return false;
+    this.cancel_source_anchor?.();
     this.restoring_navigation=true;
     try{
     if(this.rendered_markdown!==state.rendered_markdown)await this.set_markdown_mode(state.rendered_markdown);
+    this.cancel_source_anchor?.();
     const start=Date.now();
     while(('getLineChanges' in this.editor&&this.editor.getLineChanges()===null)||(this.rendered_markdown&&this.markdown_preview?.container.dataset.ready!=='true')){
       if(signal.aborted||this.disposed||Date.now()-start>15000)return false;
@@ -397,9 +433,10 @@ export class git_diff_editor {
     root?.addEventListener("click", click, true);
     this.subscriptions.push({dispose: () => {pending = undefined; root?.removeEventListener("mousedown", lookup, true); root?.removeEventListener("click", click, true);}});
   }
-  navigate(direction: "next" | "previous"): void { if(this.rendered_markdown){this.markdown_preview?.navigate(direction);return;}if ("goToDiff" in this.editor) this.editor.goToDiff(direction); }
+  navigate(direction: "next" | "previous"): void { this.cancel_source_anchor?.();if(this.rendered_markdown){this.markdown_preview?.navigate(direction);return;}if ("goToDiff" in this.editor) this.editor.goToDiff(direction); }
   update(data: diff_document): void {
     if (data.left.includes("\0") || data.right?.includes("\0")) throw new Error(text("diff.became_binary"));
+    this.cancel_source_anchor?.();
     const replace_models = () => { if (this.models[0].getValue() !== data.left) this.models[0].setValue(data.left); if (data.right != null && this.models[1].getValue() !== data.right) this.models[1].setValue(data.right); };
     if ("getModifiedEditor" in this.editor) { const view_state = this.editor.saveViewState(); replace_models(); this.editor.restoreViewState(view_state); }
     else { const view_state = this.editor.saveViewState(); replace_models(); this.editor.restoreViewState(view_state); }
@@ -435,5 +472,5 @@ export class git_diff_editor {
     if(navigation.length)entries[0].separator=true;
     this.close_menu?.();this.close_menu=workspace_menu(event,[...navigation,...entries,...remaining]);
   }
-  dispose(): void { if(this.disposed)return;this.disposed=true;this.markdown_epoch++;this.markdown_preview?.dispose();this.range_action=undefined;this.range_available=()=>false;this.title_entries=()=>[];this.close_menu?.();this.release_settings?.();this.release_presentation?.();this.detach_toolbar();this.mode_observer?.disconnect();this.observer.disconnect(); this.subscriptions.forEach(item => item.dispose()); this.editor.dispose(); this.models.forEach(model => { const count = (model_users.get(model) || 1) - 1; if (count) model_users.set(model, count); else { model_users.delete(model); model.dispose(); } }); this.container.remove(); }
+  dispose(): void { if(this.disposed)return;this.disposed=true;this.cancel_source_anchor?.();this.markdown_epoch++;this.markdown_preview?.dispose();this.range_action=undefined;this.range_available=()=>false;this.title_entries=()=>[];this.close_menu?.();this.release_settings?.();this.release_presentation?.();this.detach_toolbar();this.mode_observer?.disconnect();this.observer.disconnect(); this.subscriptions.forEach(item => item.dispose()); this.editor.dispose(); this.models.forEach(model => { const count = (model_users.get(model) || 1) - 1; if (count) model_users.set(model, count); else { model_users.delete(model); model.dispose(); } }); this.container.remove(); }
 }

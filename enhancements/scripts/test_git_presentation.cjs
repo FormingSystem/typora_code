@@ -37,7 +37,15 @@ app.whenReady().then(async()=>{
   await run(`window.many=Array.from({length:120},(_,i)=>'## 标题 '+i+'\\n\\n段落 '+i+' '+('内容文字'.repeat(40))+'\\n\\n').join('');preview.update({...preview.data,left:many,right:many.replace('段落 60','修改 60')})`);await wait('preview.markdown_preview.container.dataset.ready==="true"&&shadow.textContent.includes("标题 100")');
   for(let i=0;i<20;i++){
     await run(`window.line=${i%2?301:241};preview.markdown_preview.restore({side:'right',line,fraction:0});window.before=preview.capture_content_anchor();preview.set_markdown_mode(false)`);await pause(30);
-    await check('Math.abs(preview.capture_content_anchor().line-before.line)<=2','排版到源码保持源行 '+i);
+    const location=await run(`({before,after:preview.capture_content_anchor(),scroll:preview.focused_editor().getScrollTop(),top:preview.focused_editor().getTopForLineNumber(before.line),limit:preview.focused_editor().getScrollHeight(),layout:preview.focused_editor().getLayoutInfo().height,sideBySide:preview.side_by_side})`);
+    assert(Math.abs(location.after.line-location.before.line)<=2,'排版到源码保持源行 '+i+' '+JSON.stringify(location));checks.push('排版到源码保持源行 '+i);
+    if(i===0){
+      await run(`const view=preview.editor.getModifiedEditor();view.getDomNode().dispatchEvent(new WheelEvent('wheel',{bubbles:true,deltaY:90}));
+        view.setScrollTop(view.getTopForLineNumber(121));window.manual_line=view.getVisibleRanges()[0].startLineNumber;
+        view.changeViewZones(accessor=>accessor.addZone({afterLineNumber:view.getModel().getLineCount(),heightInLines:2,domNode:document.createElement('div')}));`);
+      await pause(100);
+      await check('Math.abs(preview.capture_content_anchor().line-manual_line)<=2','用户滚动后布局变化保留手动位置');
+    }
     await run(`window.source_view=preview.editor.getModifiedEditor();source_view.setScrollTop(source_view.getTopForLineNumber(${i%2?181:121}));window.before=preview.capture_content_anchor();preview.set_markdown_mode(true)`);await wait('preview.markdown_preview.container.dataset.ready==="true"');await pause(30);
     await check('Math.abs(preview.capture_content_anchor().line-before.line)<=2','源码滚动后排版使用新位置 '+i);
   }
