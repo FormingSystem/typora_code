@@ -129,6 +129,8 @@ def remove_readonly(operation, path, error):
         return
     if linked(Path(path)):
         raise error[1]
+    if getattr(error[1], "winerror", None) in (32, 33):
+        raise error[1]
     os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
     operation(path)
 
@@ -232,14 +234,18 @@ def finish(directory, status, owner_pid=None):
         # Recheck the final goal, prohibit deletion of the root directory or external paths.
         if target.parent != directory or target.name not in PAYLOADS[data["kind"]] or linked(target):
             raise ValueError("清理目标发生变化")
-        for attempt in range(5):
+        # A released Chromium process can leave a delete-pending file for a few seconds.
+        deadline = time.monotonic() + 15
+        while target.exists():
+            if linked(target):
+                raise ValueError("清理目标发生变化")
             try:
                 shutil.rmtree(target, onerror=remove_readonly)
                 break
-            except PermissionError:
-                if attempt == 4:
+            except PermissionError as error:
+                if getattr(error, "winerror", None) not in (5, 32, 33) or time.monotonic() >= deadline:
                     raise
-                time.sleep(0.2 * (attempt + 1))
+                time.sleep(0.25)
     data.pop("cleanup_error", None)
     data.update(state="cleaned", finished=time.time(), payload_bytes=reclaimed)
     save(directory, data)

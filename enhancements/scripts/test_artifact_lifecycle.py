@@ -20,6 +20,29 @@ class artifact_lifecycle(unittest.TestCase):
     def tearDown(self):
         artifacts.finish(self.root, "unit_finished", os.getpid())
 
+    @unittest.skipUnless(os.name == "nt", "Windows file sharing")
+    def test_delayed_clipboard_or_renderer_file_unlock(self):
+        import ctypes
+        import threading
+        from ctypes import wintypes
+        path = self.work / "renderer.tmp"
+        path.write_bytes(b"temporary")
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        open_file = kernel.CreateFileW
+        open_file.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+                              wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+        open_file.restype = wintypes.HANDLE
+        handle = open_file(str(path), 0x80000000, 1, None, 3, 0, None)
+        self.assertNotIn(handle, (None, wintypes.HANDLE(-1).value))
+        release = threading.Timer(2.75, kernel.CloseHandle, args=(wintypes.HANDLE(handle),))
+        release.start()
+        try:
+            result = artifacts.finish(self.root, "passed", os.getpid())
+            self.assertEqual(result["state"], "cleaned")
+            self.assertFalse(path.exists())
+        finally:
+            release.join()
+
     def test_success_failure_evidence_and_readonly(self):
         for status in ("passed", "failed"):
             root = artifacts.create("test", os.getpid())
