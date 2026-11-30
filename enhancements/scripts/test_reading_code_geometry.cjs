@@ -11,6 +11,11 @@ app.whenReady().then(async()=>{
  const counts=await evaluate('({...counts})');await pause(200);assert.deepEqual(await evaluate('({...counts})'),counts,'height changes do not cause refresh loop');
  for(let i=0;i<20;i++){await evaluate(`binding.refresh(document.querySelector('#long'));binding.refresh(document.querySelector('#long'));void 0`);await pause(25);}
  assert.equal(await evaluate('counts.short'),counts.short,'another block toggle does not refresh unrelated visible blocks');assert.equal(await evaluate('counts.long'),counts.long+20,'one refresh per frame');
+ const before_focus=await evaluate('({...counts})');
+ await evaluate("window.dispatchEvent(new FocusEvent('focus'))");await pause(100);
+ assert.deepEqual(await evaluate('({...counts})'),before_focus,'regaining focus keeps reading geometry');
+ await evaluate("document.documentElement.setAttribute('data-theme','changed')");await pause(100);
+ assert((await evaluate('counts.long'))>before_focus.long,'changing the theme refreshes a visible fence');
  await evaluate(`document.querySelector('#off').scrollIntoView();void 0`);await pause(150);assert.equal(await evaluate(`document.querySelector('#off .CodeMirror').offsetHeight`),24,'entering view corrects stale height without click');
  await evaluate(`document.querySelector('#viewport').style.width='400px';void 0`);await pause(100);const changed=await evaluate('counts.off');assert(changed>=2,'width change refreshes visible block');
  await evaluate(`document.querySelector('#off .CodeMirror').CodeMirror={refresh(){counts.off++;}};binding.reconcile(document.querySelectorAll('.fence'));void 0`);await pause(100);assert((await evaluate('counts.off'))>changed,'same node new editor registered');

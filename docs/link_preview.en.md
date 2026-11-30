@@ -204,6 +204,8 @@ Regression uses real coordinate hitting and interaction verification of the over
 
 ## R069.13 Floating preview geometry isolation and drag response (2026-10-05)
 
+The November 30, 2026 isolated regression reproduced a code block measurement when the window regained focus on a preview edge. The shared theme service observes theme styles, root theme attributes and system color scheme changes. Window focus alone leaves reading geometry intact. Regression coverage counts CodeMirror refreshes during a trusted drag and verifies that an actual theme change still updates visible fences.
+
 Resizing a floating web preview moves the editor and stalls. The old dock dispatches beforeResize/resize/optimizedResize for local changes and writes geometry to body, waking global layout/theme observers. Resize only the overlay; retain its existing lower-sidebar height reservation while preserving editor width, scroll, selection, document and instance identity. Embedded search preview width still belongs to the main-sidebar service.
 
 The dock owns size, constraints and visibility. Shared resize owns pointer capture, frame coalescing, keyboard and cleanup. Width/height variables belong to the dock; reserved height belongs only to the sidebar and its sash, restored on close. Never dispatch synthetic window resize events. Actual window changes still clamp bounds. Process only the active pointer, commit final coordinates on release, and cancel pending work on cancellation, blur, close and disposal. Disable guest/iframe pointer targeting during the gesture and restore it without reloading. Arrow keys retain 10px/Shift50px steps; unchanged clamped geometry performs no writes.
