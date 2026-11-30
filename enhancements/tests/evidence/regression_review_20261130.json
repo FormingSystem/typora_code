@@ -1,0 +1,885 @@
+{
+  "date": "2026-11-30",
+  "requirements": [
+    "R039.1",
+    "R088"
+  ],
+  "tested_product": "2026.11.30.2",
+  "baseline_commit": "b130b73",
+  "catalog_review": {
+    "original_suites": 302,
+    "generic_descriptions_replaced": 118,
+    "suites": 311,
+    "levels": {
+      "unit": 44,
+      "functional": 158,
+      "system": 109
+    },
+    "method": "Reviewed catalog levels, requirements, source and fixture paths and concrete expectations. Cross-checked executable routes. The count covers registered suites, including environment-specific scenarios.",
+    "negative_catalog_tests": 14
+  },
+  "first_full_electron": {
+    "baseline_commit": "b130b73",
+    "suites": 113,
+    "passed": 107,
+    "failed": 6,
+    "failures": [
+      {
+        "suite": "test_code_editor_colors.cjs",
+        "run": "c292248c300145c98e5ebc9070423dee",
+        "classification": "obsolete assertion",
+        "observation": "The inner CodeMirror background is transparent. Check the fence that paints the color, the inner transparency, the caret, selection and both theme variants."
+      },
+      {
+        "suite": "test_git_presentation.cjs",
+        "run": "85e5b87bea1742aaaff1f0fb1fc9a83e",
+        "classification": "product defect; reproduced on c695325",
+        "observation": "A rendered-to-source switch moved the visible source line from 241 to 35. Check the visible anchor after layout settles and check that a later user scroll takes precedence."
+      },
+      {
+        "suite": "test_scm_file_icons.cjs",
+        "run": "c662beb842354ce3aef1eeff7b7fc912",
+        "classification": "incomplete host fixture",
+        "observation": "Adjacent navigation reached a missing revision_images port. Exercise index and worktree readers and verify which file opens."
+      },
+      {
+        "suite": "test_terminal_theme.cjs",
+        "run": "36876b5f038f4acf9a5f665fb8c2c3fa",
+        "classification": "obsolete assertion",
+        "observation": "The test counted 14 commands. Verify the required IDs, existing registrations and disposal."
+      },
+      {
+        "suite": "test_workspace_diff_status.cjs",
+        "run": "5a07154a1dea47f9a9891bef214e06ab",
+        "classification": "broken diagnostic and product defect",
+        "observation": "Reading an undefined variable hid a resize failure. A narrow-to-wide transition moved the first visible line from 137 to 29. Inspect line and selection after layout."
+      },
+      {
+        "suite": "test_workspace_titlebar_entries.cjs",
+        "run": "a20399bc10b84749a3e51e4d982fcad6",
+        "classification": "superseded requirement",
+        "observation": "The old eight-menu assertion and positional lookup miss the approved Go menu. Check the actual menu identities and invoke Theme by its mnemonic."
+      }
+    ]
+  },
+  "controlled_reproductions": {
+    "crlf_zero_width_search": {
+      "fixture_sha256": "961b4e4dc516af8e132dc65c13646d45eae865e3a543ba15e6d86a0427ce7d74",
+      "host": "1.14.18",
+      "before": "On 2026.11.30.1 the matching file opens but the location is rejected after the first 32 checks.",
+      "after": "On 2026.11.30.2 the same fixture passes 37 checks. Independent worker testing verifies replacement bytes at the original offset.",
+      "run": "8da70956050c46239c5125b38d17d4c2"
+    },
+    "git_rendered_source": {
+      "before": "Baseline c695325 reproduced the visible line loss in the Electron comparison.",
+      "after": "The 1.14.18 fixture returns to lines 241 and 301 on the candidate.",
+      "run": "343126f04afa4f46bdb0fff09ef6f1e9",
+      "checks": 148
+    }
+  },
+  "unit_functional_review": {
+    "additional_legacy_cases": 19,
+    "first": {
+      "passed": 16,
+      "failed": 2,
+      "not_run": 1
+    },
+    "corrected": "Two cases shared an obsolete bundler configuration. Loading CSS and the search worker now follows the repository's editor bundle; the existing file and history assertions pass for 20 operations.",
+    "first_run": "2026-11-30T08-27-35-188Z_7774a4f0",
+    "retry_run": "2026-11-30T08-31-25-456Z_611b9de4",
+    "language_services": "Empty language manifests previously exited successfully. They now fail validation; real PowerShell symbols, unsaved edits, cancellation and release were checked separately.",
+    "language_run": "7a60997862a24231b5570296bdd231c9"
+  },
+  "first_reviewed_asset_manifest_sha256": "bfa77f22230896dfbc39e3626b672ec6c1bc084846d8c0517286c09809db96a0",
+  "candidate_asset_manifest_sha256": "8930b30bd17f469d7d1d6ba42789b86c1bfb336638b420dc10b575564448f3cd",
+  "priority_workbench_systems": {
+    "host": "Windows x64 Typora 1.14.18",
+    "status": "passed",
+    "report_id": "2026-11-30T13-14-25-311Z_e5b70cc6",
+    "cases": [
+      {
+        "id": "TC-search-preview-native-001",
+        "checks": 37,
+        "runs": [
+          "1cf7fb7682fa4748bfba1a4c0a875413"
+        ],
+        "cleanup": "cleaned"
+      },
+      {
+        "id": "TC-files-drag-native-001",
+        "checks": 32,
+        "runs": [
+          "36498110079244e3a593da80ad9f28cd"
+        ],
+        "cleanup": "cleaned"
+      },
+      {
+        "id": "TC-git-interactions-native-001",
+        "checks": 148,
+        "runs": [
+          "f00efe134f054f78b68342e7030f3335"
+        ],
+        "cleanup": "cleaned"
+      },
+      {
+        "id": "TC-git-images-native-001",
+        "checks": 27,
+        "runs": [
+          "49d1febbb7a44c2e9b98abc8bc68b867"
+        ],
+        "cleanup": "cleaned"
+      },
+      {
+        "id": "TC-reading-preview-media-native",
+        "checks": 12,
+        "runs": [
+          "5eb57f178bf34fbd8ccdd00d9b89f6f9"
+        ],
+        "cleanup": "cleaned"
+      }
+    ]
+  },
+  "git_and_reading_systems": {
+    "git_10k": {
+      "id": "6d9e74a99cd34832b908efad36ccdff5",
+      "status": "PASS",
+      "assertions_completed": 53,
+      "failure": [],
+      "candidate_hash": "8930b30bd17f469d7d1d6ba42789b86c1bfb336638b420dc10b575564448f3cd",
+      "fixture_hash": "2ff09c80d32b4671c87edc6a3dc704d63ba213a99a33fdff18dd1b0cf25cd4c4",
+      "host": "1.14.10",
+      "cleanup": "cleaned",
+      "p95_ms": 15.899999976158142,
+      "max_ms": 164.79999995231628,
+      "samples": 979
+    },
+    "git_100k": {
+      "id": "5529054d889d420e98e18330647c5efc",
+      "status": "ERROR",
+      "assertions_completed": 66,
+      "failure": [
+        "Error: 宿主事件循环P95小于100ms且最大间隔小于500ms"
+      ],
+      "candidate_hash": "8930b30bd17f469d7d1d6ba42789b86c1bfb336638b420dc10b575564448f3cd",
+      "fixture_hash": "91519a0f39cc23b9406108009e3f18940ced4616233576323a76b0a54ef2e986",
+      "host": "1.14.10",
+      "cleanup": "cleaned",
+      "p95_ms": 14,
+      "max_ms": 806.4,
+      "samples": 1678
+    },
+    "git_markdown_diff": {
+      "id": "d6ab9310da734cae868258f149975c59",
+      "status": "PASS",
+      "assertions_completed": 172,
+      "failure": [],
+      "candidate_hash": "8930b30bd17f469d7d1d6ba42789b86c1bfb336638b420dc10b575564448f3cd",
+      "fixture_hash": "6e90d95e6d55c9c7011e74ada09cc85360dc19b2ab4f4ffd2b29717a26b80509",
+      "host": "1.14.10",
+      "cleanup": "cleaned"
+    },
+    "reading_performance": {
+      "id": "e2a5c894351e4fe3a58570dde596a3a2",
+      "status": "PASS",
+      "assertions_completed": 17,
+      "failure": [],
+      "candidate_hash": "8930b30bd17f469d7d1d6ba42789b86c1bfb336638b420dc10b575564448f3cd",
+      "fixture_hash": "a6fee943bb4d3f26f8cb73fe6610ce688feb89f4db06c2917d4ac4775f4c1687",
+      "host": "1.14.10",
+      "cleanup": "cleaned"
+    },
+    "clipboard_shortcuts": {
+      "id": "af9df105a922467daaad268cbc390afd",
+      "status": "PASS",
+      "assertions_completed": 120,
+      "failure": [],
+      "candidate_hash": "8930b30bd17f469d7d1d6ba42789b86c1bfb336638b420dc10b575564448f3cd",
+      "fixture_hash": "8a2a05444cb1f1614a4b59e8be4188cf552407b2bbe2a28fa70d47c2d0424cde",
+      "host": "1.14.10",
+      "cleanup": "cleaned"
+    },
+    "git_100k_baseline": {
+      "id": "4c5fac2d52b14ff885f5795879a08181",
+      "status": "ERROR",
+      "assertions_completed": 66,
+      "failure": [
+        "Error: 宿主事件循环P95小于100ms且最大间隔小于500ms"
+      ],
+      "candidate_hash": "bfd9e13eba8de526e5530af7deccc5c2308e37b7b1916c5624f7071d3fa544e6",
+      "fixture_hash": "91519a0f39cc23b9406108009e3f18940ced4616233576323a76b0a54ef2e986",
+      "host": "1.14.10",
+      "cleanup": "cleaned",
+      "p95_ms": 14.1,
+      "max_ms": 582.8,
+      "samples": 1814,
+      "comparison_revision": "b130b73aa2d2edfe1e530ee9f9a35e230d713c38"
+    },
+    "git_100k_original_pass": {
+      "id": "59df70c80abf455dbff20c0013831738",
+      "status": "PASS",
+      "assertions_completed": 73,
+      "failure": [],
+      "candidate_hash": "bfa77f22230896dfbc39e3626b672ec6c1bc084846d8c0517286c09809db96a0",
+      "fixture_hash": "91519a0f39cc23b9406108009e3f18940ced4616233576323a76b0a54ef2e986",
+      "host": "1.14.10",
+      "cleanup": "cleaned",
+      "p95_ms": 13.799999952316284,
+      "max_ms": 392.2999999523163,
+      "samples": 1409
+    },
+    "git_100k_earlier_failure": {
+      "id": "a5128b0b84994903a8f79d28efb8eb97",
+      "status": "ERROR",
+      "assertions_completed": 66,
+      "failure": [
+        "Error: 宿主事件循环P95小于100ms且最大间隔小于500ms"
+      ],
+      "candidate_hash": "8930b30bd17f469d7d1d6ba42789b86c1bfb336638b420dc10b575564448f3cd",
+      "fixture_hash": "91519a0f39cc23b9406108009e3f18940ced4616233576323a76b0a54ef2e986",
+      "host": "1.14.10",
+      "cleanup": "cleaned",
+      "p95_ms": 15,
+      "max_ms": 660.2,
+      "samples": 1581
+    }
+  },
+  "navigation_followups": {
+    "native_markdown_links_in_document": {
+      "baseline_first": {
+        "artifact": "23b3f78671c84368a9d5d114753c4d37",
+        "project_revision": "b130b73",
+        "asset_manifest": "bfd9e13eba8de526e5530af7deccc5c2308e37b7b1916c5624f7071d3fa544e6",
+        "host": "1.14.10",
+        "fixture_sha256": "c2462805ccce22afd3c3fde545229963cbad73486fb5910aed2fb9fbe3c14b74",
+        "status": "ERROR",
+        "completed_assertions": 7,
+        "failure": "Error: 同文链接跳到远端标题",
+        "preceding_assertions": [
+          "普通正文链接点击不切文件 #write a[href^=\"nav_b\"]",
+          "普通正文链接点击不跳标题 #write a[href^=\"nav_b\"]",
+          "普通点击不新增导航 #write a[href^=\"nav_b\"]"
+        ],
+        "artifact_state": "cleaned"
+      },
+      "baseline_repeat": {
+        "artifact": "e63f658bc19a4fe28214cfa2235d14b6",
+        "project_revision": "b130b73",
+        "asset_manifest": "bfd9e13eba8de526e5530af7deccc5c2308e37b7b1916c5624f7071d3fa544e6",
+        "host": "1.14.10",
+        "fixture_sha256": "c2462805ccce22afd3c3fde545229963cbad73486fb5910aed2fb9fbe3c14b74",
+        "status": "ERROR",
+        "completed_assertions": 13,
+        "failure": "Error: 跨文前进恢复标题位置",
+        "preceding_assertions": [
+          "前进恢复标题滚动",
+          "跨文件标题链接打开目标",
+          "跨文后退一次即回来源"
+        ],
+        "artifact_state": "cleaned"
+      },
+      "candidate": {
+        "artifact": "1ceda72173ac4511b3e58cec857ac098",
+        "project_revision": "working candidate",
+        "asset_manifest": "c742df8dee2915a3b016d32520829989c5a0f3a3fabc97f008a8d735394ad7ef",
+        "host": "1.14.10",
+        "fixture_sha256": "c2462805ccce22afd3c3fde545229963cbad73486fb5910aed2fb9fbe3c14b74",
+        "status": "ERROR",
+        "completed_assertions": 9,
+        "failure": "Error: 后退恢复链接来源光标",
+        "preceding_assertions": [
+          "普通点击不新增导航 #write a[href^=\"nav_b\"]",
+          "同文链接跳到远端标题",
+          "后退恢复链接来源滚动"
+        ],
+        "artifact_state": "cleaned"
+      }
+    },
+    "native_closed_document_forward": {
+      "baseline": {
+        "artifact": "0a05675b897644c4b2cf68dbfb695581",
+        "project_revision": "b130b73",
+        "asset_manifest": "bfd9e13eba8de526e5530af7deccc5c2308e37b7b1916c5624f7071d3fa544e6",
+        "host": "1.14.10",
+        "fixture_sha256": "e4e66195d1445e73b4812dc29242045bb3b133ecd760c2c6673ddf931dfc3d47",
+        "status": "ERROR",
+        "completed_assertions": 106,
+        "failure": "Error: 连续指令最终资源 d.md",
+        "preceding_assertions": [
+          "关闭连续前进目标",
+          "关闭连续前进目标存在",
+          "关闭连续前进目标"
+        ],
+        "artifact_state": "cleaned"
+      },
+      "candidate": {
+        "artifact": "3e9e04b7444d46c0b33363afd0af314f",
+        "project_revision": "working candidate",
+        "asset_manifest": "7d09d298f281fbf9861f65df0b526f5b014424427da569ab6b7cadb7b879c9fc",
+        "host": "1.14.10",
+        "fixture_sha256": "e4e66195d1445e73b4812dc29242045bb3b133ecd760c2c6673ddf931dfc3d47",
+        "status": "ERROR",
+        "completed_assertions": 106,
+        "failure": "Error: 连续指令最终资源 d.md",
+        "preceding_assertions": [
+          "关闭连续前进目标",
+          "关闭连续前进目标存在",
+          "关闭连续前进目标"
+        ],
+        "artifact_state": "cleaned"
+      }
+    },
+    "classification": {
+      "native_markdown_links_in_document": "Same unmodified fixture has failures on both releases at different stages of native in-document navigation. The exact cause of the cursor failure remains undetermined.",
+      "native_closed_document_forward": "Same unmodified fixture, same host, both releases fail the same final resource assertion after closing a forward target in the command-queue scenario."
+    }
+  },
+  "installer": {
+    "installed_version": "2026.11.30.2",
+    "installed_asset_manifest_sha256": "8930b30bd17f469d7d1d6ba42789b86c1bfb336638b420dc10b575564448f3cd",
+    "workbench_assets": 216,
+    "terminal_assets": 24,
+    "themes": 5,
+    "protected_files_unchanged": 9,
+    "isolated_restore_and_detach": true,
+    "isolated_uninstall_assertions": 65,
+    "local_install_check": "passed",
+    "read_only_local_uninstall_check": "passed",
+    "local_window_reload": "manual restart required",
+    "local_delivery_evidence": ".cache/r039_1/delivery_8930b30b/"
+  },
+  "regression_methods": {
+    "core_chain_failure": "An earlier diagnostic run stopped on the second save of a newly written UTF-16BE copy. The error reported file access/occupation; the owner was not proven. Twenty fresh file-service runs subsequently passed. The installed candidate passed the full core chain.",
+    "text_document_rerun": "64203889f22549f4a351e7e3ec469e53",
+    "ui_cleanup": "Five suites exited successfully but Windows held transient files. Each affected directory was reclaimed after exit. A Win32 handle regression and scoped native-process cleanup exercise this boundary.",
+    "windows_clipboard": "The real CF_HDROP test now attempts to create and verify a private window station. This Windows session returned access denied before accessing the clipboard. Commands using an in-memory port have separate coverage."
+  },
+  "final_gate": {
+    "run_id": "20261130T130013Z_9f8837fa62",
+    "status": "needs_review",
+    "compare_run_id": "20261130T081944Z_c15b52385c",
+    "base": "b130b73aa2d2edfe1e530ee9f9a35e230d713c38",
+    "environment": {
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.12.10",
+      "node": "v24.19.0",
+      "electron": "43.2.0"
+    },
+    "selection": {
+      "functional": 158,
+      "system": 57,
+      "unit": 44
+    },
+    "catalog_routes": {
+      "additional": 79,
+      "ui": 118,
+      "core": 62
+    },
+    "unmapped_requirements": [],
+    "unmapped_implementation": [],
+    "core": "passed",
+    "build": "passed",
+    "distinct_electron_suites": 113,
+    "electron_passed_in_gate": 112,
+    "electron_cleanup_rerun": {
+      "file": "test_workspace_file_header.cjs",
+      "first_exit": 0,
+      "first_artifact": "d7ef10a68c43433b9b13d94b4dc37dd8",
+      "issue": "Assertions passed; directory cleanup raised WinError 32. Original directory was reclaimed after release.",
+      "verified_rerun": "265f1934f6414670ad7c6788f2b31da1",
+      "result": "passed with cleanup"
+    },
+    "supplemental": {
+      "passed": 57,
+      "not_run": 8,
+      "failed": 9,
+      "invalidated": 5
+    },
+    "asset_manifest_unchanged": true,
+    "all_repository_inputs_unchanged": false,
+    "input_changes": "Tests and documentation changed during diagnosis. The fixed asset digest was rechecked. Original results remain immutable; named independent reruns describe their own inputs.",
+    "original_report_sha256": "e28c6c63924921d940e8be4d8f933b02df5c7d6978255ae732bc318d008a6f9d",
+    "additional_report_sha256": "8de7faa398fde0a636e07c5d0604e9d5222029ca15ca2dbac38a7132a3a59339",
+    "final_plan_recheck": "259 catalog entries, same IDs, zero unmapped requirements and implementation paths after reviewing and committing corrected fixtures."
+  },
+  "exception_review": [
+    {
+      "id": "TC-files-002",
+      "raw_status": "not_run",
+      "exit_code": 0,
+      "classification": "environment",
+      "observation": "Windows denied creation of a private clipboard window station (error 5). The real CF_HDROP clipboard was left untouched.",
+      "first_artifact": "f3d6ad6dc780498dba20afef26d5a40b"
+    },
+    {
+      "id": "TC-reading-009",
+      "raw_status": "not_run",
+      "exit_code": null,
+      "classification": "manual isolated comparison passed",
+      "observation": "Two consecutive host launches passed 18 and 3 assertions with both release baselines. Ordinary click stays in the document; Ctrl+click follows the link.",
+      "independent_artifact": "fdba981eb4cd48f3a385cd9683d365b0"
+    },
+    {
+      "id": "TC-navigation-history-native",
+      "raw_status": "failed",
+      "exit_code": 1,
+      "classification": "open",
+      "observation": "The baseline and candidate fail navigation assertions on the same host, at different stages. Check native Markdown caret and heading restoration; attribution of the exact failing step is still open.",
+      "first_artifact": "cb909b5ddba04b61b1fd8e140650a7f6"
+    },
+    {
+      "id": "TC-terminal-scrollback-native",
+      "raw_status": "not_run",
+      "exit_code": null,
+      "classification": "corrected fixture",
+      "observation": "Private shells use isolated HOME, an actual prompt handshake, 200 output lines and 100 Enters for both shells.",
+      "rerun": {
+        "status": "passed",
+        "cleanup": "cleaned",
+        "native_cases": [
+          {
+            "id": "7e26ce98cb9e427e829e1c712c026377",
+            "host_version": "1.14.10",
+            "fixture_sha256": "b4868eb09bfd0066d8ee0a2e011ac7ad33b2cc90f216b5819f2ec3a73c4339ad",
+            "checks": [
+              {
+                "file": "checks.json",
+                "sha256": "c561315dd18465b303204f0c929eea0c819732da7194ee4ae220d766076b4e8c",
+                "checks": 14
+              }
+            ]
+          }
+        ],
+        "report_id": "2026-11-30T14-15-28-412Z_fa677e54"
+      }
+    },
+    {
+      "id": "TC-terminal-scrollbar-win10-native",
+      "raw_status": "not_run",
+      "exit_code": null,
+      "classification": "environment",
+      "observation": "Requires Windows 10 build 19045. Run on that platform; the available Windows 11 run covers other scrollbar scenarios."
+    },
+    {
+      "id": "TC-remote-terminal-native",
+      "raw_status": "not_run",
+      "exit_code": null,
+      "classification": "environment",
+      "observation": "Requires an explicit disposable SSH endpoint."
+    },
+    {
+      "id": "TC-remote-workspace-native",
+      "raw_status": "not_run",
+      "exit_code": null,
+      "classification": "environment",
+      "observation": "Requires an explicit disposable SSH endpoint and its credentials."
+    },
+    {
+      "id": "TC-document-browse-native",
+      "raw_status": "failed",
+      "exit_code": 1,
+      "classification": "corrected fixture",
+      "observation": "Wait for the tab and native Markdown host to agree on the previous document, and for parsing and switching to end before opening the next file. The 224 byte-preservation and editor-state checks passed in independent runs.",
+      "first_artifact": "117418c907e74421b222b8488205aef8",
+      "rerun": {
+        "status": "passed",
+        "cleanup": "cleaned",
+        "native_cases": [
+          {
+            "id": "1860779eb05c4ca9bafd20f2d3cc3312",
+            "host_version": "1.14.10",
+            "fixture_sha256": "96deade385f856fc0463b982bc2a5ab395e6b0c43891bf6c5ac5cb92d5cdfe33",
+            "checks": [
+              {
+                "file": "checks.json",
+                "sha256": "1824fd593e3f50e581dba3e6586d668ba55a87dae5be0e97846de0cffd0be05e",
+                "checks": 224
+              }
+            ]
+          }
+        ],
+        "report_id": "2026-11-30T14-15-22-299Z_3a2e4043"
+      }
+    },
+    {
+      "id": "TC-git-scale-native-001",
+      "raw_status": "invalidated",
+      "exit_code": 1,
+      "classification": "open performance defect",
+      "observation": "The 100k-file baseline and candidate both breached the original 500 ms maximum; see the matched serial samples. The contribution of the current changes to the difference remains undetermined.",
+      "first_artifact": "ca33a996e4a743d5992570b63a593c7c"
+    },
+    {
+      "id": "TC-reading-performance-native-001",
+      "raw_status": "not_run",
+      "exit_code": null,
+      "classification": "manual isolated comparison passed",
+      "observation": "The separate instrumented host exercised the real reader timing path, 17 assertions across ten groups.",
+      "independent_artifact": "e2a5c894351e4fe3a58570dde596a3a2"
+    },
+    {
+      "id": "TC-workspace-menu-slots-native",
+      "raw_status": "failed",
+      "exit_code": 1,
+      "classification": "corrected fixture",
+      "observation": "Use the settled private host profile with all five bundled themes. Three runs passed 1652 checks, including visible popup, theme and menu geometry.",
+      "first_artifact": "e34901e3be4c45d3b6c0d8d30978e91e",
+      "rerun": {
+        "status": "passed",
+        "cleanup": "cleaned",
+        "native_cases": [
+          {
+            "id": "6bbc7424d4974c40a6a5b850e3db711e",
+            "host_version": "1.14.10",
+            "fixture_sha256": "a03709d192300382a73fb1efff0ae672a5938cf6b7e3e4c13b6153e83ae895fc",
+            "checks": [
+              {
+                "file": "checks.json",
+                "sha256": "b219f50b98c4593baa3cdae5c9c38e8f8bf899466467dce22cf0f7c0661d9b1d",
+                "checks": 1652
+              }
+            ]
+          }
+        ],
+        "report_id": "2026-11-30T14-09-03-919Z_29318f07"
+      }
+    },
+    {
+      "id": "TC-web-preview-browser-native",
+      "raw_status": "failed",
+      "exit_code": 1,
+      "classification": "corrected fixture",
+      "observation": "The old selector read the first cached, hidden session. Check errors on the visible session, the cache limit and that a hidden web guest finishing a request does not reopen the dock.",
+      "first_artifact": "2f5f1781cbcf4623bf31687cf1636634",
+      "rerun": {
+        "status": "passed",
+        "cleanup": "cleaned",
+        "native_cases": [
+          {
+            "id": "4546be7179f9402595578432d8437e8b",
+            "host_version": "1.14.10",
+            "fixture_sha256": "4f58e55bbcbb747856974e4a8251b3daf6dd2842d4b65c784d99060d7412b31c",
+            "checks": [
+              {
+                "file": "checks.json",
+                "sha256": "da600f084086496e3e9a732ff9e3165d222077c0391ed4d73e3687eba960586d",
+                "checks": 38
+              }
+            ]
+          }
+        ],
+        "report_id": "2026-11-30T14-00-55-758Z_72304d1b"
+      }
+    },
+    {
+      "id": "TC-git-history-ranges-native",
+      "raw_status": "failed",
+      "exit_code": 1,
+      "classification": "corrected fixture",
+      "observation": "Verify roles before resolving their painted theme colors. Check 22 CSS pixels including native subpixel rounding, text baselines and actual icon rectangles.",
+      "first_artifact": "48215e5a539c4cbba37710a3f4b1fa9b",
+      "rerun": {
+        "status": "passed",
+        "cleanup": "cleaned",
+        "native_cases": [
+          {
+            "id": "04165845b9884493a3621b54114f10ca",
+            "host_version": "1.14.10",
+            "fixture_sha256": "13a4a710f1dc0218ac3c50701bbe5bae6b414d45cdb217863e6fa65fa57a2198",
+            "checks": [
+              {
+                "file": "checks.json",
+                "sha256": "2ace5beaba42cf144073af5d83152c333157ed9ddc024c8d7363f7c330702d7b",
+                "checks": 39
+              }
+            ]
+          }
+        ],
+        "report_id": "2026-11-30T14-03-53-272Z_9634f319"
+      }
+    },
+    {
+      "id": "TC-quick-open-glob-native",
+      "raw_status": "invalidated",
+      "exit_code": 1,
+      "classification": "corrected fixture",
+      "observation": "The failing popup was hidden while the host updater was present. Start the private host in the normal editing state. Check actual regex/glob queries, focus, visible results and target opening.",
+      "first_artifact": "297f735ba077459bbd249dd4568caa2b",
+      "rerun": {
+        "status": "passed",
+        "cleanup": "cleaned",
+        "native_cases": [
+          {
+            "id": "531f5f436e564c83a2826ef77e3acaf1",
+            "host_version": "1.14.10",
+            "fixture_sha256": "f210a3694d6691f67d48dfb53fd58e7ca677cc8e70325183110b200ed859ecfe",
+            "checks": [
+              {
+                "file": "checks.json",
+                "sha256": "9ef57ebcb4b65dd3d0a8feaeaae132f54ae94b3c8fc6a172612f07f07ced4bb9",
+                "checks": 101
+              }
+            ]
+          }
+        ],
+        "report_id": "2026-11-30T14-15-28-402Z_2dd54f33"
+      }
+    },
+    {
+      "id": "TC-language-servers-real",
+      "raw_status": "not_run",
+      "exit_code": null,
+      "classification": "partial environment",
+      "observation": "No full real-language manifest was supplied. Real PowerShell operations ran separately; an empty manifest now fails validation."
+    },
+    {
+      "id": "TC-source-input-inactive-native",
+      "raw_status": "invalidated",
+      "exit_code": 0,
+      "classification": "independent rerun passed",
+      "observation": "The original exit code was zero but test input files were modified during its run. Reran with stable inputs.",
+      "first_artifact": "d5a57a8137f54d82ba3fc2ed78b4e995",
+      "rerun": {
+        "status": "passed",
+        "cleanup": "cleaned",
+        "native_cases": [
+          {
+            "id": "a2092ab11af043d88e07365bc28da669",
+            "host_version": "1.14.10",
+            "fixture_sha256": "780ba79fbe950229b2c902fb1f2aa3c3f8685596751486acbe94632d24c368bf",
+            "checks": [
+              {
+                "file": "checks.json",
+                "sha256": "b603b1bab8da08111658014acef70056da01290422405b03c6ce8dac0d22fc32",
+                "checks": 45
+              }
+            ]
+          }
+        ],
+        "report_id": "2026-11-30T14-06-24-317Z_43508fba"
+      }
+    },
+    {
+      "id": "TC-navigation-links-native",
+      "raw_status": "failed",
+      "exit_code": 1,
+      "classification": "open pre-existing defect",
+      "observation": "The same command-queue fixture and host fail on old and new assets after closing forward targets. The final active document should be D and remains B.",
+      "first_artifact": "7ce8cb9ab1a84af38e5fcab62cfd176f"
+    },
+    {
+      "id": "TC-image-layout-native-001",
+      "raw_status": "invalidated",
+      "exit_code": 0,
+      "classification": "independent rerun passed",
+      "observation": "The input set changed during the original run. Retested the same asset digest with actual focus and mouse routing.",
+      "first_artifact": "4e28bdcbcd654145b66cab622c16d3eb",
+      "rerun": {
+        "status": "passed",
+        "cleanup": "cleaned",
+        "native_cases": [
+          {
+            "id": "ff1a2cf2ab3543c282b74b14158cd40e",
+            "host_version": "1.14.10",
+            "fixture_sha256": "a92fbe1f41e8b91ec768e4a37e08d9f8085571aa2a7af6cf544af0f09c93d451",
+            "checks": [
+              {
+                "file": "checks.json",
+                "sha256": "d3d9b3c5288c3acbc4f5d21026afdd150c722e850a96d88bef698b5c460b2582",
+                "checks": 107
+              }
+            ]
+          }
+        ],
+        "report_id": "2026-11-30T14-06-24-317Z_43508fba"
+      }
+    },
+    {
+      "id": "TC-split-markdown-native-001",
+      "raw_status": "failed",
+      "exit_code": 1,
+      "classification": "independent rerun passed; two intermittent failures remain unexplained",
+      "observation": "A broad run timed out before swap 93; another failed initial scroll restoration. Old and new assets both completed 100 swaps under observation. The 350 ms theme snapshot could see the old theme; both versions converged on all five heading properties. Wait for the selected theme and rendered layout. The unchanged 100-swap, trusted wheel and scroll assertions and the complete fixture subsequently passed. Causes of the two original failures remain unproven.",
+      "first_artifact": "8768532754fc4e79b1d8ebacf4fad2ec",
+      "rerun": {
+        "status": "passed",
+        "cleanup": "cleaned",
+        "native_cases": [
+          {
+            "id": "f745adb077ab448cbe9a670655277909",
+            "host_version": "1.14.10",
+            "fixture_sha256": "6094fabb98750a576162470bcbfd30ec75a8ae7c84ec9b43ce39081ec247364a",
+            "checks": [
+              {
+                "file": "checks.json",
+                "sha256": "6e7e8cf5daf83018f86603b0e6552eca95d3ebc16237b0e9f2759ed89e96c23d",
+                "checks": 227
+              }
+            ]
+          }
+        ],
+        "report_id": "2026-11-30T14-33-25-096Z_26c3593c"
+      }
+    },
+    {
+      "id": "TC-reading-code-shrink-native",
+      "raw_status": "failed",
+      "exit_code": 1,
+      "classification": "corrected fixture",
+      "observation": "The first key receipt did not prove that CodeMirror received Backspace. In 24 combinations the target input received a trusted event, 216 original assertions passed.",
+      "first_artifact": "489d175d690f49659da77f1d18395fb3",
+      "rerun": {
+        "status": "passed",
+        "cleanup": "cleaned",
+        "native_cases": [
+          {
+            "id": "2db19030d321480b90ab7023389ecabb",
+            "host_version": "1.14.10",
+            "fixture_sha256": "1b1dfde969f96ae9599143d7ddfa82a5614c9bfa73c4fedf63c33cdbb7e90b84",
+            "checks": [
+              {
+                "file": "checks.json",
+                "sha256": "c14daa8755d85311f1129434e89418c10b83cf286d0e0ff34f2495fc0eedf37d",
+                "checks": 216
+              }
+            ]
+          }
+        ],
+        "report_id": "2026-11-30T14-12-44-915Z_5354a18d"
+      }
+    },
+    {
+      "id": "TC-language-plugins-native",
+      "raw_status": "invalidated",
+      "exit_code": 1,
+      "classification": "incomplete",
+      "observation": "First the managed CMake server did not download. A subsequent run downloaded the official server and verified the digest. Same-file F12 succeeded; the cross-file include navigation did not finish within the deadline.",
+      "first_artifact": "b4d7a9ec55614ec38debcda99f769a5f"
+    },
+    {
+      "id": "TC-git-interactions-native-001",
+      "raw_status": "failed",
+      "exit_code": 0,
+      "classification": "cleanup failure; independent rerun passed",
+      "observation": "All 148 Git assertions passed in the original run. Windows still held a native module during teardown. The owned directory was reclaimed and a new host run passed all assertions and cleanup.",
+      "first_artifact": "9805e5bb5d9a4ac490d777527f9b76d5",
+      "rerun": {
+        "status": "passed",
+        "cleanup": "cleaned",
+        "native_cases": [
+          {
+            "id": "7e56aa98bc004af7b6b7f6432c29a89f",
+            "host_version": "1.14.10",
+            "fixture_sha256": "026f3abb8580be2a67187fef7e77695fe82c394db1e016e1830438250b99ad4a",
+            "checks": [
+              {
+                "file": "checks.json",
+                "sha256": "f444ff3433c1a6bfd0195ecd425887440caf78ae39d337a98460e0ebcc263466",
+                "checks": 148
+              }
+            ]
+          }
+        ],
+        "report_id": "2026-11-30T14-13-37-505Z_742fa8da"
+      }
+    }
+  ],
+  "artifact_cleanup": {
+    "default_gate": {
+      "finished_owned_tests": 72,
+      "native_copies": 49,
+      "remaining_managed_payloads": 0,
+      "remaining_owned_processes": 0
+    },
+    "diagnostic_script_exception": {
+      "directories": 7,
+      "bytes": 42541958,
+      "reason": "Automatic approval rejected removing the verified private PowerShell/IME work directories generated by the earlier diagnostic runner. Later diagnostics use the managed workspace.",
+      "inventory": ".cache/r039_1/native_added_c75729ea/custom_home_cleanup.json"
+    }
+  },
+  "explorer_regression": {
+    "catalog": "TC-explorer-stable-native",
+    "artifact": "1944027eea6f4e6bb45815d2da0332b4",
+    "assertions": 403,
+    "host": "1.14.10",
+    "observation": "Read the target after selection, checked native recycling in dedicated directories and confirmed each of the 32 owned recycle entries. Rename dismissal and the split file and folder move scenarios ran independently."
+  },
+  "commits": [
+    {
+      "hash": "b130b73",
+      "topic": "fix(workbench): 修复更改恢复与分栏移动并统一搜索和阅读预览"
+    },
+    {
+      "hash": "b0061ed",
+      "topic": "fix(search): 修复 Windows 换行中的搜索命中定位"
+    },
+    {
+      "hash": "f297541",
+      "topic": "fix(git): 保留比较视图切换时正在阅读的行"
+    },
+    {
+      "hash": "ff6acb7",
+      "topic": "test(quality): 按需求运行旧功能回归并保留失败证据"
+    },
+    {
+      "hash": "74e4e5c",
+      "topic": "test(workbench): 修正旧功能断言和隔离输入夹具"
+    },
+    {
+      "hash": "d0bdf4a",
+      "topic": "test(native): 按当前菜单和预览行为核对原生交互"
+    },
+    {
+      "hash": "4edea90",
+      "topic": "fix(test): 等待 Windows 释放测试载荷的短时文件锁"
+    },
+    {
+      "hash": "ee1c7a4",
+      "topic": "fix(quality): 用测试输入内容识别候选变化"
+    },
+    {
+      "hash": "681787b",
+      "topic": "fix(navigation): 返回 Git 比较和历史正文时恢复离开位置"
+    },
+    {
+      "hash": "205be40",
+      "topic": "fix(reading): 窗口重新得焦时避免正文代码块重复排版"
+    },
+    {
+      "hash": "9769d1b",
+      "topic": "release(workbench): 交付搜索定位与阅读位置修复版本"
+    },
+    {
+      "hash": "c372bd0",
+      "topic": "test(native): 验证真实输入归属并在超时后回收隔离宿主"
+    },
+    {
+      "hash": "2344aab",
+      "topic": "test(reading): 核对真实分栏手势与主题角色"
+    },
+    {
+      "hash": "4eb2b35",
+      "topic": "test(native): 回收已验证的原厂图片副本并保留截图"
+    },
+    {
+      "hash": "d053ffe",
+      "topic": "test(preview): 核对网页缓存和 Git 图谱的实际渲染"
+    },
+    {
+      "hash": "4ac516f",
+      "topic": "fix(test): 超时前重新确认隔离 Typora 的存活进程"
+    },
+    {
+      "hash": "8d0c808",
+      "topic": "test(native): 在宿主交还正文后验证浏览和代码块删除"
+    },
+    {
+      "hash": "c05e013",
+      "topic": "test(workbench): 验证文件匹配模式与真实终端滚动回看"
+    },
+    {
+      "hash": "5f01019",
+      "topic": "test(reading): 等分栏真实加载目标主题再核对标题"
+    }
+  ]
+}

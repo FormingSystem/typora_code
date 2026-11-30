@@ -1533,6 +1533,14 @@ Version 2026.11.30.1 is installed. Restoring a Changes row refreshes clean sourc
 
 The full core checks and 15 relevant Electron suites passed. Five isolated Windows Typora 1.14.18 system tests passed 253 checks, including DOM drag events in a native window. The isolated installation, both uninstall/reinstall paths, 65 uninstall checks and local read-only uninstall preflight passed. Local verification covered 216 workbench assets, 24 terminal assets, five themes and nine protected files. Save and restart all Typora windows to load the installed release. [Verification record](../enhancements/tests/evidence/workbench_regressions_20261130.json)
 
+## R039.1 regression review and second delivery (2026-11-30)
+
+Release 2026.11.30.2 was installed locally. Search can navigate to zero-width matches inside Windows line endings while preserving the original replacement offset. Git comparisons restore the reading position across source and rendered views, width changes and history navigation. Regaining window focus preserves native code block layout.
+
+The full core check passed. Five isolated Typora 1.14.18 scenarios passed 256 assertions across Git restore, image diffs, split file moves, search navigation, images, Mermaid and minimap rendering. File moves used DOM drag events in the native host. Isolated installation, both uninstall paths, reinstallation and local installation verification passed. Save documents, exit all windows normally and reopen to load the release. The [review](../enhancements/tests/evidence/regression_review_20261130.json) records broader failures, independent reruns and remaining gaps.
+
+The run selected 259 of 311 catalog entries: all 44 unit and 158 functional cases, plus 57 system cases. On the first Electron pass, 112 of 113 suites passed. The file-header suite passed its assertions but encountered a Windows cleanup lock; an independent rerun passed. The 79 supplemental cases initially yielded 57 passes, nine failures, eight cases not run and five invalidated by input changes. The original gate retains `needs_review`. Independent runs included 403 Explorer checks, 227 split Markdown checks, 224 document-browsing checks, 1652 menu checks and 216 code-block shrink checks. Peak delay with 100,000 Git files, ordinary Markdown history navigation and cross-file CMake navigation remain open.
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)

@@ -755,6 +755,10 @@ Preview dismissal waits for outside activation, preventing sidebar relayout from
 
 2026-11-30 R088 installed version 2026.11.30.1. Editors and comparisons refresh through the file service and Git data source, search hits use preview tabs, and Markdown readers resolve images from the displayed source. Native tests used 1.14.18. Restart existing windows to load the release. [Delivery and verification](feedback_review.en.md#r088-workbench-regression-delivery-2026-11-30)
 
+## R039.1 routine regression entry point (2026-11-30)
+
+Run `python -X utf8 tests/run_regression.py --requirement <requirement-id>` from the repository root. Pass `--base <before-change-commit>` when reviewing committed changes. The report maps requirements to core checks, individual Electron suites and isolated system scenarios. Preserve the original failure, check the current requirement and compare the baseline and candidate under matching conditions. See the [2026.11.30.2 review](../enhancements/tests/evidence/regression_review_20261130.json) and [test instructions](../tests/README.en.md).
+
 ---
 
 English · [Simplified Chinese](development_handoff.md)
