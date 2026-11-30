@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from functools import wraps
 import argparse
 import ctypes
+import hashlib
 import json
 import os
 import re
@@ -19,6 +20,8 @@ ROOTS = {"native": REPOSITORY / ".cache/issue_tracking/native",
 PAYLOADS = {"native": ("host", "user_data", "appdata", "localappdata", "workspace", "corpus"),
             "test": ("work",)}
 MARKER = "test_artifacts.json"
+# Verified Windows Typora 1.14.10 installer, also identical in 1.14.18.
+FACTORY_PNG_SET = (53, 2177096, "07f88c0a6183ff70397b76e34d28df28025e62a90c54d2c18a10148aa9130c52")
 
 
 def process_identity(pid):
@@ -186,6 +189,24 @@ def active(data, ignore_pid=None):
     return False
 
 
+def factory_host_images(resources, files):
+    images = sorted((file for file in files if file.suffix.lower() == ".png" and file.is_relative_to(resources)),
+                    key=lambda file: file.relative_to(resources).as_posix())
+    count, size, fingerprint = FACTORY_PNG_SET
+    if len(images) != count:
+        return set()
+    checksum = hashlib.sha256()
+    try:
+        if sum(file.stat().st_size for file in images) != size:
+            return set()
+        for file in images:
+            checksum.update(file.relative_to(resources).as_posix().encode("utf-8") + b"\0")
+            checksum.update(hashlib.sha256(file.read_bytes()).digest())
+    except FileNotFoundError:
+        return set()
+    return set(images) if checksum.hexdigest() == fingerprint else set()
+
+
 @serialized
 def finish(directory, status, owner_pid=None):
     directory, data = load(directory)
@@ -221,7 +242,10 @@ def finish(directory, status, owner_pid=None):
                 if stat.S_ISREG(info.st_mode):
                     files.append(entry)
                     reclaimed += info.st_size
+    factory = factory_host_images(directory / "host/resources", files) if data["kind"] == "native" else set()
     for source in files:
+        if source in factory:
+            continue
         if source.suffix.lower() in (".log", ".png") or source.name in ("checks.json", "result.json", "setup.json", "failure.html") or (data.get("keep_json") and source.suffix.lower() == ".json"):
             target = evidence / source.relative_to(directory)
             target.parent.mkdir(parents=True, exist_ok=True)

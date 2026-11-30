@@ -61,6 +61,29 @@ class artifact_lifecycle(unittest.TestCase):
             self.assertTrue((root / "evidence/work/screen.png").is_file())
             self.assertEqual(artifacts.finish(root, status), result)
 
+    def test_only_byte_identical_factory_images_are_omitted(self):
+        import hashlib
+        icon = b"stock icon"
+        fingerprint = hashlib.sha256(b"icon.png\0" + hashlib.sha256(icon).digest()).hexdigest()
+        for variant in ("stock", "changed", "renamed", "extra"):
+            with self.subTest(variant=variant), patch.object(artifacts, "FACTORY_PNG_SET", (1, len(icon), fingerprint)):
+                root = artifacts.create("native", os.getpid())
+                resources = root / "host/resources"
+                resources.mkdir(parents=True)
+                filename = "renamed.png" if variant == "renamed" else "icon.png"
+                (resources / filename).write_bytes(b"test image" if variant == "changed" else icon)
+                if variant == "extra":
+                    (resources / "screenshot.png").write_bytes(b"new evidence")
+                (root / "host/interaction.png").write_bytes(icon)
+                (resources / "result.json").write_text("{}", encoding="utf-8")
+                artifacts.finish(root, "passed", os.getpid())
+                evidence = root / "evidence/host"
+                self.assertEqual((evidence / "resources" / filename).exists(), variant != "stock")
+                self.assertTrue((evidence / "interaction.png").is_file())
+                self.assertTrue((evidence / "resources/result.json").is_file())
+                if variant == "extra":
+                    self.assertTrue((evidence / "resources/screenshot.png").is_file())
+
     def test_ui_named_json_evidence(self):
         root = artifacts.create("test", os.getpid(), keep_json=True)
         (root / "work/layouts.json").write_text("{}", encoding="utf-8")

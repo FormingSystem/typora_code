@@ -17,6 +17,8 @@ Session tests across two process startups are held by the outer runner, and the 
 Boundary checks include fixed root, random ID, fixed payload name, and prohibition of symbolic links/junctions crossing; recheck processes and paths before cleanup. Payloads are not deleted if registration and evidence retention fail. Test directories cannot carry unique real user data. Volume and time rules are not used to limit user file contents.
 
 <a id="section_19ddf4462452"></a>
+On 2026-11-30, native runs were found to retain stock application icons and help images as screenshots. Cleanup omits the PNGs under `host/resources` only when every relative path and file digest matches the verified stock set. It retains the entire set if an image was added, changed or removed. Workspace samples, screenshots, logs and check results follow their existing retention rules.
+
 ## Acceptance
 
 Verify normal/failure cleanup, log/screenshot retention, unmarked rejection, path overflow and link rejection, active process skip, expired crash directory recovery and duplicate end. After real native acceptance, only retain results/screenshots; Windows 5.1 installation and uninstallation regression test payloads are removed; UI tests include timeout cleanup. Retain platform and port replacement boundaries, cannot equate cleanup confirmation with function pass.
