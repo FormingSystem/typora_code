@@ -4,26 +4,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {execFile} from 'node:child_process';
-import {promisify} from 'node:util';
+import {clipboard_station_shell} from './clipboard_test_station.cjs';
 import {build} from 'esbuild';
 const [evidence,station]=process.argv.slice(2),checks=[];
-if(process.platform!=='win32'||!evidence||!station||station.toLowerCase()==='winsta0'||!/^[a-z0-9_$-]+$/iu.test(station))throw Error('Run run_file_clipboard_windows.ps1; never run on the user clipboard.');
-const execute=promisify(execFile),program=path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
-const guard=String.raw`
-$ErrorActionPreference='Stop'
-[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding($false)
-Add-Type -TypeDefinition @'
-using System;using System.Text;using System.Runtime.InteropServices;
-public class station_probe {
- [DllImport("user32.dll")] public static extern IntPtr GetProcessWindowStation();
- [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern bool GetUserObjectInformation(IntPtr handle,int index,StringBuilder value,uint length,out uint needed);
- public static string name(){var value=new StringBuilder(1024);uint needed;if(!GetUserObjectInformation(GetProcessWindowStation(),2,value,2048,out needed))throw new Exception("Window station name unavailable");return value.ToString();}
-}
-'@
-if([station_probe]::name() -ne '${station}'){throw 'STOP: child process did not inherit isolated clipboard station.'}
-`;
-const shell=async source=>JSON.parse((await execute(program,['-NoProfile','-NonInteractive','-STA','-EncodedCommand',Buffer.from(guard+source,'utf16le').toString('base64')],{windowsHide:true,shell:false,timeout:10000,encoding:'utf8'})).stdout);
+if(!evidence)throw Error('Expected isolated evidence directory');
+const shell=clipboard_station_shell(station);
 let adapter;
 try{
  assert.equal(await shell('[station_probe]::name()|ConvertTo-Json -Compress'),station);checks.push('helper inherits the private window station before clipboard access');

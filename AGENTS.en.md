@@ -91,6 +91,8 @@ npm run check
 npm run check:ui
 ```
 
+R039.1. Before delivering each feature or fix, run `python -X utf8 tests/run_regression.py --requirement <requirement-id>` from the repository root or `npm run check:all -- --requirement <requirement-id>` in enhancements/. For committed changes use `--base` with the pre-change revision. Review all unit and functional cases, the complete core and default Electron suites, the native baseline and affected system cases. Retain each failed assertion, check it against the current requirement and document the relationship and rerun evidence. See the [test workflow](tests/README.en.md).
+
 Target UI tests can use existing filtering entry points such as `npm run check:ui -- test_workspace_titlebar.cjs`. After modification, run the corresponding target tests first. Before submitting, complete the checks based on the actual impact. Build failures, unprepared environments, or unexecuted checks must be truthfully recorded, not replaced with old results.
 
 When multiple people are working in parallel, clarify file ownership. The generation of shared build artifacts must be executed serially to avoid concurrent overwriting. Temporary tests, screenshots, and upstream caches should be placed in ignored directories. Before submitting, run `git diff --check`, checking the actual delta and staged content. Do not create redundant test implementations for minor document changes.

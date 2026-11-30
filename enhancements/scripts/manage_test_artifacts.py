@@ -51,9 +51,12 @@ def process_identity(pid):
         kernel.CloseHandle(handle)
 
 
-def linked(path):
-    info = path.lstat()
+def linked_info(info):
     return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & 0x400)
+
+
+def linked(path):
+    return linked_info(path.lstat())
 
 
 def load(directory):
@@ -122,6 +125,8 @@ def serialized(operation):
 
 def remove_readonly(operation, path, error):
     # The Git object may be read-only in Windows; only retry the original delete operation within verified payload.
+    if isinstance(error[1], FileNotFoundError):
+        return
     if linked(Path(path)):
         raise error[1]
     os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
@@ -147,7 +152,9 @@ def create(kind, owner_pid, keep_json=False):
             break
     directory = ROOTS[kind] / uuid.uuid4().hex
     directory.mkdir(parents=True)
-    save(directory, {"schema": 1, "id": directory.name, "kind": kind, "created": time.time(),
+    parent = os.environ.get("TYPORA_QUALITY_ARTIFACT")
+    owner = {"quality_parent": parent} if parent and re.fullmatch(r"[a-f0-9]{32}", parent) else {}
+    save(directory, {**owner, "schema": 1, "id": directory.name, "kind": kind, "created": time.time(),
                      "keep_json": keep_json, "state": "prepared", "owner_pid": owner_pid, "processes": {str(owner_pid): process_identity(owner_pid)}})
     if kind == "test":
         (directory / "work").mkdir()
@@ -199,18 +206,28 @@ def finish(directory, status, owner_pid=None):
     targets = [directory / name for name in PAYLOADS[data["kind"]] if (directory / name).exists()]
     # All boundaries are first verified, then copied as evidence, and finally deleted. In case of errors, keep the payload for review.
     files = []
+    reclaimed = 0
     for target in targets:
         for folder, dirs, names in os.walk(target):
             for entry in [Path(folder)] + [Path(folder) / name for name in dirs + names]:
-                if linked(entry):
+                try:
+                    info = entry.lstat()
+                except FileNotFoundError:
+                    continue  # Chromium can release transient profile files while exiting.
+                if linked_info(info):
                     raise ValueError(f"测试载荷包含链接，保留现场：{entry}")
-            files.extend(Path(folder) / name for name in names)
-    reclaimed = sum(path.stat().st_size for path in files)
+                if stat.S_ISREG(info.st_mode):
+                    files.append(entry)
+                    reclaimed += info.st_size
     for source in files:
         if source.suffix.lower() in (".log", ".png") or source.name in ("checks.json", "result.json", "setup.json", "failure.html") or (data.get("keep_json") and source.suffix.lower() == ".json"):
             target = evidence / source.relative_to(directory)
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, target)
+            try:
+                shutil.copyfile(source, target)
+            except FileNotFoundError:
+                if source.exists():
+                    raise
     for target in targets:
         # Recheck the final goal, prohibit deletion of the root directory or external paths.
         if target.parent != directory or target.name not in PAYLOADS[data["kind"]] or linked(target):
@@ -227,6 +244,21 @@ def finish(directory, status, owner_pid=None):
     data.update(state="cleaned", finished=time.time(), payload_bytes=reclaimed)
     save(directory, data)
     return data
+
+
+def finish_children(directory, owner_pid, status):
+    _, owner = load(directory)
+    if owner["kind"] != "test" or owner["owner_pid"] != owner_pid or owner["processes"].get(str(owner_pid)) != process_identity(owner_pid):
+        raise ValueError("Only the current quality run may finish its child cases")
+    for root in ROOTS.values():
+        if not root.is_dir():
+            continue
+        for child in root.iterdir():
+            if not re.fullmatch(r"[a-f0-9]{32}", child.name) or linked(child) or not (child / MARKER).is_file():
+                continue
+            child, data = load(child)
+            if data.get("quality_parent") == owner["id"] and data["state"] != "cleaned":
+                finish(child, status)
 
 
 def sweep(apply=False):
@@ -251,7 +283,7 @@ def sweep(apply=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["create", "claim", "finish", "sweep"])
+    parser.add_argument("action", choices=["create", "claim", "finish", "finish-children", "sweep"])
     parser.add_argument("directory", nargs="?")
     parser.add_argument("--kind", choices=ROOTS, default="test")
     parser.add_argument("--pid", type=int, default=os.getppid())
@@ -264,6 +296,8 @@ if __name__ == "__main__":
         print(create(args.kind, args.pid, args.keep_json))
     elif args.action == "claim":
         claim(args.directory, args.pid, args.child)
+    elif args.action == "finish-children":
+        finish_children(args.directory, args.pid, args.status)
     elif args.action == "finish":
         print(json.dumps(finish(args.directory, args.status, args.pid), ensure_ascii=False))
     else:

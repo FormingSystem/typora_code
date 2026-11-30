@@ -128,6 +128,8 @@ UI只展示服务的剪切标记并调用复制/粘贴动作。快捷键限资�
 
 真实Windows剪贴板交换仍待隔离实测，不能把端口替身的UI通过当作系统互通通过。独立启动器为 `enhancements/scripts/run_file_clipboard_windows.ps1`，在管理员PowerShell中运行；它只创建全新的命名窗口站，子进程确认窗口站身份后才读写测试剪贴板，退出后释放资源，不接管已有窗口站。权限要求来自[Windows CreateWindowStation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-createwindowstationw)，普通用户不能指定新窗口站名称。该权限仅用于隔离测试，正常使用文件剪贴板不要求管理员。Linux文件URI适配尚未经过原生桌面互通验证。
 
+同一启动器的 `-Editor` 选项在独立窗口站中检查 Monaco 编辑器和查找输入框的系统剪贴板读写。常规 Electron 回归用夹具内剪贴板检查实际键盘、菜单、撤销和模型变化。需要验收系统互通时，在有创建窗口站权限的测试机运行 `enhancements/scripts/run_file_clipboard_windows.ps1 -Editor`。启动器和子进程分别核实新窗口站，创建失败即退出。
+
 
 ## R028 文件行的单击、双击与加载反馈
 

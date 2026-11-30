@@ -296,6 +296,10 @@
     {
       "zh_cn": "docs/reading_minimap.md",
       "en": "docs/reading_minimap.en.md"
+    },
+    {
+      "zh_cn": "tests/README.md",
+      "en": "tests/README.en.md"
     }
   ]
 }

@@ -68,6 +68,8 @@ npm run check
 npm run check:ui
 ```
 
+功能交付的完整回归入口为 `npm run check:all`，用例选择、分层证据和失败复测见[测试流程](tests/README.md)。
+
 以本仓库为工程根目录。实现位于 `enhancements/src/`，配套预构建文件位于 `enhancements/dist/`。构建保留来源和许可信息。目标界面测试复用现有运行器，例如 `npm run check:ui -- test_workspace_titlebar.cjs`。
 
 修改行为前阅读[贡献指南](docs/contributing.zh-CN.md)。设计记录、开发交接和历史验收均提供独立中英文页及互切入口。隐藏窗口测试通过不能替代 Typora 原生验收或其他平台验证。

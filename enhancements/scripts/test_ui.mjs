@@ -1,6 +1,7 @@
+import { reported_skip } from "./quality_dispatch.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { readdirSync, mkdirSync, appendFileSync } from "node:fs";
+import { readdirSync, mkdirSync, appendFileSync, writeFileSync, renameSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join, delimiter } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -224,13 +225,15 @@ function run_test(electron_executable, name, position, total) {
     child.once("close", (code, signal) => {
       clearTimeout(timeout);
       const duration_ms = Math.round(performance.now() - started_at);
-      const passed = !spawn_error && !timed_out && code === 0;
-      console.log(`[UI ${passed ? "PASS" : "FAIL"}] ${name} (${duration_ms} ms)`);
+      const stdout = join(evidence, "stdout.log");
+      const skip_reason = existsSync(stdout) ? reported_skip(readFileSync(stdout, "utf8")) : undefined;
+      const passed = !spawn_error && !timed_out && code === 0 && !skip_reason;
+      console.log(`[UI ${passed ? "PASS" : skip_reason ? "SKIP" : "FAIL"}] ${name} (${duration_ms} ms)`);
       let cleanup_error;
-      try {artifact("finish", artifact_root, "--pid", String(process.pid), "--status", passed ? "passed" : "failed");}
+      try {artifact("finish", artifact_root, "--pid", String(process.pid), "--status", passed ? "passed" : skip_reason ? "not_run" : "failed");}
       catch(error){cleanup_error=error.message;console.error(`[UI CLEANUP FAIL] ${cleanup_error}`);}
       console.log(`Evidence: ${evidence}`);
-      resolve({ name, passed:passed&&!cleanup_error, code, signal, duration_ms, timed_out, error: spawn_error?.message || cleanup_error });
+      resolve({ name, passed:passed&&!cleanup_error, code, signal, duration_ms, timed_out, evidence, skip_reason, error: spawn_error?.message || cleanup_error });
     });
   });
 }
@@ -238,6 +241,12 @@ function run_test(electron_executable, name, position, total) {
 classify_test_files();
 
 const arguments_ = process.argv.slice(2);
+const report_file = arguments_[0] === "--json-report" ? arguments_.splice(0, 2)[1] : undefined;
+if (process.argv[2] === "--json-report" && !report_file) throw Error("Missing report path");
+if (arguments_.length === 1 && arguments_[0] === "--list-json") {
+  console.log(JSON.stringify(ui_tests));
+  process.exit(0);
+}
 if (arguments_.includes("--help")) {
   console.log("Usage: npm run check:ui -- [test_name.cjs ...]\n       npm run check:ui -- --list");
   process.exit(0);
@@ -256,8 +265,14 @@ console.log(`Running ${tests.length} isolated UI tests sequentially (${test_time
 
 const suite_started_at = performance.now();
 const results = [];
+if (report_file) writeFileSync(report_file, JSON.stringify({results}), {flag:"wx"});
 for (const [index, name] of tests.entries()) {
   results.push(await run_test(electron_executable, name, index + 1, tests.length));
+  if (report_file) {
+    const temporary = report_file + ".tmp";
+    writeFileSync(temporary, JSON.stringify({results}, null, 2));
+    renameSync(temporary, report_file);
+  }
 }
 
 const failures = results.filter((result) => !result.passed);

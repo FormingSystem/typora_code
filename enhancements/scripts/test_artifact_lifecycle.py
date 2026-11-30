@@ -44,6 +44,25 @@ class artifact_lifecycle(unittest.TestCase):
         artifacts.finish(root, "passed", os.getpid())
         self.assertTrue((root / "evidence/work/layouts.json").is_file())
 
+    def test_exiting_host_removes_transient_profile_files(self):
+        lock = self.work / "lockfile"
+        log = self.work / "transient.log"
+        lock.touch()
+        log.touch()
+        original_stat = Path.lstat
+        original_copy = artifacts.shutil.copyfile
+        def stat_after_exit(path):
+            if path == lock:
+                path.unlink(missing_ok=True)
+            return original_stat(path)
+        def copy_after_exit(source, destination):
+            if source == log:
+                source.unlink()
+            return original_copy(source, destination)
+        with patch.object(Path, "lstat", stat_after_exit), patch.object(artifacts.shutil, "copyfile", copy_after_exit):
+            self.assertEqual(artifacts.finish(self.root, "passed", os.getpid())["state"], "cleaned")
+        self.assertFalse(self.work.exists())
+
     def test_command_failure_keeps_log_and_removes_payload(self):
         script = Path(__file__).with_name("run_test_command.py")
         command = "import tempfile,pathlib,sys; pathlib.Path(tempfile.gettempdir(),'large.bin').write_bytes(b'x'*1048576); print('failure evidence'); sys.exit(9)"
@@ -58,6 +77,21 @@ class artifact_lifecycle(unittest.TestCase):
         command = "import tempfile,subprocess; directory=tempfile.gettempdir(); assert subprocess.run(['git','-C',directory,'rev-parse','--show-toplevel'],capture_output=True).returncode != 0"
         result = subprocess.run([sys.executable, "-X", "utf8", str(script), sys.executable, "-c", command], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_quality_cancellation_reclaims_only_owned_stopped_children(self):
+        process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        try:
+            with patch.dict(os.environ, {"TYPORA_QUALITY_ARTIFACT": self.root.name}):
+                child = artifacts.create("test", process.pid)
+            with self.assertRaises(RuntimeError):
+                artifacts.finish_children(self.root, os.getpid(), "cancelled")
+            self.assertTrue((child / "work").is_dir())
+        finally:
+            process.terminate()
+            process.wait()
+        artifacts.finish_children(self.root, os.getpid(), "cancelled")
+        self.assertFalse((child / "work").exists())
+        self.assertTrue(self.work.is_dir())
 
     def test_child_lease_and_handoff(self):
         child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])

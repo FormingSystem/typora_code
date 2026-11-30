@@ -83,6 +83,8 @@ npm run check
 npm run check:ui
 ```
 
+R039.1：每次功能新增或修复，在交付前从仓库根目录运行 `python -X utf8 tests/run_regression.py --requirement <需求编号>`，或在 enhancements/ 运行 `npm run check:all -- --requirement <需求编号>`。已提交的变更用 `--base` 指定开发前提交。审阅全部单元与功能用例、完整核心、默认 Electron、原生基线及受影响系统用例的回执；检查失败的原始断言与当前需求，用对照证据说明关系和复测结果。详情见[测试流程](tests/README.md)。
+
 目标 UI 测试可使用 `npm run check:ui -- test_workspace_titlebar.cjs` 等现有筛选入口。修改后先跑相应目标测试，提交前按实际影响补齐检查；构建失败、环境未具备或未执行的检查必须如实记录，不用旧结果替代。
 
 多人并行时明确文件所有权；共享构建产物的生成串行执行，避免并发覆盖。临时测试、截图和上游缓存放在忽略目录中。提交前运行 `git diff --check`，检查实际差量与暂存内容。不要因文档小改新建重复实现型测试。

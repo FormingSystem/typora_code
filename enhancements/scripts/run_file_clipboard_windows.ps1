@@ -1,4 +1,4 @@
-﻿param([string]$NodePath=(Get-Command node -ErrorAction Stop).Source)
+﻿param([string]$NodePath=(Get-Command node -ErrorAction Stop).Source, [switch]$Editor, [switch]$ReportUnavailable)
 $ErrorActionPreference='Stop'
 # Independent window stations have independent clipboard; only new desktops can be created, and user clipboard is not isolated.
 Add-Type -TypeDefinition @'
@@ -19,25 +19,35 @@ public class clipboard_test_station {
  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] public static extern bool CreateProcess(string app,StringBuilder command,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr environment,string cwd,ref startup_info startup,out process_information info);
  [DllImport("kernel32.dll")] public static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
  [DllImport("kernel32.dll")] public static extern bool GetExitCodeProcess(IntPtr handle,out uint code);
- [DllImport("kernel32.dll")] public static extern bool TerminateProcess(IntPtr handle,uint code);
  [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr handle);
 }
 '@
 $test_station_name='typora_code_clipboard_'+[Guid]::NewGuid().ToString('N')
-$test_root=Join-Path (Split-Path $PSScriptRoot -Parent) '..\.cache'
-$test_case=Join-Path $test_root $test_station_name
-New-Item -ItemType Directory -Path $test_case | Out-Null
-$test_case=(Resolve-Path -LiteralPath $test_case).Path
-$test_script=Join-Path $PSScriptRoot 'test_file_clipboard_windows.mjs'
 $original_station=[clipboard_test_station]::GetProcessWindowStation()
 $private_station=[clipboard_test_station]::CreateWindowStation($test_station_name,1,0x37f,[IntPtr]::Zero)
-if($private_station -eq [IntPtr]::Zero){throw ('Cannot create isolated window station; run this test in an elevated PowerShell. Win32: '+[Runtime.InteropServices.Marshal]::GetLastWin32Error())}
+if($private_station -eq [IntPtr]::Zero){
+ $station_error=[Runtime.InteropServices.Marshal]::GetLastWin32Error()
+ if($ReportUnavailable -and $station_error -eq 5){Write-Output 'SKIP: Win32 error 5 creating an isolated clipboard window station.';return}
+ throw ('Cannot create isolated window station. Win32: '+$station_error)
+}
 # Named window stations require administrator permissions; CWF_CREATE_ONLY prohibits taking over existing window stations.
 $test_station_name=[clipboard_test_station]::name($private_station)
 if($test_station_name -eq [clipboard_test_station]::name($original_station) -or $test_station_name -eq 'WinSta0'){[void][clipboard_test_station]::CloseWindowStation($private_station);throw 'Clipboard isolation failed.'}
 $private_desktop=[IntPtr]::Zero
 $test_info=New-Object clipboard_test_station+process_information
 try {
+ $artifact_manager=Join-Path $PSScriptRoot 'manage_test_artifacts.py'
+ $test_case=(& python -X utf8 $artifact_manager create --pid $PID --keep-json)
+ if($LASTEXITCODE -ne 0){throw 'Cannot prepare isolated clipboard directory.'}
+ $test_program=$NodePath
+ $test_arguments_root=$test_case
+ if($Editor) {
+  $test_program=(Resolve-Path (Join-Path $PSScriptRoot '../node_modules/electron/dist/electron.exe')).Path
+  $test_script=Join-Path $PSScriptRoot 'test_code_analysis_colors.cjs'
+ } else {
+  $test_arguments_root=Join-Path $test_case 'work'
+  $test_script=Join-Path $PSScriptRoot 'test_file_clipboard_windows.mjs'
+ }
  if(-not [clipboard_test_station]::SetProcessWindowStation($private_station)){throw 'Cannot select isolated window station.'}
  try {$private_desktop=[clipboard_test_station]::CreateDesktop('default',[IntPtr]::Zero,[IntPtr]::Zero,0,0x1ff,[IntPtr]::Zero)}
  finally {if(-not [clipboard_test_station]::SetProcessWindowStation($original_station)){throw 'Cannot restore test launcher window station.'}}
@@ -45,16 +55,24 @@ try {
  $test_startup=New-Object clipboard_test_station+startup_info
  $test_startup.cb=[Runtime.InteropServices.Marshal]::SizeOf($test_startup)
  $test_startup.desktop=$test_station_name+'\default'
- $test_command=[Text.StringBuilder]::new('"'+$NodePath+'" "'+$test_script+'" "'+$test_case+'" "'+$test_station_name+'"')
- if(-not [clipboard_test_station]::CreateProcess($NodePath,$test_command,[IntPtr]::Zero,[IntPtr]::Zero,$false,0x08000000,[IntPtr]::Zero,(Split-Path $PSScriptRoot -Parent),[ref]$test_startup,[ref]$test_info)){throw ('Isolated test launch failed: '+[Runtime.InteropServices.Marshal]::GetLastWin32Error())}
- if([clipboard_test_station]::WaitForSingleObject($test_info.process,120000) -ne 0){[void][clipboard_test_station]::TerminateProcess($test_info.process,1);throw 'Isolated clipboard test timed out.'}
+ $station_switch=if($Editor){' --isolated-clipboard'}else{''}
+ $test_command=[Text.StringBuilder]::new('"'+$test_program+'" "'+$test_script+'"'+$station_switch+' "'+$test_arguments_root+'" "'+$test_station_name+'"')
+ if(-not [clipboard_test_station]::CreateProcess($test_program,$test_command,[IntPtr]::Zero,[IntPtr]::Zero,$false,0x08000000,[IntPtr]::Zero,(Split-Path $PSScriptRoot -Parent),[ref]$test_startup,[ref]$test_info)){throw ('Isolated test launch failed: '+[Runtime.InteropServices.Marshal]::GetLastWin32Error())}
+ & python -X utf8 $artifact_manager claim $test_case --pid $test_info.pid --child
+ if($LASTEXITCODE -ne 0){throw 'Cannot register isolated clipboard process.'}
+ if([clipboard_test_station]::WaitForSingleObject($test_info.process,120000) -ne 0){throw 'Isolated clipboard test timed out.'}
  $test_exit=[uint32]0;[void][clipboard_test_station]::GetExitCodeProcess($test_info.process,[ref]$test_exit)
- Get-Content -LiteralPath (Join-Path $test_case 'result.json') -Raw -Encoding UTF8
+ Get-Content -LiteralPath (Join-Path $test_arguments_root 'result.json') -Raw -Encoding UTF8
  if($test_exit -ne 0){throw ('Clipboard test failed; evidence: '+$test_case)}
 } finally {
  [void][clipboard_test_station]::SetProcessWindowStation($original_station)
+ if($test_info.process -ne [IntPtr]::Zero -and [clipboard_test_station]::WaitForSingleObject($test_info.process,0) -eq 258) {
+  & taskkill.exe /PID $test_info.pid /T /F | Out-Null
+  [void][clipboard_test_station]::WaitForSingleObject($test_info.process,5000)
+ }
  if($test_info.thread -ne [IntPtr]::Zero){[void][clipboard_test_station]::CloseHandle($test_info.thread)}
  if($test_info.process -ne [IntPtr]::Zero){[void][clipboard_test_station]::CloseHandle($test_info.process)}
  if($private_desktop -ne [IntPtr]::Zero){[void][clipboard_test_station]::CloseDesktop($private_desktop)}
+ if($test_case) {& python -X utf8 $artifact_manager finish $test_case --pid $PID}
  [void][clipboard_test_station]::CloseWindowStation($private_station)
 }

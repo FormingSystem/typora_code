@@ -123,6 +123,8 @@ File operation engine, clipboard version and asynchronous lifecycle, real resour
 
 Real Windows clipboard exchange still needs isolation testing, and cannot treat the UI of the port substitute as system interoperability through. Independent launcher is `enhancements/scripts/run_file_clipboard_windows.ps1`, runs in administrator PowerShell; it only creates a new named window station, and the child process confirms the window station identity before reading and writing the test clipboard, releases resources after exit, and does not take over existing window stations. Permissions come from [Windows CreateWindowStation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-createwindowstationw), ordinary users cannot specify a new window station name. This permission is only for isolation testing, and normal file clipboard use does not require administrator. Linux file URI adapter has not been verified through native desktop interoperability.
 
+Use `enhancements/scripts/run_file_clipboard_windows.ps1 -Editor` on a test machine with permission to create a window station to check the real system clipboard with Monaco and Find inputs. The regular Electron suite uses a fixture-owned clipboard for keyboard, menu, undo and model assertions. The launcher and child check the private station before exercising the system clipboard. A failed station creation stops the run.
+
 
 <a id="section_72e88d841899"></a>
 ## R028 File line single click, double click and loading feedback

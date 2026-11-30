@@ -8,7 +8,6 @@
       "purpose": "implementation",
       "requirements": [
         "H005",
-        "R043",
         "R068.6",
         "R068.8"
       ],
@@ -28,11 +27,11 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Feed fragmented LSP messages and toggle compiler macros through clangd.",
         "真实clangd执行20轮宏开关切换，嵌套/else范围及空范围清除"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "UTF-8 messages survive framing, cancelled requests stay cancelled, and inactive ranges reflect the current macros."
       ],
       "timeout_ms": 240000,
       "required_executables": [
@@ -62,10 +61,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Open a Monaco comparison with insertions and deletions and click the overview."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The two 15px lanes paint the corresponding changes and navigate to their lines."
       ],
       "timeout_ms": 240000
     },
@@ -94,10 +93,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Decode URI lists and GNOME copy/cut payloads using an in-memory clipboard."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Unicode paths, spaces, localhost and comments are decoded consistently without touching the system clipboard."
       ],
       "timeout_ms": 240000
     },
@@ -124,16 +123,17 @@
         "auto_save"
       ],
       "script": "enhancements/scripts/test_file_clipboard_windows.mjs",
-      "environment": "Node规则/临时工作区",
-      "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
+      "environment": "Windows with a private clipboard window station",
+      "preconditions": "The launcher must create its own window station. Access denied is recorded as an unmet prerequisite before clipboard access.",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Copy Unicode file paths through CF_HDROP on the isolated window station."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The helper inherits the private station and returns all paths without modifying the user's clipboard."
       ],
       "timeout_ms": 240000,
-      "manual_reason": "需按脚本参数准备独立原生宿主/系统运行环境；禁止默认使用用户安装或真实剪贴板"
+      "runner": "enhancements/scripts/run_file_clipboard_windows.ps1",
+      "platform": "win32"
     },
     {
       "id": "TC-files-003",
@@ -159,10 +159,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Classify file names, shebangs and byte-order marks including GBK and UTF-32 samples."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Explicit filename mappings take precedence and text is not classified as binary solely because it is not UTF-8."
       ],
       "timeout_ms": 240000
     },
@@ -190,10 +190,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Format local, UNC and POSIX paths for absolute and workspace-relative display, including unsaved and out-of-root paths."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Only a path inside the matching workspace is shortened; unsaved and internal resources return no filesystem path."
       ],
       "timeout_ms": 240000
     },
@@ -222,10 +222,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Apply selected diff ranges against a temporary index and repeat with stale mappings and invalid selections."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Only the intended hunks change; stale models, unsupported encodings and invalid selections leave bytes intact."
       ],
       "timeout_ms": 240000
     },
@@ -259,10 +259,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Select changes in real Monaco diff editors and invoke file and range actions from the toolbar."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Actions resolve the selected side and range, and layout follows the available editor width."
       ],
       "timeout_ms": 240000
     },
@@ -272,12 +272,10 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
-        "R027",
-        "R045",
         "R027.3",
         "R088"
       ],
-      "design": "docs/git_scm_actions.md",
+      "design": "docs/git_scm_actions.md#r088-restored-editors",
       "implementation": [
         "enhancements/src/git_graph_actions.ts",
         "enhancements/src/git_graph_runtime.ts"
@@ -292,10 +290,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Restore modified and deleted tracked files alongside untracked files in a temporary Git repository."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Tracked content matches the index; confirmed scope never expands to files added after the confirmation snapshot."
       ],
       "timeout_ms": 240000
     },
@@ -305,13 +303,11 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
-        "R027",
-        "R045",
         "R066",
         "R027.3",
         "R088"
       ],
-      "design": "docs/git_scm_actions.md",
+      "design": "docs/git_scm_actions.md#r088-restored-editors",
       "implementation": [
         "enhancements/src/git_graph_host.ts",
         "enhancements/src/git_graph_panel.ts"
@@ -326,11 +322,11 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Open the Changes discard confirmation, cancel, then confirm each permitted scope.",
         "验证右上关闭沿用取消语义、键盘可达；共享底部操作右对齐及窄窗口换行。"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Cancel has initial focus and preserves files; confirming applies only the displayed scope and refreshes the Changes view."
       ],
       "timeout_ms": 240000
     },
@@ -361,22 +357,22 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Parse graph data and references from the fixture histories and construct repository compare URLs."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Commit lanes retain their branch colours and compare URLs encode unusual reference names correctly."
       ],
       "timeout_ms": 240000
     },
     {
       "id": "TC-git-007",
       "domain": "git",
-      "level": "functional",
+      "level": "unit",
       "purpose": "implementation",
       "requirements": [
         "R027",
-        "R045",
-        "R088"
+        "R024",
+        "R082"
       ],
       "design": "docs/git_scm_actions.md",
       "implementation": [
@@ -394,10 +390,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Build actions and settings for Chinese and English; validate keys, configured actions and their localized labels."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Command identities agree across languages and the translated restore preview preserves its literal file argument."
       ],
       "timeout_ms": 240000
     },
@@ -428,10 +424,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Create, rename and merge branches and inspect history in a temporary Git repository."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "A merge creates a two-parent commit; creating or renaming a branch preserves its target."
       ],
       "timeout_ms": 240000
     },
@@ -458,10 +454,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Render Git Graph under both configured languages and inspect its visible controls."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Translated labels follow the active language and the graph continues to expose the same actions."
       ],
       "timeout_ms": 240000
     },
@@ -493,10 +489,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Use Chromium pointer and keyboard input in a graph populated from an isolated repository."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Commit markers are centered on their rows and the selected item follows the actual interaction."
       ],
       "timeout_ms": 240000
     },
@@ -525,10 +521,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Open the pull-request dialog with an existing fork integration and with unconfigured remotes."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Saved integration skips configuration and fork/head references are encoded in the generated compare URL."
       ],
       "timeout_ms": 240000
     },
@@ -555,10 +551,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Render branches and labels across commit lanes and theme changes."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The ref icon matches its commit vertex while text follows the theme."
       ],
       "timeout_ms": 240000
     },
@@ -588,10 +584,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Edit fields in the production Graph settings view and reload the stored configuration."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Changed fields round-trip through the settings service; reopening without editing preserves stored values."
       ],
       "timeout_ms": 240000
     },
@@ -619,10 +615,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Switch between loading, loaded and hidden Git Graph views while repository reads are pending."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Tab switches preserve existing reads and the loaded row state."
       ],
       "timeout_ms": 240000
     },
@@ -649,10 +645,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Start, update and finish operation-progress tasks and inspect reported progress."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Finishing removes the corresponding progress entry and subscribers see current operations."
       ],
       "timeout_ms": 240000
     },
@@ -681,10 +677,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Click quick actions through the real toolbar and footer against a local bare remote."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The configured command runs once; footer presentation alone does not initiate another status read."
       ],
       "timeout_ms": 240000
     },
@@ -716,10 +712,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Fetch from named remotes and exercise upstream resolution with local bare repositories."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Refs and counts update from the inferred target; normal actions use the configured remote."
       ],
       "timeout_ms": 240000
     },
@@ -746,10 +742,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Schedule refreshes while a repository read or write is in flight and advance the test clock."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Initial open reads promptly and automatic refresh does not interrupt current work or loop."
       ],
       "timeout_ms": 240000
     },
@@ -764,7 +760,8 @@
         "R034.3",
         "R067.1",
         "R067.5",
-        "R034.12"
+        "R034.12",
+        "R088"
       ],
       "design": "docs/git_scm_actions.md",
       "implementation": [
@@ -784,11 +781,11 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Read commit, index and worktree versions with renamed files and relative SVG references.",
         "真实Git blob和生产渲染器20轮关闭只读正文/差异、重开后连续前后恢复。"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Each revision resolves images against its own directory and reading history preserves worktree bytes."
       ],
       "timeout_ms": 240000
     },
@@ -800,7 +797,9 @@
       "requirements": [
         "R041",
         "R045",
-        "R062"
+        "R062",
+        "R088",
+        "R027"
       ],
       "design": "docs/git_scm_actions.md",
       "implementation": [
@@ -820,11 +819,11 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Invoke SCM actions with toolbar, More menu and keyboard against isolated Git data.",
         "R062：按真实远端生成托管提交URL；多目标/取消/过期保护和底部同行布局按对应测试层验证"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Hidden toolbar actions remain available from More; all entry points execute the intended command."
       ],
       "timeout_ms": 240000
     },
@@ -859,11 +858,11 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Resolve SCM actions with multiple remotes and slash-containing remote names.",
         "R062：按真实远端生成托管提交URL；多目标/取消/过期保护和底部同行布局按对应测试层验证"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Renamed upstream branches resolve exactly and push updates only the intended remote branch."
       ],
       "timeout_ms": 240000
     },
@@ -890,10 +889,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Select and deselect individual refs and All in the Chromium QuickPick, then confirm or cancel."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The list retains its selection draft until accepted; an empty filter initially checks All."
       ],
       "timeout_ms": 240000
     },
@@ -921,10 +920,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Preview and execute synchronization against a temporary upstream repository."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Preview identifies the exact upstream without changing refs, index or worktree."
       ],
       "timeout_ms": 240000
     },
@@ -951,10 +950,10 @@
       "environment": "平台集成夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Run the PowerShell install logging fixture with isolated runtime messages and test downloads."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The install log retains the output and failure details asserted by the fixture."
       ],
       "timeout_ms": 240000,
       "platform": "win32"
@@ -990,12 +989,12 @@
       "environment": "平台集成夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Install and check the candidate in independent Windows application and data directories.",
         "模拟官方更新覆盖启动页，再运行标准安装及恢复，核对新版脚本/内核和社区配置/包/设置",
         "同一发行候选通过公开入口完成安装/检查/restore卸载/重装/检查/detach卸载/重装/检查"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留",
+        "Installed assets pass integrity checks and protected user files survive installation and recovery.",
         "重装保留升级后的宿主及社区数据，备份和恢复均以新版宿主为基底",
         "两种卸载均撤销工作台入口，重装资产校验通过，正文、工作台配置和原始备份保持"
       ],
@@ -1027,10 +1026,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Click rendered diagrams and use reading controls through Chromium input."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "A single click opens the shared viewer and separate Mermaid diagrams do not share SVG IDs."
       ],
       "timeout_ms": 240000
     },
@@ -1058,10 +1057,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Choose built-in and custom text colours from the editor menu and try invalid colour input."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The native menu target stays connected and invalid colours do not modify the selection."
       ],
       "timeout_ms": 240000
     },
@@ -1087,17 +1086,17 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Parse and rewrite owned Markdown colour spans with valid and invalid colours."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Only supported six-digit colours and owned colour markup are changed."
       ],
       "timeout_ms": 240000
     },
     {
       "id": "TC-delivery-003",
       "domain": "delivery",
-      "level": "system",
+      "level": "functional",
       "purpose": "implementation",
       "requirements": [
         "R025",
@@ -1117,10 +1116,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Apply and restore a profile in a temporary install fixture."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The profile transforms round-trip through the installation and recovery paths."
       ],
       "timeout_ms": 240000
     },
@@ -1150,11 +1149,11 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Move back and forward across captured locations, then cancel a restore.",
         "Markdown/源码/Git各20/100/1000轮新视图恢复，空编辑区、错误资源、失败、迟到代际和同资源分栏。"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Forward navigation restores the saved location and cancellation leaves the history cursor unchanged."
       ],
       "timeout_ms": 240000
     },
@@ -1190,13 +1189,13 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Bind and dispose the reading modules repeatedly and cancel asynchronous loading.",
         "Chromium Alt输入20轮空编辑区重开及迟到选区通知，保留前进分支。",
         "不间隔的真实Chromium连续左右、反向、重复键、失败与切库；20/100/1000轮队列方向顺序。",
         "返回后点击功能栏/菜单及重复同编辑器焦点通知，保留前进和原位置；明确定位和正文编辑仍记录。"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Disposed callbacks cannot rebind views; each live binding owns its handlers."
       ],
       "timeout_ms": 240000
     },
@@ -1206,10 +1205,9 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
-        "R043",
-        "H008"
+        "H007"
       ],
-      "design": "docs/editor_header.md",
+      "design": "docs/link_preview.md",
       "implementation": [
         "enhancements/src/reading_link_hover.ts"
       ],
@@ -1223,10 +1221,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Hover a linked target, leave it, and exercise the delayed tooltip."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Hover displays the resolved target without starting navigation."
       ],
       "timeout_ms": 240000
     },
@@ -1236,9 +1234,10 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
-        "R029",
+        "R031",
         "R031.2",
-        "R031.8"
+        "R031.8",
+        "R088"
       ],
       "design": "docs/reading_media_viewer.md",
       "implementation": [
@@ -1260,10 +1259,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Hover images and Mermaid diagrams in both themes and open the viewer."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The correct media source is selected and the viewer controls remain accessible across theme changes."
       ],
       "timeout_ms": 240000
     },
@@ -1273,11 +1272,11 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
-        "R043",
         "H008",
-        "R087.9"
+        "R087.9",
+        "R088"
       ],
-      "design": "docs/editor_header.md",
+      "design": "docs/reading_minimap.md",
       "implementation": [
         "enhancements/src/git_diff_editor.ts",
         "enhancements/src/reading_minimap.ts",
@@ -1293,10 +1292,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Activate a document minimap, click its miniature and switch editor groups."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The viewport follows the intended document and an inactive group's minimap hides immediately."
       ],
       "timeout_ms": 240000
     },
@@ -1324,10 +1323,10 @@
       "environment": "平台集成夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Exercise native reading navigation with the isolated Typora host fixture."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The host locates the requested document position and records its native assertions."
       ],
       "timeout_ms": 240000,
       "platform": "win32",
@@ -1356,10 +1355,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Persist positions from two simulated windows and reopen using normalized paths."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Each window preserves the other's entries and the retained position count stays bounded."
       ],
       "timeout_ms": 240000
     },
@@ -1389,10 +1388,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Open changes from SCM file rows and invoke inline open or discard actions."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Seti associations match the file; inline actions do not bubble into opening an unintended diff."
       ],
       "timeout_ms": 240000
     },
@@ -1426,11 +1425,11 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Render branch history at constrained widths and inspect idle and focused file rows.",
         "核对其他分支经过HEAD的色彩边界、上下半边和展开续线；引用角色与自定义调色板保持"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Idle rows reserve no action column, and filenames clip to the available width."
       ],
       "timeout_ms": 240000
     },
@@ -1458,11 +1457,11 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Hover and drag the SCM sidebar separator with the native sidebar footer geometry.",
         "真实指针悬停验证一级标题整行背景、透明子标题和共同4px外距"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The separator remains stable while crossing its boundary and clears on pointer release."
       ],
       "timeout_ms": 240000
     },
@@ -1491,10 +1490,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Measure SCM group rows and expose file actions by hover and keyboard focus."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Rows fit the sidebar and reveal actions only in their intended states."
       ],
       "timeout_ms": 240000
     },
@@ -1523,10 +1522,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Change clangd path and compilation-database settings, including a failed write."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Automatic discovery remains the default and failed persistence preserves the previous configuration."
       ],
       "timeout_ms": 240000
     },
@@ -1590,11 +1589,11 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Exercise the terminal runtime against the package's isolated session fixtures.",
         "长路径提示符下核对独立实际输出行，不把折行输入回显计作第二次输出"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Session input, output and termination follow the tested runtime lifecycle."
       ],
       "timeout_ms": 240000
     },
@@ -1626,10 +1625,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Send shortcuts to terminal and non-terminal input targets in the Chromium fixture."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Terminal-owned input stays in the terminal; workspace shortcuts from editor targets reach the workspace."
       ],
       "timeout_ms": 240000
     },
@@ -1658,10 +1657,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Compare xterm composition and left/right Shift input against normal browser text controls."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Direct input produces the same text as the reference controls without duplicate insertion."
       ],
       "timeout_ms": 240000
     },
@@ -1690,13 +1689,13 @@
       "environment": "Isolated hidden Electron, real ConPTY, copied system Node runtime, native save dialog adapter fixture",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Send shell input, arrow-key history and Ctrl+C through a real terminal interaction session."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Visible output reflects typed input and interruption returns control to the session."
       ],
       "timeout_ms": 240000,
-      "manual_reason": "需按脚本参数准备独立原生宿主/系统运行环境；禁止默认使用用户安装或真实剪贴板"
+      "platform": "win32"
     },
     {
       "id": "TC-terminal-005",
@@ -1725,11 +1724,11 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Open the panel with unresolved shell discovery and then resolve or cancel the pending session.",
         "暂停目录解析及Shell发现，确认面板先绘制；20次开关复用会话，终止/切库/卸载拒绝迟到，PTY就绪与首次输出分别结束对应阶段。"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The panel and activity bar paint before discovery completes; late results respect the current session."
       ],
       "timeout_ms": 240000
     },
@@ -1756,10 +1755,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Discover shell profiles across PATH and registry roots with missing executables."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Only valid candidates appear, including shells installed outside default locations."
       ],
       "timeout_ms": 240000
     },
@@ -1786,10 +1785,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Load stored terminal fields, apply invalid settings and resolve remote directories."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Valid fields survive and remote paths never expand local workspace or environment variables."
       ],
       "timeout_ms": 240000
     },
@@ -1819,10 +1818,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Create xterm without a PTY and switch between light and dark workbench themes."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Foreground, ANSI colours, cursor and selection update on the actual terminal surface."
       ],
       "timeout_ms": 240000
     },
@@ -1853,11 +1852,11 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Tokenize sample code with the packaged grammar and overlay semantic token ranges.",
         "生产双主题元数据的默认色、函数色与1000行宏状态重建"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Overlapping ranges retain lexical fallback while valid adjacent tokens remain visible."
       ],
       "timeout_ms": 240000
     },
@@ -1892,7 +1891,7 @@
         "核对BOM及标记外字节、文档/偏好/插件配置保持，日志及事务备份可追溯"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Recovery or detachment follows the compatible backup state, preserving protected files and rolling back partial changes."
       ],
       "timeout_ms": 240000,
       "platform": "win32"
@@ -1923,10 +1922,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Register native ribbon buttons in different orders and activate each tool."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Explorer retains its default place and the original native outline node is reused."
       ],
       "timeout_ms": 240000
     },
@@ -1954,10 +1953,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Drive all four auto-save modes through pending edits, timer changes and a busy save."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Edits coalesce according to mode and a busy document is retried without dropping the latest edit."
       ],
       "timeout_ms": 240000
     },
@@ -1992,11 +1991,11 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Open grouped Markdown and source views and move the cursor through nested symbols.",
         "检查实际文字Range行盒、类型/定位/下拉图标共享22px中心，保持正文边界与版本标题对齐"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Each editor group shows its own single breadcrumb row and the path follows its active location."
       ],
       "timeout_ms": 240000
     },
@@ -2026,10 +2025,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Start clangd and inspect nested symbol groups and click targets through the outline UI."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The real language server returns nested fields under their parent and navigation uses the selected symbol."
       ],
       "timeout_ms": 240000,
       "required_executables": [
@@ -2068,11 +2067,11 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Mount the core workbench with drive roots and ordinary directories and exercise native view commands.",
         "普通项不留状态槽；true/false与禁用保持能力；混合项文字几何、右侧列对齐及键盘/子菜单回归。"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Core, vault and mount events agree on root identity; the smoke fixture's registered commands remain reachable."
       ],
       "timeout_ms": 240000
     },
@@ -2106,7 +2105,8 @@
       "expected": [
         "原功能断言及20/100/1000次真实频道握手通过；payload/accepted/committed恰好一次；2000次取消后频道和定时器归零；文档端口为替身，真实正文由独立文件/原生用例验证"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-git-028",
@@ -2135,10 +2135,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Switch between source and diff editors and inspect shared editor status ownership."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "A single status area follows the active editor instead of duplicating status controls."
       ],
       "timeout_ms": 240000
     },
@@ -2169,10 +2169,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Dismiss menus and modal layers by inside, outside and titlebar interactions."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Only the appropriate owner closes and focus returns according to that layer's dismissal policy."
       ],
       "timeout_ms": 240000
     },
@@ -2202,10 +2202,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Change document margins with the workbench layout under different editor widths."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The effective reading region reflects the chosen setting without changing unrelated layout owners."
       ],
       "timeout_ms": 240000
     },
@@ -2235,10 +2235,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Capture and receive document snapshots in another fixture window and exercise stale or cancelled transfers."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The source is released only after a valid destination acknowledgement and identity check."
       ],
       "timeout_ms": 240000
     },
@@ -2273,7 +2273,8 @@
       "expected": [
         "原拖放断言及20/100/1000次真实core布局压力通过；空闲rAF归零，1000次活动排序无额外open/close；分栏权重、DOM顺序、叶子/视图及夹具草稿身份保持一致"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-workspace-008",
@@ -2308,10 +2309,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Open preview tabs, promote them and close them through editor actions."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Existing persistent or dirty tabs survive preview replacement and actions apply to their target editor."
       ],
       "timeout_ms": 240000
     },
@@ -2339,10 +2340,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Switch editor types and inspect the shared status labels and commands."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The displayed controls belong to the current editor and stale status controls are hidden."
       ],
       "timeout_ms": 240000
     },
@@ -2371,10 +2372,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Open nested workbench layers, move focus and press Escape."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Escape closes the active layer first and returns focus according to ownership."
       ],
       "timeout_ms": 240000
     },
@@ -2479,12 +2480,12 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Open files and inspect the Explorer's open-editors and timeline sections.",
         "真实指针悬停验证一级标题整行背景、透明子标题和共同4px外距",
         "R037.1: preserve section state across preview lifecycles; deliver one real Timeline click before outside dismissal releases sidebar height."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The sections reflect their respective live editors and file history without selecting an unrelated item."
       ],
       "timeout_ms": 240000
     },
@@ -2512,10 +2513,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Copy and cut files between temporary folders, including conflicting destinations."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Clipboard operations preserve source data on refusal and produce the requested paths on success."
       ],
       "timeout_ms": 240000
     },
@@ -2527,7 +2528,8 @@
       "requirements": [
         "R042",
         "R038",
-        "R002.2"
+        "R002.2",
+        "R088"
       ],
       "design": "docs/file_operations.md",
       "implementation": [
@@ -2587,10 +2589,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Switch between source and diff tabs and inspect the file header and toolbar."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Header controls stay with their editor group and the shared tab actions are not duplicated."
       ],
       "timeout_ms": 240000
     },
@@ -2617,10 +2619,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Display Seti file associations and simulate late native icon updates."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Real file slots keep one themed icon and virtual Git or diff URI slots stay untouched."
       ],
       "timeout_ms": 240000
     },
@@ -2654,10 +2656,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Create, copy, move, undo and redo file operations in a temporary tree; inject a recursive copy failure."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留",
+        "Rollback removes only newly created entries, and undo and redo restore the expected file bytes and paths.",
         "R041：未决调用保留互斥及阶段反馈，错误不被定位/刷新清除，取消不启动后续项目；现场根因与替身边界分别记录",
         "R041: recycle failure offers a separate permanent-delete confirmation; cancel and draft/stale/identity guards preserve files, explicit acceptance handles long paths and preserves linked targets."
       ],
@@ -2688,10 +2690,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Round-trip local and UNC paths through the source URI helper, including malformed encodings."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Literal path characters survive valid round-trips and malformed URIs are rejected."
       ],
       "timeout_ms": 240000
     },
@@ -2701,19 +2703,20 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
-        "R002",
-        "R042",
+        "R023",
         "R058.4",
         "R088"
       ],
-      "design": "docs/file_operations.md",
+      "design": "docs/search_performance.md#search-match-editor-preview",
       "implementation": [
         "enhancements/src/file_language.ts",
         "enhancements/src/reading_navigation.ts",
         "enhancements/src/workspace_file_icons.ts",
         "enhancements/src/workspace_files.ts",
         "enhancements/src/workspace_quick_open.ts",
-        "enhancements/src/workspace_search.ts"
+        "enhancements/src/workspace_search.ts",
+        "enhancements/src/workspace_search_matcher.ts",
+        "enhancements/src/workspace_markdown_location.ts"
       ],
       "related_modules": [
         "explorer",
@@ -2726,10 +2729,11 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Click search hits in Markdown and source files and then locate a match that exists only in an unsaved source buffer."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The editor reveals the correct range while preserving the model, its edit history and disk bytes.",
+        "A zero-width result inside CRLF opens at the valid end of line in Monaco; the underlying file remains byte-identical."
       ],
       "timeout_ms": 240000
     },
@@ -2758,10 +2762,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Compute the startup stylesheet closure and compare first-frame style ordering."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Only reachable styles enter the static output and the ordering is deterministic."
       ],
       "timeout_ms": 240000
     },
@@ -2794,10 +2798,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Hover, focus and activate footer controls beside the native status items."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Shared controls retain the native geometry while forwarding their actions to the right owner."
       ],
       "timeout_ms": 240000
     },
@@ -2824,10 +2828,10 @@
       "environment": "Python临时安装目录事务；并非Linux原生桌面",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Install and check in isolated application and configuration directories using the Python fixture."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Installation matches the candidate manifest and restore paths preserve fixture data."
       ],
       "timeout_ms": 240000
     },
@@ -2855,10 +2859,10 @@
       "environment": "平台集成夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Run the portable installation transaction in temporary roots and exercise failure and recovery."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The requested assets are installed or restored within the fixture boundaries."
       ],
       "timeout_ms": 240000,
       "manual_reason": "Bash/平台运行环境需单独准备"
@@ -2896,10 +2900,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Use real pointer input on menus, tabs, activity buttons and SCM rows."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Hover clears on leave while expanded or selected states retain their intended styling."
       ],
       "timeout_ms": 240000
     },
@@ -2931,11 +2935,11 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Attach ordinary, nested and opt-out controls after the interaction manager is bound.",
         "R072.4：右侧设置操作保持边线，资源管理器、设置左侧分类及其他面板没有新增轮廓；焦点、明暗及销毁回归"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Dynamic controls inherit defaults and local overrides do not leak to neighboring controls."
       ],
       "timeout_ms": 240000
     },
@@ -2967,10 +2971,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Save versions with duplicate content and same-millisecond timestamps and reload history."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Original bytes and chronological order survive deduplication and persistence."
       ],
       "timeout_ms": 240000
     },
@@ -2980,15 +2984,15 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
-        "R020",
-        "R044",
         "R069.1",
         "R023.1",
         "R088"
       ],
-      "design": "docs/workspace_interaction.md",
+      "design": "docs/link_preview.md#r088-只读-markdown-的图片与图表",
       "implementation": [
-        "enhancements/src/workspace_lookup_preview.ts"
+        "enhancements/src/workspace_lookup_preview.ts",
+        "enhancements/src/reading_markdown_images.ts",
+        "enhancements/src/workspace_markdown_preview_render.ts"
       ],
       "related_modules": [
         "menu",
@@ -3000,10 +3004,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Open local Markdown with relative images and consecutive Mermaid fences, then replace or dispose its reader."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Each diagram and image belongs to its current document; stale renders do not overwrite the newly selected file."
       ],
       "timeout_ms": 240000
     },
@@ -3034,10 +3038,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Complete native and source save transactions, including a failed history capture."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Each success publishes a single shared save notification; history capture failure does not hide a successful save."
       ],
       "timeout_ms": 240000
     },
@@ -3065,10 +3069,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Display and update the outline against the native Markdown structure in Chromium."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The outline selection tracks the visible heading and uses the intended native rows."
       ],
       "timeout_ms": 240000
     },
@@ -3099,10 +3103,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Open the gear menu, invoke unified settings and inspect labels at constrained width."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The settings command executes once and menu labels remain usable without horizontal scrolling."
       ],
       "timeout_ms": 240000
     },
@@ -3130,10 +3134,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Open a large path catalogue and type while candidate scoring is pending."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The initial list remains responsive and visible rows stay bounded while all matches remain available."
       ],
       "timeout_ms": 240000,
       "workload_mode": "fixed",
@@ -3167,17 +3171,17 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Rename Unicode files and attempt to overwrite an existing path or escape the workspace."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Valid renames preserve content and rejected targets do not overwrite files."
       ],
       "timeout_ms": 240000
     },
     {
       "id": "TC-files-020",
-      "domain": "files",
-      "level": "unit",
+      "domain": "search",
+      "level": "functional",
       "purpose": "implementation",
       "requirements": [
         "H010",
@@ -3205,16 +3209,16 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Search an isolated Git workspace with ignored paths and unsaved open buffers, then prepare and apply replacements."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Ignore settings affect disk scans and current buffer contents override stale disk matches."
       ],
       "timeout_ms": 240000
     },
     {
       "id": "TC-files-021",
-      "domain": "files",
+      "domain": "search",
       "level": "functional",
       "purpose": "stress",
       "requirements": [
@@ -3238,10 +3242,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Search a large file set while a new query cancels pending worker reads."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Concurrency stays bounded and cancelled scans cannot publish late matches."
       ],
       "timeout_ms": 240000,
       "workload_mode": "fixed",
@@ -3249,14 +3253,15 @@
     },
     {
       "id": "TC-files-022",
-      "domain": "files",
-      "level": "unit",
+      "domain": "search",
+      "level": "functional",
       "purpose": "implementation",
       "requirements": [
         "H010",
         "R023",
         "R070.9",
-        "R058.3"
+        "R058.3",
+        "R088"
       ],
       "design": "docs/search_performance.md",
       "implementation": [
@@ -3276,31 +3281,30 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Submit difficult regular expressions and Unicode path batches to the real worker and cancel an active request."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The main event loop remains responsive and subsequent requests start without stale worker results.",
+        "Replacing only the JavaScript match inside CRLF inserts at the original UTF-16 offset and preserves all other bytes."
       ],
       "timeout_ms": 240000
     },
     {
       "id": "TC-files-023",
-      "domain": "files",
+      "domain": "search",
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
-        "R002",
-        "R042",
-        "R069",
-        "R069.3",
+        "R023",
         "R023.1",
         "R088"
       ],
-      "design": "docs/file_operations.md",
+      "design": "docs/search_performance.md#search-match-editor-preview",
       "implementation": [
         "enhancements/src/workspace_files.ts",
         "enhancements/src/workspace_search.ts",
-        "enhancements/src/workspace_preview_scale.ts"
+        "enhancements/src/workspace_preview_scale.ts",
+        "enhancements/src/workspace_search_matcher.ts"
       ],
       "related_modules": [
         "explorer",
@@ -3313,10 +3317,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Click content matches, retain them with Enter, preview explicitly in the sidebar and interrupt a delayed open with another file open."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The newest file wins, the editor selects the exact range, and an explicit sidebar preview leaves the editor in place."
       ],
       "timeout_ms": 240000
     },
@@ -3348,10 +3352,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Dispatch workspace, native Markdown and terminal shortcuts with competing input targets."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Commands act only in their owning context and protected native shortcuts are not intercepted."
       ],
       "timeout_ms": 240000
     },
@@ -3379,10 +3383,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Drag the sidebar sash in native and single-row layouts and measure its active boundary."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The draggable strip starts at the correct vertical edge and controls the intended width."
       ],
       "timeout_ms": 240000
     },
@@ -3411,10 +3415,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Close clean preview leaves repeatedly and attempt to close a dirty source tab."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Detached views release their references and an unsaved document follows its close decision."
       ],
       "timeout_ms": 240000
     },
@@ -3441,10 +3445,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Parse TypeScript enums and other source-language declarations and inspect selection ranges."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Sibling symbols retain their hierarchy and their locations select the matching declaration."
       ],
       "timeout_ms": 240000
     },
@@ -3504,10 +3508,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Start the workbench before the host root is ready, then mount and dispose it."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Commands register after the root connects and the workbench starts once per binding."
       ],
       "timeout_ms": 240000
     },
@@ -3536,10 +3540,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Bind the tab header around existing native nodes and exercise its controls."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The original tab nodes remain attached and actions are scoped to the intended group."
       ],
       "timeout_ms": 240000
     },
@@ -3568,10 +3572,10 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Load, edit and save text fixtures with different encodings and external changes."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "A successful save advances the baseline; conflicting disk content is preserved until resolved."
       ],
       "timeout_ms": 240000
     },
@@ -3605,11 +3609,11 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Open the title bar at narrow widths and exercise menu overflow and unavailable actions.",
         "普通项不留状态槽；true/false与禁用保持能力；混合项文字几何、右侧列对齐及键盘/子菜单回归。"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Overflow retains reachable menu entries and unsupported repository actions stay disabled."
       ],
       "timeout_ms": 240000
     },
@@ -3642,10 +3646,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Activate the native file/menu and workspace entries through the test title bar."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Each entry reaches the matching registered command or native operation."
       ],
       "timeout_ms": 240000
     },
@@ -3674,10 +3678,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Open and hide workspace panels around the native toolbar and compare measured bounds."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Visible panels occupy their intended area and hiding them releases the associated space."
       ],
       "timeout_ms": 240000
     },
@@ -3711,13 +3715,13 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Open a dialog and menu, dismiss them repeatedly, blur the window and restore focus.",
         "实际三项设置菜单无辅助长标签：名称与快捷键共同列宽，320/800px及100%/125%下逐行Range完整",
         "验证右上关闭沿用取消语义、键盘可达；共享底部操作右对齐及窄窗口换行。",
         "普通项不留状态槽；true/false与禁用保持能力；混合项文字几何、右侧列对齐及键盘/子菜单回归。"
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Dismissal notifies the owner once and restores the input selection where applicable."
       ],
       "timeout_ms": 240000
     },
@@ -3755,10 +3759,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Adjust interface and content zoom using keyboard and pointer targets across editor and terminal."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Only the intended zoom owner changes and the other surface preserves its effective content size."
       ],
       "timeout_ms": 240000
     },
@@ -4482,7 +4486,8 @@
       "expected": [
         "全部断言通过；保存失败与取消不得变更工作区；旧结果不覆盖新上下文"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-workspace-switch-history-stress",
@@ -4518,7 +4523,8 @@
       "expected": [
         "全部断言通过；保存失败与取消不得变更工作区；旧结果不覆盖新上下文"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-workspace-switch-native",
@@ -4585,7 +4591,8 @@
       "expected": [
         "全部断言通过；保存失败与取消不得变更工作区；旧结果不覆盖新上下文"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-system-native-empty-editor",
@@ -4656,7 +4663,8 @@
       "expected": [
         "仅成功回收的未变化缓冲可释放，非空草稿不能清除标记"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "workload_mode": "fixed"
     },
     {
       "domain": "workspace",
@@ -4690,7 +4698,8 @@
       "id": "TC-workspace-session-store",
       "level": "unit",
       "purpose": "stress",
-      "script": "enhancements/scripts/test_workspace_session_store.mjs"
+      "script": "enhancements/scripts/test_workspace_session_store.mjs",
+      "workload_mode": "fixed"
     },
     {
       "domain": "workspace",
@@ -4841,7 +4850,8 @@
       "expected": [
         "大列表受视口限制且可滚动，销毁无残留浮层/ARIA；报告固定三档负载，不把它当作Git进程循环"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-sidebar-transitions",
@@ -4877,8 +4887,7 @@
       "expected": [
         "全部断言通过，过程样本与耗时保留，不以最终截图替代时序证据"
       ],
-      "timeout_ms": 240000,
-      "requires_environment": []
+      "timeout_ms": 240000
     },
     {
       "id": "TC-sidebar-stress",
@@ -4915,7 +4924,6 @@
         "全部断言通过，过程样本与耗时保留，不以最终截图替代时序证据"
       ],
       "timeout_ms": 240000,
-      "requires_environment": [],
       "workload_mode": "tiered"
     },
     {
@@ -4954,8 +4962,7 @@
         "全部断言通过，过程样本与耗时保留，不以最终截图替代时序证据",
         "无加载提示覆盖层，根节点仅在基础UI就绪后显示；第一可见节点保持身份，失败可回退"
       ],
-      "timeout_ms": 240000,
-      "requires_environment": []
+      "timeout_ms": 240000
     },
     {
       "id": "TC-startup-native",
@@ -5714,7 +5721,8 @@
       "expected": [
         "80轮正文/dirty及磁盘基线保持，其中40轮复用已打开同文件目标；每个附窗仅一个指定文件；来源确认后释放且空附窗进程退出；成功零模态/零通知，记录输入边界"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-terminal-startup-native",
@@ -5746,7 +5754,8 @@
         "面板在启动完成前展示，并显示共享进度；真实输出后清除忙碌。",
         "隐藏重开复用PID，终止清理会话和进度。"
       ],
-      "timeout_ms": 60000
+      "timeout_ms": 60000,
+      "platform": "win32"
     },
     {
       "id": "TC-dialog-controls-native",
@@ -5777,7 +5786,8 @@
       "expected": [
         "原生正式资产几何及取消语义正确，文档未改变，无遗留弹窗。"
       ],
-      "timeout_ms": 45000
+      "timeout_ms": 45000,
+      "platform": "win32"
     },
     {
       "id": "TC-navigation-history-native",
@@ -5818,7 +5828,8 @@
       "expected": [
         "来源与目标可双向回溯，正文不变，关闭重开可用。"
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "platform": "win32"
     },
     {
       "id": "TC-terminal-geometry",
@@ -5878,7 +5889,8 @@
       "expected": [
         "所有几何与生命周期断言通过，记录原始候选摘要与renderer事件边界"
       ],
-      "timeout_ms": 60000
+      "timeout_ms": 60000,
+      "platform": "win32"
     },
     {
       "id": "TC-reading-code-geometry",
@@ -5942,7 +5954,8 @@
       "expected": [
         "未点击短代码即具有正确高度，刷新不改变正文/选区，各块展开状态独立"
       ],
-      "timeout_ms": 60000
+      "timeout_ms": 60000,
+      "platform": "win32"
     },
     {
       "id": "TC-terminal-conpty",
@@ -6040,7 +6053,8 @@
       ],
       "timeout_ms": 60000,
       "manual_reason": "需按脚本参数准备独立原生宿主/系统运行环境；禁止默认使用用户安装或真实剪贴板",
-      "runner": "enhancements/scripts/run_private_desktop.ps1"
+      "runner": "enhancements/scripts/run_private_desktop.ps1",
+      "platform": "win32"
     },
     {
       "id": "TC-reading-link-preview-001",
@@ -6059,7 +6073,8 @@
         "R023.1",
         "R069.14",
         "R069.15",
-        "R069.16"
+        "R069.16",
+        "R088"
       ],
       "design": "docs/link_preview.md",
       "implementation": [
@@ -6075,7 +6090,9 @@
         "enhancements/src/workspace_preview_web.ts",
         "enhancements/src/workspace_wheel_zoom.ts",
         "enhancements/src/workspace_preview_find.ts",
-        "enhancements/src/workspace_preview_document_find.ts"
+        "enhancements/src/workspace_preview_document_find.ts",
+        "enhancements/src/reading_markdown_images.ts",
+        "enhancements/src/workspace_markdown_preview_render.ts"
       ],
       "related_modules": [
         "search",
@@ -6087,7 +6104,7 @@
       "environment": "隔离Electron、临时文档与本地HTTP服务器",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Browse local and web links in a preview and navigate its history and local find results.",
         "R069.6：当前预览链接/Alt左右、20轮位置往返、新会话/正文隔离、失败重试、单行170px全部操作。",
         "R069.7：目录一层子项、返回入口与位置、目录/文件Alt历史、当前源文件目标及可视行列表。",
         "R069.8：Shadow内部composed滚轮与全局缩放同时绑定；多实例/主正文隔离，真实鼠标命中及三种预览链接动作。",
@@ -6096,11 +6113,10 @@
         "Trusted Ctrl+F focus ownership, literal reader/source find, 20/100/1000 matches, cancellation, narrow/light/dark geometry and cleanup."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留",
+        "Preview navigation and find state stay local to that preview, leaving the editable source intact.",
         "链接在当前预览只读导航，不产生正文历史或标签；新选择清空旧预览历史，比例控件同一行。"
       ],
-      "timeout_ms": 240000,
-      "required_executables": []
+      "timeout_ms": 240000
     },
     {
       "id": "TC-reading-link-preview-native",
@@ -6158,8 +6174,9 @@
         "链接在当前预览只读导航，不产生正文历史或标签；新选择清空旧预览历史，比例控件同一行。"
       ],
       "timeout_ms": 120000,
-      "required_executables": [],
-      "runner": "enhancements/scripts/prepare_stability_native.py"
+      "runner": "enhancements/scripts/prepare_stability_native.py",
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "domain": "remote",
@@ -6234,7 +6251,12 @@
       "timeout_ms": 180000,
       "id": "TC-remote-live",
       "level": "system",
-      "script": "enhancements/scripts/test_remote_ssh_live.cjs"
+      "script": "enhancements/scripts/test_remote_ssh_live.cjs",
+      "requires_environment": [
+        "TYPORA_TEST_SSH_TARGET",
+        "TYPORA_TEST_SSH_PASSWORD"
+      ],
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-git-lifecycle-071",
@@ -6305,7 +6327,8 @@
       "timeout_ms": 240000,
       "required_executables": [
         "git"
-      ]
+      ],
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-git-responsive-native-071",
@@ -6341,7 +6364,9 @@
       "required_executables": [
         "git"
       ],
-      "runner": "enhancements/scripts/prepare_stability_native.py"
+      "runner": "enhancements/scripts/prepare_stability_native.py",
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-remote-ssh-agent-isolation",
@@ -6369,7 +6394,8 @@
       ],
       "environment": "Windows Python3/Git；隐藏Electron，Windows协议测试POSIX标志适配，不替代Linux真实SSH",
       "preconditions": "已安装项目测试依赖",
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "domain": "remote"
     },
     {
       "id": "TC-workspace-settings",
@@ -6418,7 +6444,8 @@
       ],
       "environment": "Windows Python3/Git；隐藏Electron，Windows协议测试POSIX标志适配，不替代Linux真实SSH",
       "preconditions": "已安装项目测试依赖",
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "domain": "workspace"
     },
     {
       "id": "TC-terminal-scrollbar-win10-native",
@@ -6450,7 +6477,8 @@
       "expected": [
         "回车产生真实历史，悬停可见；滚轮回看，上下键后完整宽度可命中；原始正文与用户环境保持"
       ],
-      "timeout_ms": 120000
+      "timeout_ms": 120000,
+      "platform": "win32"
     },
     {
       "id": "TC-remote-terminal-native",
@@ -6492,7 +6520,15 @@
       "expected": [
         "实际PTY在指定远端目录，原本地文档及会话保持，清理仅限测试目录"
       ],
-      "timeout_ms": 120000
+      "timeout_ms": 120000,
+      "platform": "win32",
+      "requires_environment": [
+        "TYPORA_TEST_SSH_TARGET"
+      ],
+      "requires_any_environment": [
+        "TYPORA_TEST_SSH_PASSWORD",
+        "TYPORA_TEST_SSH_CREDENTIAL_ROOT"
+      ]
     },
     {
       "id": "TC-reading-copy-ui",
@@ -6556,7 +6592,8 @@
       "expected": [
         "完整文本进入复制端口，宿主正文与排版保持，资源清理"
       ],
-      "timeout_ms": 120000
+      "timeout_ms": 120000,
+      "platform": "win32"
     },
     {
       "id": "TC-remote-workspace-contract",
@@ -6620,7 +6657,10 @@
       "expected": [
         "远端真实写入，无本地回落；未保存输入保留；普通浏览不改变正文"
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "requires_environment": [
+        "TYPORA_TEST_SSH_TARGET"
+      ]
     },
     {
       "id": "TC-remote-workspace-native",
@@ -6657,7 +6697,12 @@
         "远端真实写入，无本地回落；未保存输入保留；普通浏览不改变正文"
       ],
       "timeout_ms": 180000,
-      "runner": "enhancements/scripts/prepare_stability_native.py"
+      "runner": "enhancements/scripts/prepare_stability_native.py",
+      "platform": "win32",
+      "requires_environment": [
+        "TYPORA_TEST_SSH_TARGET",
+        "TYPORA_TEST_SSH_PASSWORD"
+      ]
     },
     {
       "id": "TC-document-browse-native",
@@ -6690,7 +6735,8 @@
         "只读浏览不触发保存确认；用户现场警告原因仍待复现"
       ],
       "timeout_ms": 180000,
-      "runner": "enhancements/scripts/prepare_stability_native.py"
+      "runner": "enhancements/scripts/prepare_stability_native.py",
+      "platform": "win32"
     },
     {
       "id": "TC-preview-dock-001",
@@ -6722,16 +6768,15 @@
       "environment": "隔离Electron、临时文档与本地HTTP服务器",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单",
+        "Open a link preview with the sidebar closed, reopen the sidebar and resize the dock.",
         "浮动预览与终端重叠区域真实命中、关闭恢复和打开顺序",
         "R037.1: preserve section state across preview lifecycles; deliver one real Timeline click before outside dismissal releases sidebar height."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留",
+        "The dock does not open the sidebar on its own, and the main document retains its width.",
         "No synthesized window resize or root style writes; editor geometry/content remain stable. Frame-coalesced gestures flush on release and cancel on blur, capture loss or Escape."
       ],
-      "timeout_ms": 240000,
-      "required_executables": []
+      "timeout_ms": 240000
     },
     {
       "id": "TC-remote-ssh-accounts",
@@ -6756,7 +6801,6 @@
         "系统凭据"
       ],
       "script": "enhancements/scripts/test_remote_ssh_accounts.cjs",
-      "runner": "enhancements/scripts/test_remote_ssh_accounts.cjs",
       "environment": "Windows, Node, PowerShell 5.1 / hidden Electron",
       "preconditions": "独立临时连接目录与系统凭据命名空间",
       "steps": [
@@ -6768,7 +6812,8 @@
       "expected": [
         "账号隔离、别名持久化，保险箱重置不清除自动登录，无秘密普通文件"
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-remote-ssh-directory",
@@ -6887,7 +6932,8 @@
         "当前候选checks.json状态PASS；失败日志保留且用户环境不被测试改写"
       ],
       "timeout_ms": 240000,
-      "runner": "enhancements/scripts/run_private_desktop.ps1"
+      "runner": "enhancements/scripts/run_private_desktop.ps1",
+      "platform": "win32"
     },
     {
       "id": "TC-workspace-popup-refresh-ui",
@@ -6920,7 +6966,8 @@
       "expected": [
         "checks状态PASS且零闲置定位写入；原始宿主与模拟输入边界分别记录"
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-workspace-popup-refresh-native",
@@ -6954,7 +7001,8 @@
         "checks状态PASS且零闲置定位写入；原始宿主与模拟输入边界分别记录"
       ],
       "timeout_ms": 180000,
-      "runner": "enhancements/scripts/run_private_desktop.ps1"
+      "runner": "enhancements/scripts/run_private_desktop.ps1",
+      "platform": "win32"
     },
     {
       "id": "TC-workspace-colors-ui",
@@ -7001,7 +7049,8 @@
         "输入底板独立于浮层；颜色跟随共享主题，无正文或搜索模式变化。"
       ],
       "timeout_ms": 180000,
-      "runner": "enhancements/scripts/test_ui.mjs"
+      "runner": "enhancements/scripts/test_ui.mjs",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-workspace-colors-native",
@@ -7044,7 +7093,8 @@
         "仅vscode_default_light.css和night.css接入；其他主题退出正文及色表覆盖，往返恢复"
       ],
       "timeout_ms": 180000,
-      "runner": "enhancements/scripts/run_private_desktop.ps1"
+      "runner": "enhancements/scripts/run_private_desktop.ps1",
+      "platform": "win32"
     },
     {
       "id": "TC-git-scale-001",
@@ -7079,7 +7129,8 @@
       "timeout_ms": 240000,
       "required_executables": [
         "git"
-      ]
+      ],
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-git-scale-native-001",
@@ -7115,7 +7166,9 @@
       "required_executables": [
         "git"
       ],
-      "runner": "enhancements/scripts/prepare_stability_native.py"
+      "runner": "enhancements/scripts/prepare_stability_native.py",
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-git-markdown-diff-001",
@@ -7132,7 +7185,8 @@
         "R034.7",
         "R034.9",
         "R075",
-        "R034.12"
+        "R034.12",
+        "R088"
       ],
       "design": "docs/git_markdown_diff.md",
       "implementation": [
@@ -7155,10 +7209,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Compare rendered Markdown revisions in Monaco/Chromium and switch theme or presentation."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Both revisions retain their own content and media sources while inheriting the current reading theme."
       ],
       "timeout_ms": 240000
     },
@@ -7208,7 +7262,9 @@
         "git"
       ],
       "runner": "enhancements/scripts/prepare_stability_native.py",
-      "fixture": "enhancements/fixtures/git_markdown_diff_native.js"
+      "fixture": "enhancements/fixtures/git_markdown_diff_native.js",
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-reading-performance-ui-001",
@@ -7240,8 +7296,8 @@
         "离屏块几何读取有界；正文变化后的块身份与独立线性参考相同；缩放保留字符，主题失效及销毁准确"
       ],
       "timeout_ms": 240000,
-      "required_executables": [],
-      "runner": "enhancements/scripts/test_ui.mjs"
+      "runner": "enhancements/scripts/test_ui.mjs",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-reading-performance-native-001",
@@ -7278,7 +7334,9 @@
       ],
       "runner": "enhancements/scripts/prepare_stability_native.py",
       "fixture": "enhancements/fixtures/reading_performance_native.js",
-      "manual_reason": "须使用已核对的原始Typora独立副本、提前插桩与旧/新候选串行对照；按steps准备并读取checks.json，不能直接执行网页夹具。"
+      "manual_reason": "须使用已核对的原始Typora独立副本、提前插桩与旧/新候选串行对照；按steps准备并读取checks.json，不能直接执行网页夹具。",
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-remote-workspace-picker-001",
@@ -7386,7 +7444,8 @@
         "后台恢复零原生打开，最新用户选择优先，真实草稿保留",
         "后台源码标签首次显示真实文件名和完整路径提示，中文/空格/字面百分号保真且不加载正文"
       ],
-      "timeout_ms": 120000
+      "timeout_ms": 120000,
+      "platform": "win32"
     },
     {
       "id": "TC-session-restart-native",
@@ -7451,10 +7510,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Navigate virtualized history rows and inspect the selected difference source."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The highlighted source and the resource opened in the diff match the requested revision or working file."
       ],
       "timeout_ms": 240000
     },
@@ -7486,10 +7545,10 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Change diff presentation for one editor and reload its saved preferences."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The chosen presentation applies to the intended editor and other comparisons retain their settings."
       ],
       "timeout_ms": 240000
     },
@@ -7529,7 +7588,8 @@
         "git"
       ],
       "runner": "enhancements/scripts/prepare_stability_native.py",
-      "fixture": "enhancements/fixtures/menu_slots_native.js"
+      "fixture": "enhancements/fixtures/menu_slots_native.js",
+      "platform": "win32"
     },
     {
       "id": "TC-network-transport",
@@ -7598,7 +7658,8 @@
         "所有断言通过，现场网络限制独立记录。"
       ],
       "timeout_ms": 60000,
-      "runner": "enhancements/scripts/run_private_desktop.ps1"
+      "runner": "enhancements/scripts/run_private_desktop.ps1",
+      "platform": "win32"
     },
     {
       "id": "TC-web-preview-browser-native",
@@ -7628,7 +7689,8 @@
         "本地断言通过；实际GitHub网络结果单独记录，不将无法联网当作本地浏览器功能通过。"
       ],
       "timeout_ms": 90000,
-      "runner": "enhancements/scripts/run_private_desktop.ps1"
+      "runner": "enhancements/scripts/run_private_desktop.ps1",
+      "platform": "win32"
     },
     {
       "id": "TC-git-history-ranges",
@@ -7699,7 +7761,8 @@
         "真实端点、正确计数、共享选择；同步后清除节点，无迟到覆盖"
       ],
       "timeout_ms": 90000,
-      "runner": "enhancements/scripts/run_private_desktop.ps1"
+      "runner": "enhancements/scripts/run_private_desktop.ps1",
+      "platform": "win32"
     },
     {
       "id": "TC-capacity-001",
@@ -7728,7 +7791,8 @@
       "expected": [
         "读取和保存完整；输出每轮内存数据，不以设备预估阈值拒绝操作，数据不等同全应用泄漏证明"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-workspace-color-settings",
@@ -7769,7 +7833,8 @@
         "颜色与持久化一致，错误不覆盖配置，正文及几何保持"
       ],
       "timeout_ms": 180000,
-      "runner": "enhancements/scripts/test_ui.mjs"
+      "runner": "enhancements/scripts/test_ui.mjs",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-workspace-theme-pair",
@@ -7890,7 +7955,8 @@
         "Dark和原版Night渲染颜色一致，作者颜色、dirty和正文不变，切换及全屏生命周期正常",
         "Both Default and 2026 light/dark themes retain native Mermaid colors and author styles; no VS Code diagram palette is introduced."
       ],
-      "timeout_ms": 90000
+      "timeout_ms": 90000,
+      "platform": "win32"
     },
     {
       "id": "TC-help-native",
@@ -7924,7 +7990,8 @@
       "expected": [
         "条目及分组完整，接口归宿主所有，草稿不变"
       ],
-      "timeout_ms": 90000
+      "timeout_ms": 90000,
+      "platform": "win32"
     },
     {
       "id": "TC-test-artifact-lifecycle",
@@ -8093,7 +8160,8 @@
       "expected": [
         "单次传递正确路径，正文和dirty不变"
       ],
-      "timeout_ms": 60000
+      "timeout_ms": 60000,
+      "platform": "win32"
     },
     {
       "id": "TC-code-editor-colors-ui",
@@ -8160,7 +8228,8 @@
       "expected": [
         "编辑状态可见，原文及编辑所有者保持"
       ],
-      "timeout_ms": 60000
+      "timeout_ms": 60000,
+      "platform": "win32"
     },
     {
       "id": "TC-native-shortcuts-priority",
@@ -8197,7 +8266,8 @@
       "expected": [
         "正文原生快捷键保持，工作台仅Alt执行一次"
       ],
-      "timeout_ms": 60000
+      "timeout_ms": 60000,
+      "platform": "win32"
     },
     {
       "id": "TC-native-explorer-preview",
@@ -8234,7 +8304,8 @@
       "expected": [
         "每组一个未编辑预览；常驻及编辑内容保留，原生正文即时显示，预览斜体可辨识"
       ],
-      "timeout_ms": 90000
+      "timeout_ms": 90000,
+      "platform": "win32"
     },
     {
       "id": "TC-native-preview-switch",
@@ -8270,7 +8341,8 @@
       "expected": [
         "每组一个未编辑预览；常驻及编辑内容保留，原生正文即时显示，预览斜体可辨识"
       ],
-      "timeout_ms": 90000
+      "timeout_ms": 90000,
+      "platform": "win32"
     },
     {
       "id": "TC-onboarding-state",
@@ -8296,13 +8368,12 @@
       "environment": "Node 临时用户目录",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Start, dismiss and retry the onboarding state machine after a display failure."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "A failed presentation stays pending and a completed or dismissed state follows its persistence policy."
       ],
-      "timeout_ms": 240000,
-      "required_executables": []
+      "timeout_ms": 240000
     },
     {
       "id": "TC-onboarding-ui",
@@ -8328,13 +8399,12 @@
       "environment": "隔离 Electron",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Navigate onboarding steps and close the tour through its controls."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The visible step and highlighted workspace area follow the active tour state."
       ],
-      "timeout_ms": 240000,
-      "required_executables": []
+      "timeout_ms": 240000
     },
     {
       "id": "TC-onboarding-native",
@@ -8360,13 +8430,13 @@
       "environment": "原始 Typora 1.14.10 私有桌面",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Run the packaged tour in an independent Typora instance and follow its highlighted targets."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The native window exposes the intended tour destinations without operating on the user's repository."
       ],
       "timeout_ms": 240000,
-      "required_executables": []
+      "platform": "win32"
     },
     {
       "id": "TC-terminal-visibility",
@@ -8391,13 +8461,12 @@
       "environment": "隔离 Electron，真实输入，Shell探测挂起",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Hide and restore an xterm panel and focus the active session."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The viewport regains usable height and focus without replacing the live terminal."
       ],
-      "timeout_ms": 240000,
-      "required_executables": []
+      "timeout_ms": 240000
     },
     {
       "id": "TC-terminal-toggle-native",
@@ -8422,13 +8491,13 @@
       "environment": "原始 Typora 1.14.10 私有桌面、真实ConPTY",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Reopen the terminal panel 100 times in a private Typora desktop."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Existing sessions survive and the reopened panel does not paint a zero-height terminal."
       ],
       "timeout_ms": 240000,
-      "required_executables": []
+      "platform": "win32"
     },
     {
       "id": "TC-workspace-directory-service",
@@ -8463,7 +8532,8 @@
       "expected": [
         "读取合并且旧结果不发布；无遗留watch；无可用watch重新读取"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-titlebar-directory-native",
@@ -8498,7 +8568,9 @@
         "184断言通过且重复打开无新增目录读取",
         "结果/日志保留，宿主和配置载荷回收"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-menu-width-native",
@@ -8529,7 +8601,9 @@
       "expected": [
         "75断言通过，文字单行完整，无快捷键行用满宽度，Dark颜色与排版符合契约；退出清理载荷"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-dismissal-titlebar-native",
@@ -8561,7 +8635,8 @@
       "expected": [
         "99项断言通过，候选资产摘要一致，测试载荷清理"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32"
     },
     {
       "id": "TC-command-center-ui",
@@ -8631,7 +8706,9 @@
       "expected": [
         "候选摘要一致，首页不枚举目录，文件与命令走既有服务"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-quick-open-glob-native",
@@ -8668,7 +8745,9 @@
         "原始宿主目标集合正确、模式/焦点/取消与候选摘要一致",
         "输入底板独立于浮层；颜色跟随共享主题，无正文或搜索模式变化。"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-search-scope-native-001",
@@ -8699,7 +8778,9 @@
         "全工程扫描与显式筛选有效，已打开模型优先且不重复",
         "取消旧查询，模型与磁盘隔离，候选摘要一致"
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-reading-code-analysis",
@@ -8776,20 +8857,20 @@
         "TYPORA_LANGUAGE_TEST_MANIFEST指定隔离工作区及Python/Java/Bash/PowerShell/C#/Rust服务程序"
       ],
       "steps": [
-        "真实语言分析、内存内容和取消/释放；原始宿主主题与配置入口"
+        "按专属清单启动语言服务，检查符号与清单指定的语义标记；用内存稿重命名符号并取消分析，最后释放每个服务。"
       ],
       "expected": [
-        "当前版本符号与语义能力可核对；无文件误写及进程泄漏"
+        "符号和语义标记符合样本，内存修改后返回新符号，取消被观察到；磁盘保留原文，服务子进程均已退出。"
       ],
       "timeout_ms": 240000,
-      "required_executables": [
-        "clangd"
+      "requires_environment": [
+        "TYPORA_LANGUAGE_TEST_MANIFEST"
       ]
     },
     {
       "id": "TC-code-analysis-native",
       "domain": "reading",
-      "level": "functional",
+      "level": "system",
       "purpose": "implementation",
       "requirements": [
         "R068.4",
@@ -8821,12 +8902,13 @@
       "timeout_ms": 240000,
       "required_executables": [
         "clangd"
-      ]
+      ],
+      "platform": "win32"
     },
     {
       "id": "TC-source-input-inactive-native",
       "domain": "reading",
-      "level": "functional",
+      "level": "system",
       "purpose": "implementation",
       "requirements": [
         "R068.7",
@@ -8853,7 +8935,7 @@
         "标准运行器准备最终候选及独立宿主，clangd可用"
       ],
       "steps": [
-        "查找/替换复制粘贴撤销重做、输入菜单与源码菜单分离；明暗状态；宏裁剪和内存切换"
+        "在原生宿主通过内存文本剪贴板端口执行查找、替换与源码菜单的剪切复制粘贴，检查撤销重做、明暗状态及 clangd 宏裁剪和内存切换。"
       ],
       "expected": [
         "操作不误改源码/Markdown；clangd范围淡化并及时清除；原文未落盘；候选摘要一致"
@@ -8861,12 +8943,13 @@
       "timeout_ms": 240000,
       "required_executables": [
         "clangd"
-      ]
+      ],
+      "platform": "win32"
     },
     {
       "id": "TC-terminal-preview-native",
       "domain": "reading",
-      "level": "functional",
+      "level": "system",
       "purpose": "implementation",
       "requirements": [
         "R069.12"
@@ -8896,7 +8979,7 @@
         "重叠区归预览、终端其他区域可达、原文不变"
       ],
       "timeout_ms": 240000,
-      "required_executables": []
+      "platform": "win32"
     },
     {
       "id": "TC-reading-code-wheel",
@@ -8925,13 +9008,12 @@
       "expected": [
         "滚轮归属正确，正文不变"
       ],
-      "timeout_ms": 240000,
-      "required_executables": []
+      "timeout_ms": 240000
     },
     {
       "id": "TC-code-wheel-native",
       "domain": "reading",
-      "level": "functional",
+      "level": "system",
       "purpose": "implementation",
       "requirements": [
         "R068.9",
@@ -8957,7 +9039,7 @@
         "滚轮归属正确，正文不变"
       ],
       "timeout_ms": 240000,
-      "required_executables": []
+      "platform": "win32"
     },
     {
       "id": "TC-navigation-links-native",
@@ -8997,7 +9079,8 @@
       "expected": [
         "历史不会被顶栏按下、缺失选区或外部程序恢复焦点截断；真实浏览器进程焦点切换仍需现场复核。"
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "platform": "win32"
     },
     {
       "id": "TC-monaco-clipboard",
@@ -9022,10 +9105,10 @@
       "environment": "Electron可信键盘与内存剪贴板，系统剪贴板不写入",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Dispatch copy, cut and paste keys to editable and read-only Monaco surfaces in isolated Electron."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "The intended selection reaches the in-memory clipboard; read-only views remain unchanged."
       ],
       "timeout_ms": 240000
     },
@@ -9056,12 +9139,13 @@
       "environment": "原始Typora 1.14.10隔离宿主与renderer键盘事件",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Dispatch the native clipboard shortcuts to source and read-only surfaces with an isolated clipboard adapter."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Copy preserves content, cuts apply only to writable selections and read-only text is protected."
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32"
     },
     {
       "id": "TC-terminal-quick-open-native",
@@ -9086,12 +9170,13 @@
       "environment": "原始Typora 1.14.10隔离宿主与renderer键盘事件",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Open the file picker from the editor with the terminal visible, then return focus to the terminal."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Ctrl+P reaches quick open from the editor and Ctrl+C still interrupts the terminal."
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32"
     },
     {
       "id": "TC-workspace-localization-001",
@@ -9190,7 +9275,6 @@
       "expected": [
         "Complete language pairs and valid English links"
       ],
-      "platform": "all",
       "timeout_ms": 60000
     },
     {
@@ -9256,8 +9340,7 @@
       "expected": [
         "Fonts and proportions remain stable; reset preserves content and running Shells"
       ],
-      "timeout_ms": 600000,
-      "required_executables": []
+      "timeout_ms": 600000
     },
     {
       "id": "TC-appearance-restore-native",
@@ -9289,8 +9372,7 @@
       "expected": [
         "Fonts and proportions remain stable; reset preserves content and running Shells"
       ],
-      "timeout_ms": 600000,
-      "required_executables": []
+      "timeout_ms": 600000
     },
     {
       "id": "TC-reading-native-scroll-source-001",
@@ -9365,23 +9447,28 @@
       "expected": [
         "Preserve text and selections, update group/source geometry, retain the source logical line, and report input-to-geometry/frame latency and trailing work without claiming physical GPU performance."
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-search-preview-native-001",
-      "domain": "workspace",
+      "domain": "search",
       "level": "system",
       "purpose": "implementation",
       "requirements": [
         "R023.1",
         "R088"
       ],
-      "design": "docs/search_performance.md#r0231-搜索结果大纲与点击锚点2026-10-02",
+      "design": "docs/search_performance.md#search-match-editor-preview",
       "implementation": [
         "enhancements/src/workspace_search.ts",
         "enhancements/src/workspace_lookup_preview.ts",
         "enhancements/src/workspace_search_preview_context.ts",
-        "enhancements/src/workspace_link_preview.ts"
+        "enhancements/src/workspace_link_preview.ts",
+        "enhancements/src/workspace_search_matcher.ts",
+        "enhancements/src/workspace_files.ts",
+        "enhancements/src/workspace_markdown_location.ts"
       ],
       "related_modules": [
         "search",
@@ -9400,10 +9487,12 @@
         "Single-click a content match to reveal it in an editor preview tab, then keep it open."
       ],
       "expected": [
-        "All matches have decorations; explicit selection and reading marker remain independent; return reveals the anchor; main document and files remain unchanged.",
-        "The floating link preview borrows ordinary highlights without search anchors or result-following behavior; its source document remains unchanged."
+        "An explicit sidebar or link preview preserves its source. The sidebar owns the reading marker and search anchor.",
+        "A match click selects the exact native Markdown or source range; double-click opens one persistent tab and an unsaved Markdown buffer survives navigation.",
+        "The native Markdown caret can locate a CRLF-interior result at the preceding line end."
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32"
     },
     {
       "id": "TC-image-layout-001",
@@ -9493,7 +9582,8 @@
         "Floating appearance controls, rounded corners, column framing and transient padding/opacity drags preserve the full image and source content."
       ],
       "timeout_ms": 240000,
-      "fixture": "enhancements/fixtures/image_layout_native.js"
+      "fixture": "enhancements/fixtures/image_layout_native.js",
+      "platform": "win32"
     },
     {
       "id": "TC-split-markdown-native-001",
@@ -9531,7 +9621,9 @@
         "No unchanged-input rebuilding, no inactive CodeMirror, bounded callbacks and correct file identity.",
         "This does not certify dual native editors or diagnose a GPU black screen."
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-code-edit-stability-native-001",
@@ -9565,7 +9657,9 @@
       "expected": [
         "Current candidate content is retained in this sequence. Passing does not close the actual user renderer-termination issue."
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-reading-code-shrink-native",
@@ -9596,7 +9690,8 @@
       "expected": [
         "Native geometry handoff runs after actual fold exit; content/undo and complete final-line ranges survive. Passing does not establish reproduction of the original clipping."
       ],
-      "timeout_ms": 60000
+      "timeout_ms": 60000,
+      "platform": "win32"
     },
     {
       "id": "TC-files-rename-dismiss-native-001",
@@ -9627,7 +9722,8 @@
       "expected": [
         "All six drafts cancel without renaming or changing file bytes; trusted activity clicks switch panels on the same gesture; dismissal ownership is released."
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32"
     },
     {
       "id": "TC-reading-code-preview-theme-native",
@@ -9663,7 +9759,8 @@
       "expected": [
         "Identical source text, foreground and background; no preview CodeMirror instances; source files unchanged."
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "platform": "win32"
     },
     {
       "id": "TC-explorer-stable-native",
@@ -9707,7 +9804,8 @@
         "Accurate task outcomes, one native call, retained failures and bytes, stale-root refusal, and editor preservation; controlled replies remain distinguished from native recycling.",
         "R041: recycle failure offers a separate permanent-delete confirmation; cancel and draft/stale/identity guards preserve files, explicit acceptance handles long paths and preserves linked targets."
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "platform": "win32"
     },
     {
       "id": "TC-code-fold-state",
@@ -9771,7 +9869,8 @@
       "expected": [
         "Expanded fence preserved; duplicate and other file independent; disk text unchanged."
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "platform": "win32"
     },
     {
       "id": "TC-shell-integration",
@@ -9917,7 +10016,8 @@
         "No external files removed; selected operations work and cleanup retains evidence."
       ],
       "timeout_ms": 180000,
-      "runner": "enhancements/scripts/test_stability_native.ps1"
+      "runner": "enhancements/scripts/test_stability_native.ps1",
+      "platform": "win32"
     },
     {
       "id": "TC-shell-open-native",
@@ -10027,7 +10127,7 @@
     {
       "id": "TC-language-support-ui",
       "domain": "workspace",
-      "level": "system",
+      "level": "functional",
       "purpose": "implementation",
       "requirements": [
         "R085",
@@ -10126,7 +10226,8 @@
       "expected": [
         "Actual preview geometry changes, no global resize, no main editor reflow or geometry/scroll/content changes. Record input-to-geometry, frame gaps and tail latency."
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "platform": "win32"
     },
     {
       "id": "TC-go-line-001",
@@ -10191,7 +10292,8 @@
         "Navigation uses current memory without writing files or creating a second history; cancellation and stale-target handling preserve ownership."
       ],
       "timeout_ms": 180000,
-      "fixture": "enhancements/fixtures/go_line_native.js"
+      "fixture": "enhancements/fixtures/go_line_native.js",
+      "platform": "win32"
     },
     {
       "id": "TC-timeline-preview-native-001",
@@ -10224,7 +10326,8 @@
         "Preview operations preserve independent Timeline state. Section clicks activate exactly once before preview dismissal releases sidebar height. User files remain unchanged."
       ],
       "timeout_ms": 180000,
-      "fixture": "enhancements/fixtures/timeline_preview_native.js"
+      "fixture": "enhancements/fixtures/timeline_preview_native.js",
+      "platform": "win32"
     },
     {
       "id": "TC-modern-shell",
@@ -10262,7 +10365,8 @@
       "expected": [
         "Exact original path reaches only the fixture executable; previous package is restored on failure; foreign changes are preserved; test registration and large payloads are removed."
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "manual_reason": "The default scenario registers a Windows shell package. Run it in an isolated Windows account without a conflicting package. The separate -adapter_only probe does not cover registration."
     },
     {
       "id": "TC-files-drag-native-001",
@@ -10275,7 +10379,7 @@
         "R002.2",
         "R088"
       ],
-      "design": "docs/file_operations.md",
+      "design": "docs/file_operations.md#r088-split-relocation",
       "implementation": [
         "enhancements/src/workspace_file_drag.ts",
         "enhancements/src/workspace_file_tree.ts",
@@ -10301,7 +10405,8 @@
         "Same source model and undo version; drafts preserved without implicit save; subsequent writes use only the new paths.",
         "DOM event evidence remains distinct from a physical OS mouse gesture."
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32"
     },
     {
       "id": "TC-window-startup-native-001",
@@ -10333,7 +10438,8 @@
       "expected": [
         "Native and disk values match the selected mode; custom folder remains unchanged; repeated open does not reset preferences."
       ],
-      "timeout_ms": 240000
+      "timeout_ms": 240000,
+      "platform": "win32"
     },
     {
       "id": "TC-reading-windows-001",
@@ -10364,7 +10470,8 @@
       "expected": [
         "每个窗口的历史可独立双向恢复；自动目录跟随不取消打开或关闭标签；另一窗口关闭不清理当前历史。DOM事件与物理键鼠验证分别记录。"
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "platform": "win32"
     },
     {
       "id": "TC-preview-find-native-001",
@@ -10397,7 +10504,8 @@
       "expected": [
         "Preview-owned search works without editing the main document or exposing Node/host APIs to pages."
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "platform": "win32"
     },
     {
       "id": "TC-animated-images-001",
@@ -10469,7 +10577,8 @@
       "expected": [
         "Both original frames render without document edits."
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "platform": "win32"
     },
     {
       "id": "TC-git-interactions-native-001",
@@ -10481,11 +10590,13 @@
         "R027.3",
         "R088"
       ],
-      "design": "docs/git_scm_actions.md",
+      "design": "docs/git_scm_actions.md#r088-restored-editors",
       "implementation": [
         "enhancements/src/git_diff_editor.ts",
         "enhancements/src/git_graph_panel.ts",
-        "enhancements/src/git_graph_actions.ts"
+        "enhancements/src/git_graph_actions.ts",
+        "enhancements/src/workspace_files.ts",
+        "enhancements/src/git_graph_host.ts"
       ],
       "related_modules": [
         "git",
@@ -10505,7 +10616,8 @@
       "expected": [
         "Both sides wrap; confirmed writes and subsequent state agree."
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "platform": "win32"
     },
     {
       "id": "TC-terminal-log-001",
@@ -10529,10 +10641,10 @@
       "environment": "Node with real isolated filesystem",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "执行脚本内隔离夹具与断言；精确场景由脚本维护，不复制第二份容易过期的断言清单"
+        "Record and read terminal output containing multiline text, Unicode and escape sequences."
       ],
       "expected": [
-        "脚本全部断言通过且退出码为0；失败日志和环境限制必须保留"
+        "Recorded output round-trips Unicode and line boundaries according to the terminal log format."
       ],
       "timeout_ms": 240000
     },
@@ -10618,7 +10730,8 @@
         "CodeMirror model and source text survive theme changes; all headings follow content font gestures; native edit/undo/save retain source bytes.",
         "The first glyph is covered by selection; unclassed measurement probes retain native padding and line height; editing and saving preserve bytes."
       ],
-      "timeout_ms": 180000
+      "timeout_ms": 180000,
+      "platform": "win32"
     },
     {
       "id": "TC-git-images-native-001",
@@ -10658,7 +10771,8 @@
       "required_executables": [
         "git"
       ],
-      "fixture": "enhancements/fixtures/git_images_native.js"
+      "fixture": "enhancements/fixtures/git_images_native.js",
+      "platform": "win32"
     },
     {
       "id": "TC-reading-diagram-controls-native",
@@ -10687,7 +10801,8 @@
         "The language field clears both source and preview, the following paragraph clears the diagram, and leaving edit mode restores reading."
       ],
       "timeout_ms": 240000,
-      "fixture": "enhancements/fixtures/diagram_controls_native.js"
+      "fixture": "enhancements/fixtures/diagram_controls_native.js",
+      "platform": "win32"
     },
     {
       "id": "TC-reading-preview-media-native",
@@ -10718,7 +10833,267 @@
         "Both readers show the image and diagram. The minimap samples media from its own document."
       ],
       "timeout_ms": 240000,
-      "fixture": "enhancements/fixtures/reading_preview_media_native.js"
+      "fixture": "enhancements/fixtures/reading_preview_media_native.js",
+      "platform": "win32"
+    },
+    {
+      "id": "TC-settings-boundary-native",
+      "domain": "workspace",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": [
+        "R072.4"
+      ],
+      "design": "docs/workspace_interaction.md",
+      "implementation": [
+        "enhancements/src/workspace_interaction.ts"
+      ],
+      "related_modules": [
+        "workspace_interaction"
+      ],
+      "script": "enhancements/fixtures/button_boundary_native.js",
+      "environment": "Windows, private original Typora host",
+      "preconditions": "Provide the host version supported by the fixture and a built candidate.",
+      "steps": [
+        "Inspect settings buttons and surrounding controls in the original private host."
+      ],
+      "expected": [
+        "Border emphasis remains within the intended settings region."
+      ],
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "requires_environment": [
+        "TYPORA_NATIVE_TEST_ROOT"
+      ]
+    },
+    {
+      "id": "TC-code-theme-native",
+      "domain": "reading",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": [
+        "R068.2"
+      ],
+      "design": "docs/reading_code_blocks.md",
+      "implementation": [
+        "enhancements/src/reading_code_theme.ts"
+      ],
+      "related_modules": [
+        "reading_code_theme"
+      ],
+      "script": "enhancements/fixtures/code_theme_native.js",
+      "environment": "Windows, private original Typora host",
+      "preconditions": "Provide the host version supported by the fixture and a built candidate.",
+      "steps": [
+        "Switch native themes repeatedly around a C fence and inspect colours and typography."
+      ],
+      "expected": [
+        "The C fence follows its theme, fonts remain stable, and only one code-theme stylesheet survives 20 switches."
+      ],
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "requires_environment": [
+        "TYPORA_NATIVE_TEST_ROOT"
+      ]
+    },
+    {
+      "id": "TC-preferences-theme-native",
+      "domain": "workspace",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": [
+        "R072.5"
+      ],
+      "design": "docs/workspace_settings.md#native-preferences-theme",
+      "implementation": [
+        "enhancements/src/workspace_preferences.css"
+      ],
+      "related_modules": [
+        "settings",
+        "theme"
+      ],
+      "script": "enhancements/fixtures/native_preferences_theme.js",
+      "environment": "Windows, private original Typora host",
+      "preconditions": "Provide the host version supported by the fixture and a built candidate.",
+      "steps": [
+        "Open preferences in the private host and inspect the native surfaces and theme controls."
+      ],
+      "expected": [
+        "Preferences content follows the native theme beyond the root background."
+      ],
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "requires_environment": [
+        "TYPORA_NATIVE_TEST_ROOT"
+      ]
+    },
+    {
+      "id": "TC-update-progress-native",
+      "domain": "update",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": [
+        "R047"
+      ],
+      "design": "docs/workspace_update.md",
+      "implementation": [
+        "enhancements/src/workspace_update.ts"
+      ],
+      "related_modules": [
+        "workspace_update"
+      ],
+      "script": "enhancements/fixtures/update_progress_native.js",
+      "environment": "Windows, private original Typora host",
+      "preconditions": "Provide the host version supported by the fixture and a built candidate.",
+      "steps": [
+        "Open the update announcement and follow the mocked service progress in an isolated native window."
+      ],
+      "expected": [
+        "The progress view tracks the service state without installing an update into the real environment."
+      ],
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "requires_environment": [
+        "TYPORA_NATIVE_TEST_ROOT"
+      ]
+    },
+    {
+      "id": "TC-visual-code-native",
+      "domain": "reading",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": [
+        "R087"
+      ],
+      "design": "docs/reading_code_blocks.md#visual-code-blocks",
+      "implementation": [
+        "enhancements/src/reading_visual_code.ts"
+      ],
+      "related_modules": [
+        "reading_visual_code"
+      ],
+      "script": "enhancements/fixtures/visual_code_native.js",
+      "environment": "Windows, private original Typora host",
+      "preconditions": "Provide the host version supported by the fixture and a built candidate.",
+      "steps": [
+        "Open fenced visual code in native Typora and switch between rendered output and source."
+      ],
+      "expected": [
+        "Supported renderers use their bundled assets and leave editable source available."
+      ],
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "requires_environment": [
+        "TYPORA_NATIVE_TEST_ROOT"
+      ]
+    },
+    {
+      "id": "TC-search-match-locations",
+      "domain": "search",
+      "level": "unit",
+      "purpose": "implementation",
+      "requirements": [
+        "R088"
+      ],
+      "design": "docs/search_performance.md#search-match-editor-preview",
+      "implementation": [
+        "enhancements/src/workspace_search_matcher.ts"
+      ],
+      "related_modules": [
+        "search",
+        "editor"
+      ],
+      "script": "enhancements/scripts/test_search_match_locations.mjs",
+      "environment": "Node, pure text matcher",
+      "preconditions": "Install locked package dependencies.",
+      "steps": [
+        "Match UTF-16 text across mixed line endings, including multiline literals and zero-length regular expressions."
+      ],
+      "expected": [
+        "Offsets reconstruct the original matched text and editor coordinates use one-based lines and UTF-16 columns."
+      ],
+      "timeout_ms": 240000
+    },
+    {
+      "id": "TC-quality-routing",
+      "domain": "quality",
+      "level": "unit",
+      "purpose": "implementation",
+      "requirements": [
+        "R039.1"
+      ],
+      "design": "docs/stability_testing.md#r0391",
+      "implementation": [
+        "enhancements/scripts/quality_dispatch.mjs"
+      ],
+      "related_modules": [
+        "quality",
+        "delivery"
+      ],
+      "script": "enhancements/tests/quality_dispatch.mjs",
+      "environment": "Node, packaged catalog and temporary evidence",
+      "preconditions": "Install the locked test dependencies.",
+      "steps": [
+        "Select suites by ID and requirement, resolve their launchers and validate native evidence identity."
+      ],
+      "expected": [
+        "Unknown or contradictory selections fail; private native commands use the intended fixture and reject stale evidence."
+      ],
+      "timeout_ms": 240000
+    },
+    {
+      "id": "TC-regression-planning",
+      "domain": "quality",
+      "level": "unit",
+      "purpose": "implementation",
+      "requirements": [
+        "R039.1"
+      ],
+      "design": "docs/stability_testing.md#r0391",
+      "implementation": [
+        "tests/regression_plan.py",
+        "tests/run_regression.py"
+      ],
+      "related_modules": [
+        "quality",
+        "delivery"
+      ],
+      "script": "tests/test_regression_plan.py",
+      "environment": "Python 3 standard library",
+      "preconditions": "Run from the repository checkout.",
+      "steps": [
+        "Select affected suites from changed paths and requirements and compare baseline evidence."
+      ],
+      "expected": [
+        "Selected suites match the declared impact; unavailable coverage and unsupported baseline conclusions remain explicit."
+      ],
+      "timeout_ms": 240000
+    },
+    {
+      "id": "TC-quality-catalog-contract",
+      "domain": "quality",
+      "level": "unit",
+      "purpose": "implementation",
+      "requirements": [
+        "R039.1"
+      ],
+      "design": "docs/stability_testing.md#r0391",
+      "implementation": [
+        "enhancements/scripts/check_test_catalog.mjs"
+      ],
+      "related_modules": [
+        "quality"
+      ],
+      "script": "enhancements/tests/catalog_validation.mjs",
+      "environment": "Node, repository metadata",
+      "preconditions": "Run from the repository checkout.",
+      "steps": [
+        "Mutate a known catalog entry with invalid field types, missing fixture, missing design anchor and unknown requirement."
+      ],
+      "expected": [
+        "Validation rejects invalid entries with the affected field or reference and accepts the checked-in catalog."
+      ],
+      "timeout_ms": 30000
     }
   ]
 }

@@ -11,7 +11,7 @@
     "check:history": "node scripts/test_workspace_auto_save.mjs && node scripts/test_workspace_native_save.mjs && node scripts/test_workspace_local_history.mjs && node scripts/test_workspace_text_document.mjs && node scripts/test_ui.mjs test_workspace_explorer_history.cjs",
     "check:clangd": "node scripts/test_clangd_symbol_service.mjs",
     "check:clangd-ui": "node scripts/run_clangd_ui.mjs",
-    "check:all": "npm run check && npm run check:ui",
+    "check:all": "python -X utf8 ../tests/run_regression.py",
     "check:catalog": "node scripts/check_test_catalog.mjs",
     "test:quality": "node scripts/run_quality.mjs",
     "check:artifacts": "python -X utf8 scripts/test_artifact_lifecycle.py",

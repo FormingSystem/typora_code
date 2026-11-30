@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 from manage_test_artifacts import create, finish
+from native_host_prerequisites import EARLY_FIXTURES, verify_host, check_samples, original_night_root
 import zipfile
 
 repository_root = Path(__file__).resolve().parents[2]
@@ -23,19 +24,8 @@ try:
     host = case / 'host'
     digest = lambda file: hashlib.sha256(file.read_bytes()).hexdigest()
     asar = host_root / 'resources/app.asar'
-    # New host versions are admitted only for fixtures whose ports are checked.
-    expected_asar = '4dbee896f9d5a7f393c69611f57bd877a6b9da895f3884028215c2da7894fb53'
-    host_version = '1.14.10'
-    source_asar = digest(asar)
-    if fixture_path.name in ('git_interactions_native.js', 'reading_preview_media_native.js', 'explorer_drag_native.js', 'search_preview_native.js', 'git_images_native.js') and source_asar == '8da24c608eaf1075e0a96cfa3393901d7206796ca4c5d9b67ae25551ec426ab4':
-        expected_asar = source_asar
-        host_version = '1.14.18'
-    elif fixture_path.name in ('diagram_controls_native.js', 'git_images_native.js', 'explorer_stable_native.js', 'image_layout_native.js', 'visual_code_native.js', 'github_reading_native.js', 'preview_find_native.js') and source_asar == '3fa8667e560dd55a6d98cf2991e3cb5a5137dfa78e99cd5366afe32d30848822':
-        expected_asar = source_asar
-        host_version = '1.14.15'
-    assert json.loads((host_root / 'resources/package.json').read_text(encoding='utf-8'))['version'] == host_version
-    assert source_asar == expected_asar, 'Native fixture requires a verified host version for its specific ports'
-    assert (host_root / 'Typora.exe').is_file()
+    host_version, expected_asar = verify_host(host_root, fixture_path.name)
+    check_samples(fixture_path.name, host_root)
     shutil.copytree(host_root, host, ignore=shutil.ignore_patterns('cache', 'Cache'))
     if fixture_path.name in ('network_settings_native.js', 'web_preview_browser_native.js'):
         shutil.copytree(fixture_directory / 'network_tls', case / 'network_tls')
@@ -45,16 +35,13 @@ try:
     workspace.mkdir()
     if fixture_path.name == 'image_layout_native.js' and os.environ.get('TYPORA_IMAGE_SAMPLE'):
         sample = Path(os.environ['TYPORA_IMAGE_SAMPLE']).resolve(strict=True)
-        assert sample.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', 'Image sample must be a PNG'
         shutil.copyfile(sample, workspace / 'reported_sample.png')
     if fixture_path.name == 'animated_images_native.js':
         shutil.copyfile(fixture_directory / 'animated_image.json', case / 'animated_image.json')
     if fixture_path.name == 'community_plugins_native.js':
         plugin_archive = repository_root / '.cache/community_copy_plugin/plugin.zip'
-        assert digest(plugin_archive) == '41b52347fa526d23a5554813762309d368f440486c163c93885137229b44e704', 'Prepare verified Codeblock Copy Button 1.2.0 archive'
         shutil.copyfile(plugin_archive, case / 'community_plugin.zip')
         mapper_archive = repository_root / '.cache/community_mapper_plugin/plugin.zip'
-        assert digest(mapper_archive) == 'eb38a5f5a9e5388edcd06d86fecf1d7e22971b4403f16a0355500c27364ea756', 'Prepare verified Codeblock Highlight Mapper 1.2.1 archive'
         shutil.copyfile(mapper_archive, case / 'community_mapper_plugin.zip')
         with zipfile.ZipFile(case / 'community_api_plugin.zip', 'w') as archive:
             archive.writestr('manifest.json', json.dumps({'id':'fixture.public-api','name':'公共API测试','description':'设置与生命周期验收','author':'TyporaCode','repo':'fixture/public-api','version':'1.0.0','minCoreVersion':'2.0.0','minAppVersion':'1.0.0','platforms':['win32']}, ensure_ascii=False))
@@ -83,8 +70,7 @@ try:
     user_data.mkdir()
     (user_data / 'themes').mkdir()
     if fixture_path.name == 'mermaid_theme_native.js':
-        original_night = Path(os.environ['TYPORA_ORIGINAL_NIGHT_ROOT'])
-        assert digest(original_night / 'night.css') == '8a88f1e138d30240234cdfd50fe7e7efc393dda4de4ff4284e6fa2aedb6b5f25', 'Use verified pre-customization Night snapshot'
+        original_night = original_night_root(host_root)
         shutil.copyfile(original_night / 'night.css', user_data / 'themes/night.css')
         shutil.copytree(original_night / 'night', user_data / 'themes/night')
 
@@ -130,8 +116,12 @@ try:
     html = re.sub(r'<!-- typora-code:begin -->.*?<!-- typora-code:end -->', '', html, flags=re.S)
     head = (repository_root / 'enhancements/runtime_head.html').read_text(encoding='utf-8')
     early_digest = None
-    if len(sys.argv) > 3:
-        early_path = (fixture_directory / sys.argv[3]).resolve(strict=True)
+    required_early = EARLY_FIXTURES.get(fixture_path.name)
+    early_name = sys.argv[3] if len(sys.argv) > 3 else required_early
+    if early_name:
+        if required_early and early_name != required_early:
+            raise ValueError(f'{fixture_path.name} requires {required_early}')
+        early_path = (fixture_directory / early_name).resolve(strict=True)
         assert early_path.parent == fixture_directory and early_path.suffix == '.js'
         subprocess.run(['node', '--check', str(early_path)], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         early_digest = digest(early_path)

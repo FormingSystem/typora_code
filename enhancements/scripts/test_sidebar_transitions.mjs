@@ -27,4 +27,4 @@ sidebar.show();sidebar.show();assert.deepEqual(calls,['close','open']);assert.eq
 sidebar.switch(sidebar.activePanel.constructor);assert.equal(visible,false,'同一活动按钮仍能收起');
 sidebar.switch(Second);if(!visible)sidebar.show();assert.equal(visible,true);
 sidebar.removePanel(second);assert.equal(sidebar.activePanel,undefined);assert.equal(mounted.size,0,'移除活动面板不残留展示所有者');
-console.log(JSON.stringify({status:'PASS',count,elapsed_ms:performance.now()-start,shows:first.shows+second.shows,checks:['unknown target','idempotent show/hide','one panel','no host close/open on switch','same-panel toggle']}));
+console.log(JSON.stringify({status:'PASS',count,iterations:count,elapsed_ms:performance.now()-start,shows:first.shows+second.shows,checks:['unknown target','idempotent show/hide','one panel','no host close/open on switch','same-panel toggle']}));

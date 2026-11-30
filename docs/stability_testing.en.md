@@ -164,3 +164,10 @@ Native host, isolated installation, and unified check runner usage [test product
 In a disposable Git repository, activate restore on the Changes row, confirm, and verify the index, disk bytes and refreshed row. Use Explorer to operate on files, drag a file and a directory containing nested files, then undo and redo. Check open documents, neighboring files and the resulting tree. Open the same document with a relative image and a Mermaid fence in the editor and read-only preview. Check the decoded image, diagram labels and minimap. A content match opens at the match in the active editor group. Double-click or Enter keeps the tab open.
 
 Run file and Git service checks in temporary directories, activate production controls in UI tests, and use a separate Typora installation and user directory for system tests. Record the host version, candidate digest and input paths exercised.
+
+<a id="r0391"></a>
+## R039.1 Regression review for feature changes
+
+Start in the repository root tests/ directory. Reuse the requirements, levels, entry points and environment declarations in enhancements/tests/test_catalog.json. Each feature delivery checks all unit and functional cases, the existing core and Electron suites, the native regression baseline and system cases affected by requirements or source changes. Exercise isolated files, repositories, host copies and user profiles. Confirm changed acceptance criteria before changing assertions.
+
+Reports distinguish failures, missing prerequisites, unexecuted cases and passes. Shared requirement IDs and paths provide leads during diagnosis. Preserve the first failure, expected and actual observations, candidate and baseline versions, environment and related modules. Leave causality open until a comparable run supports it. Link subsequent passing runs to the original evidence.

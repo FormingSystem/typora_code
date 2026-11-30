@@ -40,4 +40,4 @@ for(let round=0;round<rounds;round++){
   const matcher=create_quick_matcher('read');const hits=paths.map(matcher.match).filter(Boolean);
   for(const left of hits)for(const right of hits)assert.equal(Math.sign(matcher.compare(left,right))+Math.sign(matcher.compare(right,left)),0);
 }
-console.log(JSON.stringify({status:'PASS',rounds,checks:['upstream score/order/highlights','slash and multiword','quoted match','Unicode and long paths','absolute path identity','comparison symmetry']}));
+console.log(JSON.stringify({status:'PASS',rounds,iterations:rounds,checks:['upstream score/order/highlights','slash and multiword','quoted match','Unicode and long paths','absolute path identity','comparison symmetry']}));

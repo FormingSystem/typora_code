@@ -30,4 +30,4 @@ for(let i=0;i<rounds;i++){
 }
 assert.equal(fs.readFileSync(file,'utf8'),'keep original');assert(fs.statSync(folder).isDirectory());
 service.dispose();assert.deepEqual(await service.read(),[]);assert.equal(await service.open(items[2]),false);
-console.log(JSON.stringify({status:'PASS',rounds,checks:['group-order','missing-prune','type-change','permission-offline-timeout','single-open','epoch-cancel','partial-failure','clear-snapshot','disk-preserved']}));
+console.log(JSON.stringify({status:'PASS',rounds,iterations:rounds,checks:['group-order','missing-prune','type-change','permission-offline-timeout','single-open','epoch-cancel','partial-failure','clear-snapshot','disk-preserved']}));

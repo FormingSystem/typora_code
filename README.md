@@ -68,6 +68,8 @@ npm run check
 npm run check:ui
 ```
 
+Run `npm run check:all` for feature delivery. The [test workflow](tests/README.en.md) explains case selection, evidence and failure review.
+
 Use this repository as the project root. Implementation lives in `enhancements/src/`; matching prebuilt assets live in `enhancements/dist/`. Build outputs include source and license provenance. Targeted UI tests use the existing runner, for example `npm run check:ui -- test_workspace_titlebar.cjs`.
 
 Read the [contributor guide](docs/contributing.en.md) before changing behavior. Design records, developer handoffs, and historical verification records have separate English and Chinese pages with language links. A passing hidden-window test is not a substitute for native Typora acceptance or another platform's validation.
