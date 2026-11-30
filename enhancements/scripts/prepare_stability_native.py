@@ -69,6 +69,9 @@ try:
     user_data = case / 'user_data'
     user_data.mkdir()
     (user_data / 'themes').mkdir()
+    if fixture_path.name == 'menu_slots_native.js':
+        # A settled stock profile already has the bundled themes that populate the theme menu.
+        shutil.copytree(host_root / 'resources/style/themes', user_data / 'themes', dirs_exist_ok=True)
     if fixture_path.name == 'mermaid_theme_native.js':
         original_night = original_night_root(host_root)
         shutil.copyfile(original_night / 'night.css', user_data / 'themes/night.css')
@@ -110,8 +113,10 @@ try:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
     profile = {'framelessWindow': True, 'enableAutoSave': False}
-    if fixture_path.name in ('image_layout_native.js', 'go_line_native.js', 'code_edit_stability_native.js'):
-        # These keyboard suites start in a normal document after the stock first-launch pages.
+    if fixture_path.name in ('image_layout_native.js', 'go_line_native.js', 'code_edit_stability_native.js',
+                             'document_browse_native.js', 'menu_slots_native.js', 'code_shrink_native.js',
+                             'quick_open_glob_native.js', 'terminal_scrollback_native.js'):
+        # These interactions require a normal document window with no first-launch or updater dialog.
         profile.update(version=host_version, didShowWelcomePanel2=True, enableAutoUpdate=False)
     (user_data / 'profile.data').write_text(json.dumps(profile).encode('utf-8').hex(), encoding='ascii')
     fixture = fixture_path.read_text(encoding='utf-8').replace('__CASE_ROOT__', json.dumps(case.as_posix()))

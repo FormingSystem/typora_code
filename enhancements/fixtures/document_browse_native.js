@@ -5,11 +5,20 @@
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const assert=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);};
  const wait=async(fn)=>{for(let i=0;i<200;i++){if(fn())return;await pause(30);}throw Error('等待文档超时');};
+ const front=path.join(base,'workspace','front.md');
+ const front_ready=()=>{
+  const leaf=core.app.workspace.activeLeaf;
+  return leaf?.view.isEditor?.() && path.relative(front,leaf.state.path)==='' &&
+   path.relative(front,File.bundle?.filePath||'')==='' && !File._onInitParse && !File._onFileSwitching;
+ };
  try{
-  await pause(700);
+  await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')) &&
+   document.documentElement.dataset.linuxNoteReadingNavigation==='ready');
   for(const extension of ['md','txt'])for(const eol of ['\n','\r\n'])for(const bom of ['', '\ufeff'])for(const tail of ['',eol]){
    const text=bom+['# 标题','','只读浏览，保留正文。','', '```text','code','```'].join(eol)+tail;
    const file=path.join(base,'workspace','browse-'+states.length+'.'+extension);fs.writeFileSync(file,text,'utf8');
+   // Closing returns the tab before Typora finishes reactivating its previous Markdown document.
+   await wait(front_ready);
    await files.open_file(file);await wait(()=>!files.editor_state(core.app.workspace.activeLeaf).busy);await pause(300);
    const leaf=core.app.workspace.activeLeaf,initial=files.editor_state(leaf);
    const state={extension,eol,bom:!!bom,tail:!!tail,initial,saved:File.bundle.savedContent,markdown:File.editor.getMarkdown(),counter:File.changeCounter.isDocumentEdited()};states.push(state);

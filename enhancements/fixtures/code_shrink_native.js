@@ -12,8 +12,17 @@
   const file=path.join(base,'workspace/shrink.md');fs.writeFileSync(file,'# Shrink\n\n```bash\n'+long+'\n```\n\nFollowing paragraph.\n','utf8');await files.open_file(file);
   const fence=document.querySelector('#write .md-fences');fence.scrollIntoView({block:'center'});
   await wait(()=>fence.querySelector('.linux-note-code-toggle'),'long fence ready');
-  let input_id=0;const key=async key=>{const id=++input_id;fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id,kind:'key',key,width:innerWidth,height:innerHeight}));await wait(()=>{try{return JSON.parse(fs.readFileSync(path.join(base,'native_input_result.json'),'utf8').replace(/^\uFEFF/, '')).id===id;}catch{return false;}},'native key delivered');};
-  const cm=fence.querySelector('.CodeMirror').CodeMirror;
+  const cm=fence.querySelector('.CodeMirror').CodeMirror,input_field=cm.getInputField();
+  let input_id=0,trusted_backspaces=0;
+  input_field.addEventListener('keydown',event=>{if(event.isTrusted&&event.key==='Backspace')trusted_backspaces++;});
+  const backspace=async()=>{
+   const id=++input_id,previous=trusted_backspaces;
+   fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id,kind:'key',key:8,width:innerWidth,height:innerHeight}));
+   let receipt;
+   await wait(()=>{try{receipt=JSON.parse(fs.readFileSync(path.join(base,'native_input_result.json'),'utf8').replace(/^\uFEFF/,''));return receipt.id===id;}catch{return false;}},'native Backspace receipt');
+   if(!receipt.delivered||receipt.error)throw Error('Private document rejected Backspace: '+JSON.stringify(receipt));
+   await wait(()=>trusted_backspaces>previous,'trusted Backspace reaches the selected fence');
+  };
   cm.focus();for(let i=0;i<8;i++){fence.querySelector('.CodeMirror-scroll').dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY:-120}));await pause(60);}
   let refreshed_after_exit=0;const native_refresh=cm.refresh;cm.refresh=function(...args){if(!fence.classList.contains('linux-note-code-collapsible'))refreshed_after_exit++;return native_refresh.apply(this,args);};
   const measure=label=>{
@@ -29,7 +38,7 @@
     for(const expanded of [false,true])for(const count of [9,1,4]){
      cm.setValue(long);await pause(200);const toggle=fence.querySelector('.linux-note-code-toggle');assert(!!toggle,'foldable before shrink');if(expanded!==fence.classList.contains('is-code-expanded'))toggle.click();await pause(80);
      fence.scrollIntoView({block:'center'});cm.focus();cm.scrollTo(null,cm.getScrollInfo().height);await pause(80);
-     refreshed_after_exit=0;cm.setSelection({line:0,ch:0},{line:cm.lineCount()-count,ch:0});await key(8);
+     refreshed_after_exit=0;cm.setSelection({line:0,ch:0},{line:cm.lineCount()-count,ch:0});await backspace();
      measure('immediate '+theme+'/'+zoom+'/'+expanded+'/'+count);await new Promise(requestAnimationFrame);measure('frame');await pause(250);
      const sample=measure('settled '+theme+'/'+zoom+'/'+expanded+'/'+count);assert(sample.clipped<=0.75,'last line fully visible '+sample.label+' clipped='+sample.clipped);
      assert(cm.lineCount()===count,'content shrink retained');assert(!fence.classList.contains('linux-note-code-collapsible')&&refreshed_after_exit>0,'fold exit invalidates native measurements');
@@ -38,6 +47,6 @@
     }
    }
   }
-  fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,samples},null,2));
+  fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,samples,trusted_backspaces},null,2));
  }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',error:String(error.stack||error),checks,samples},null,2));}
 })();
