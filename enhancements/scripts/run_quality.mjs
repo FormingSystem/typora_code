@@ -68,6 +68,7 @@ function child_environment(entry, work, route) {
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.TYPORA_KEEP_TEST_WORK;
   env.GIT_CEILING_DIRECTORIES = [env.GIT_CEILING_DIRECTORIES,path.dirname(work)].filter(Boolean).join(path.delimiter);
+  if (process.platform==='win32' && ['native','powershell'].includes(route.kind)) env.PSModuleAnalysisCachePath='NUL';
   for (const key of Object.keys(env)) {
     if (['GIT_DIR','GIT_INDEX_FILE','GIT_WORK_TREE','GIT_COMMON_DIR','GIT_OBJECT_DIRECTORY','GIT_ALTERNATE_OBJECT_DIRECTORIES'].includes(key.toUpperCase())) delete env[key];
     if (['native','powershell'].includes(route.kind) && key.toLowerCase()==='psmodulepath') delete env[key];

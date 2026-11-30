@@ -1,5 +1,5 @@
 ﻿# Run a dedicated host copy on an independent desktop that has not switched; only terminate the process of that copy.
-param([Parameter(Mandatory=$true)][string]$case_root, [int]$wait_ms=60000, [switch]$wait_for_normal_exit, [switch]$restore_session, [switch]$keep_test_work, [switch]$enable_gpu, [ValidateRange(800,7680)][int]$window_width=2100, [ValidateRange(600,4320)][int]$window_height=1300, [string]$open_target='workspace/front.md', [switch]$shell_directory_argument, [string]$readonly_folder='')
+param([Parameter(Mandatory=$true)][string]$case_root, [int]$wait_ms=60000, [switch]$wait_for_normal_exit, [switch]$restore_session, [switch]$keep_test_work, [switch]$enable_gpu, [switch]$focus_keyboard, [ValidateRange(800,7680)][int]$window_width=2100, [ValidateRange(600,4320)][int]$window_height=1300, [string]$open_target='workspace/front.md', [switch]$shell_directory_argument, [string]$readonly_folder='')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName System.Drawing
@@ -24,6 +24,7 @@ $exit_on_checks = !$wait_for_normal_exit
 New-Item -ItemType Directory -Force -Path $case_root,(Join-Path $case_root 'appdata'),(Join-Path $case_root 'localappdata'),(Join-Path $case_root 'user_data') | Out-Null
 $env:APPDATA = Join-Path $case_root 'appdata'
 $env:LOCALAPPDATA = Join-Path $case_root 'localappdata'
+$env:PSModuleAnalysisCachePath = 'NUL'
 $env:GIT_CEILING_DIRECTORIES = (@($env:GIT_CEILING_DIRECTORIES,$case_root) | Where-Object { $_ }) -join [IO.Path]::PathSeparator
 Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
 Add-Type -TypeDefinition @'
@@ -42,6 +43,25 @@ public class isolated_desktop {
  [DllImport("user32.dll")] public static extern bool GetKeyboardState(byte[] state);
  [DllImport("user32.dll")] public static extern bool SetKeyboardState(byte[] state);
  [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr hwnd,uint message,IntPtr w,IntPtr l,uint flags,uint timeout,out IntPtr result);
+ [DllImport("user32.dll")] static extern IntPtr SetFocus(IntPtr hwnd);
+ [DllImport("user32.dll")] static extern IntPtr SetActiveWindow(IntPtr hwnd);
+ [DllImport("user32.dll")] static extern IntPtr GetFocus();
+ [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr hwnd);
+ [DllImport("user32.dll")] static extern bool IsChild(IntPtr parent,IntPtr hwnd);
+ public static bool focus_document(IntPtr desktop,IntPtr hwnd) {
+  bool focused=false;
+  var worker=new Thread(()=>{
+   if(!SetThreadDesktop(desktop))return;
+   uint owner;uint target=GetWindowThreadProcessId(hwnd,out owner),current=GetCurrentThreadId();
+   if(!AttachThreadInput(current,target,true))return;
+   try{
+    if(!IsWindowEnabled(hwnd))return;
+    var before=GetFocus();SetActiveWindow(hwnd);
+    if(before!=hwnd&&!IsChild(hwnd,before))SetFocus(hwnd);
+    var after=GetFocus();focused=after==hwnd||IsChild(hwnd,after);
+   }finally{AttachThreadInput(current,target,false);}
+  });worker.Start();worker.Join();return focused;
+ }
  public static bool send_control_key(IntPtr desktop,IntPtr hwnd,int key,int scan) {
   bool delivered=false;
   var worker=new Thread(()=>{
@@ -84,6 +104,30 @@ public class isolated_desktop {
  [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true)] public static extern IntPtr CreateDesktop(string name,IntPtr device,IntPtr mode,uint flags,uint access,IntPtr security);
  [DllImport("user32.dll")] public static extern bool CloseDesktop(IntPtr desktop);
  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] public static extern bool CreateProcess(string app,StringBuilder command,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr environment,string cwd,ref startup_info startup,out process_information info);
+ [StructLayout(LayoutKind.Sequential)] struct job_basic_limits {
+  public long process_time,job_time;public uint flags;public UIntPtr minimum_working_set,maximum_working_set;
+  public uint active_processes;public UIntPtr affinity;public uint priority_class,scheduling_class;
+ }
+ [StructLayout(LayoutKind.Sequential)] struct job_io_counters {
+  public ulong read_operations,write_operations,other_operations,read_bytes,write_bytes,other_bytes;
+ }
+ [StructLayout(LayoutKind.Sequential)] struct job_extended_limits {
+  public job_basic_limits basic;public job_io_counters io;
+  public UIntPtr process_memory,job_memory,peak_process_memory,peak_job_memory;
+ }
+ [DllImport("kernel32.dll",SetLastError=true)] static extern IntPtr CreateJobObject(IntPtr security,string name);
+ [DllImport("kernel32.dll",SetLastError=true)] static extern bool SetInformationJobObject(IntPtr job,int kind,ref job_extended_limits limits,int length);
+ [DllImport("kernel32.dll",SetLastError=true)] public static extern bool AssignProcessToJobObject(IntPtr job,IntPtr process);
+ [DllImport("kernel32.dll",SetLastError=true)] public static extern uint ResumeThread(IntPtr thread);
+ public static IntPtr create_private_job(){
+  var job=CreateJobObject(IntPtr.Zero,null);
+  if(job==IntPtr.Zero)throw new System.ComponentModel.Win32Exception();
+  var limits=new job_extended_limits();limits.basic.flags=0x2000; // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+  if(!SetInformationJobObject(job,9,ref limits,Marshal.SizeOf(limits))){
+   var error=new System.ComponentModel.Win32Exception();CloseHandle(job);throw error;
+  }
+  return job;
+ }
  [DllImport("kernel32.dll")] public static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
  [DllImport("kernel32.dll")] public static extern bool GetExitCodeProcess(IntPtr handle,out uint code);
  [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr handle);
@@ -106,16 +150,30 @@ if (!$restore_session) {
     [void]$command.Append($(if($shell_directory_argument){' --new'}else{''}) + ' "' + $document_path + $(if($shell_directory_argument){'\.'}else{''}) + '"')
 }
 $watch = [Diagnostics.Stopwatch]::StartNew()
+$private_job=[IntPtr]::Zero
 try {
- if (-not [isolated_desktop]::CreateProcess($exe,$command,[IntPtr]::Zero,[IntPtr]::Zero,$false,0,[IntPtr]::Zero,(Join-Path $probe_root 'host'),[ref]$startup,[ref]$info)) { throw ('CreateProcess failed: '+[Runtime.InteropServices.Marshal]::GetLastWin32Error()) }
+ $private_job=[isolated_desktop]::create_private_job()
+ if (-not [isolated_desktop]::CreateProcess($exe,$command,[IntPtr]::Zero,[IntPtr]::Zero,$false,4,[IntPtr]::Zero,(Join-Path $probe_root 'host'),[ref]$startup,[ref]$info)) { throw ('CreateProcess failed: '+[Runtime.InteropServices.Marshal]::GetLastWin32Error()) }
+ # Claim the suspended private host before Electron can create helpers.
+ if(![isolated_desktop]::AssignProcessToJobObject($private_job,$info.process)){throw ('Private job assignment failed: '+[Runtime.InteropServices.Marshal]::GetLastWin32Error())}
  & python -X utf8 $artifact_manager claim $case_root --pid $info.pid --child
  if ($LASTEXITCODE -ne 0) { throw 'Test child registration failed' }
+ if([isolated_desktop]::ResumeThread($info.thread) -eq [uint32]::MaxValue){throw 'Private host did not resume'}
  [void][isolated_desktop]::WaitForSingleObject($info.process,5000)
+ $ready_hwnd=[IntPtr]::Zero
  $resize=[isolated_desktop+enum_windows]{param($hwnd,$state)
    $owner=[uint32]0;[void][isolated_desktop]::GetWindowThreadProcessId($hwnd,[ref]$owner)
-   if($owner -eq $info.pid){$title=[Text.StringBuilder]::new(1024);[void][isolated_desktop]::GetWindowText($hwnd,$title,1024);if($title.ToString().EndsWith(' - Typora')){[void][isolated_desktop]::MoveWindow($hwnd,0,0,$window_width,$window_height,$true)}}
+   if($owner -eq $info.pid){$title=[Text.StringBuilder]::new(1024);[void][isolated_desktop]::GetWindowText($hwnd,$title,1024);if($title.ToString().EndsWith(' - Typora')){$script:ready_hwnd=$hwnd;[void][isolated_desktop]::MoveWindow($hwnd,0,0,$window_width,$window_height,$true)}}
    return $true
  };[void][isolated_desktop]::EnumDesktopWindows($desktop,$resize,[IntPtr]::Zero)
+ if($focus_keyboard){
+  $focus_deadline=$watch.ElapsedMilliseconds+10000
+  while($ready_hwnd -eq [IntPtr]::Zero -or ![isolated_desktop]::focus_document($desktop,$ready_hwnd)){
+   if($watch.ElapsedMilliseconds -ge $focus_deadline){throw 'Private document window did not accept keyboard focus'}
+   Start-Sleep -Milliseconds 100
+   [void][isolated_desktop]::EnumDesktopWindows($desktop,$resize,[IntPtr]::Zero)
+  }
+ }
  # Geometric fixtures wait for the external layout phase to end before they can not misinterpret the runner's window size change as a product regression.
  @{completed=$true}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $case_root 'window_bounds_ready.json') -Encoding utf8
  $review_deadline=$watch.ElapsedMilliseconds+$wait_ms
@@ -157,6 +215,7 @@ try {
       $bounds.right+=$client_origin.x;$bounds.bottom+=$client_origin.y;$bounds.left=$client_origin.x;$bounds.top=$client_origin.y
       $x=[int]($bounds.left+$input_request.x*($bounds.right-$bounds.left)/$input_request.width)
       $y=[int]($bounds.top+$input_request.y*($bounds.bottom-$bounds.top)/$input_request.height)
+      if($focus_keyboard -and $input_request.kind -in @('text','key','save_key','go_line_key') -and ![isolated_desktop]::focus_document($desktop,$hwnd)){return $true}
       if($input_request.kind -in @('save_key','go_line_key')) {
        $script:delivered=[isolated_desktop]::send_control_key($desktop,$hwnd,$(if($input_request.kind -eq 'save_key'){0x53}else{0x47}),$(if($input_request.kind -eq 'save_key'){0x1F}else{0x22}))
       } elseif($input_request.kind -eq 'text') {
@@ -280,12 +339,32 @@ try {
  $result | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $case_root 'result.json') -Encoding utf8
  $result | ConvertTo-Json -Depth 10
 } finally {
+ if($private_job -ne [IntPtr]::Zero){[void][isolated_desktop]::CloseHandle($private_job)}
  foreach($tracked in $observed_processes.Values){$tracked.Dispose()}
- # Only processes with the exact private-copy executable path may be stopped.
- Get-Process Typora -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process -Force
+ # Wait on actual processes from this copy before releasing their DLLs and profile.
+ $stop_deadline=[DateTime]::UtcNow.AddSeconds(15)
+ $cleanup_error=$null
+ try {
+  do {
+   $owned=@(Get-Process Typora -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })
+   foreach($process in $owned){
+    try {
+     if($process.HasExited){continue}
+     [void]$process.Handle
+     if($process.Path -ne $exe){throw 'Private process image changed before shutdown'}
+     $process.Kill()
+     if(!$process.WaitForExit(5000)){throw ('Private Typora process still running: '+$process.Id)}
+    } catch [InvalidOperationException] {
+     if(!$process.HasExited){throw}
+    } finally {$process.Dispose()}
+   }
+   if($owned.Count -and [DateTime]::UtcNow -ge $stop_deadline){throw 'Private Typora process cleanup timed out'}
+  } while($owned.Count)
+ } catch {$cleanup_error=$_}
  if ($info.thread -ne [IntPtr]::Zero) { [void][isolated_desktop]::CloseHandle($info.thread) }
  if ($info.process -ne [IntPtr]::Zero) { [void][isolated_desktop]::CloseHandle($info.process) }
  [void][isolated_desktop]::CloseDesktop($desktop)
+ if($cleanup_error){throw $cleanup_error}
  if (!$keep_test_work) {
   & python -X utf8 $artifact_manager finish $case_root --pid $PID
   if ($LASTEXITCODE -ne 0) { Write-Warning 'Test payload cleanup failed; evidence retained.' }

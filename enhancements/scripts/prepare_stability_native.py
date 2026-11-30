@@ -109,7 +109,11 @@ try:
         target = user_data / 'linux_note_enhancements/terminal_runtime' / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    (user_data / 'profile.data').write_text(json.dumps({'framelessWindow': True, 'enableAutoSave': False}).encode('utf-8').hex(), encoding='ascii')
+    profile = {'framelessWindow': True, 'enableAutoSave': False}
+    if fixture_path.name in ('image_layout_native.js', 'go_line_native.js', 'code_edit_stability_native.js'):
+        # These keyboard suites start in a normal document after the stock first-launch pages.
+        profile.update(version=host_version, didShowWelcomePanel2=True, enableAutoUpdate=False)
+    (user_data / 'profile.data').write_text(json.dumps(profile).encode('utf-8').hex(), encoding='ascii')
     fixture = fixture_path.read_text(encoding='utf-8').replace('__CASE_ROOT__', json.dumps(case.as_posix()))
     runner = '(()=>{const poll=setInterval(async()=>{const core=window[Symbol.for("typora-code:workspace")];if(!core?.app?.[Symbol.for("linux-note.workspace-files@v1")]?.host||!core.app.workspace.activeLeaf)return;clearInterval(poll);await (0,eval)(' + json.dumps(fixture) + ')},100)})();'
     html = (host / 'resources/window.html').read_text(encoding='utf-8')

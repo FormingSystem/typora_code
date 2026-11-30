@@ -6,7 +6,7 @@
  const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);};
  const core=window[Symbol.for('typora-code:workspace')],workspace=core.app.workspace,files=core.app[Symbol.for('linux-note.workspace-files@v1')].host;
  let input_id=0;
- const send=async(kind,value={})=>{const id=++input_id;fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id,kind,...value,width:innerWidth,height:innerHeight,x:100,y:200}));await wait(()=>{try{return JSON.parse(fs.readFileSync(path.join(base,'native_input_result.json'),'utf8').replace(/^\uFEFF/,'')).id===id}catch{return false}},'input receipt');await pause(100);};
+ const send=async(kind,value={})=>{const id=++input_id;fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id,kind,...value,width:innerWidth,height:innerHeight,x:100,y:200}));await wait(()=>{try{const receipt=JSON.parse(fs.readFileSync(path.join(base,'native_input_result.json'),'utf8').replace(/^\uFEFF/,''));return receipt.id===id&&receipt.delivered}catch{return false}},'input receipt');await pause(100);};
  const input=()=>document.querySelector('.workspace-go-line input');
  const open=async()=>{await send('go_line_key');await wait(input,'Ctrl+G opens line input');assert(input().value===':','colon prefix');};
  const set=value=>{input().value=value;input().dispatchEvent(new Event('input',{bubbles:true}));};

@@ -42,7 +42,7 @@
   assert(slider.type==='number'&&!document.querySelector('.reading-image-scale input[type=range]'),'numeric image scale replaces slider');
   let native_input_id=0,trusted_numeric_inputs=0;
   slider.addEventListener('input',event=>{if(event.isTrusted)trusted_numeric_inputs++;});
-  const send_numeric=async(kind,value)=>{const id=++native_input_id;fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id,kind,width:innerWidth,height:innerHeight,x:100,y:200,...value}));await wait(()=>{try{return JSON.parse(fs.readFileSync(path.join(base,'native_input_result.json'),'utf8').replace(/^\uFEFF/,'')).id===id}catch{return false}},'numeric input delivered');await pause(80);};
+  const send_numeric=async(kind,value)=>{const id=++native_input_id;fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id,kind,width:innerWidth,height:innerHeight,x:100,y:200,...value}));await wait(()=>{try{const receipt=JSON.parse(fs.readFileSync(path.join(base,'native_input_result.json'),'utf8').replace(/^\uFEFF/,''));return receipt.id===id&&receipt.delivered}catch{return false}},'numeric input delivered');await pause(80);};
   document.querySelector('[data-image-align-scope=global][data-image-align=center]').click();
   images()[0].scrollIntoView({block:'center'});await pause(100);if(panel.hidden)more.click();await pause(80);slider.focus();slider.select();const numeric_anchor=slider.getBoundingClientRect();await send_numeric('text',{text:'125'});await send_numeric('key',{key:13});
   assert(Math.abs(slider.getBoundingClientRect().left-numeric_anchor.left)<1&&Math.abs(slider.getBoundingClientRect().top-numeric_anchor.top)<1,'native focused numeric input retains toolbar position');

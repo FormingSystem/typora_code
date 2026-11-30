@@ -4,16 +4,17 @@
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const wait=async(test,label)=>{for(let i=0;i<500;i++){if(await test())return;await pause(25);}throw Error(label);};
  const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);};
+ const expect_event=async(test,label)=>{await wait(test,label);checks.push(label);};
  const core=window[Symbol.for('typora-code:workspace')],workspace=core.app.workspace,files=core.app[Symbol.for('linux-note.workspace-files@v1')].host;
  const scenario_path=path.join(base,'edit_scenario.json'),scenario=fs.existsSync(scenario_path)?JSON.parse(fs.readFileSync(scenario_path,'utf8')):{};
  const cycles=Math.max(1,Math.min(1000,scenario.cycles||100)),interval_ms=Math.max(0,Math.min(60000,scenario.interval_ms||0)),started=performance.now();
- let mutations=0,head_mutations=0,frames=0,stopped=false,trusted_inputs=0,input_id=0,trusted_saves=0;
+ let active_input,mutations=0,head_mutations=0,frames=0,stopped=false,trusted_inputs=0,input_id=0,trusted_saves=0;
  const on_key=event=>{if(event.isTrusted&&event.ctrlKey&&event.code==='KeyS')trusted_saves++;};
  const input_frames=[];
  const on_input=event=>{if(event.isTrusted){trusted_inputs++;requestAnimationFrame(()=>input_frames.push(performance.now()-event.timeStamp));}};
  document.addEventListener('keydown',on_key,true);document.addEventListener('input',on_input,true);
  const original_active=File.isActiveWindow;
- const send=async(kind,value)=>{const id=++input_id;fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id,kind,...value,width:innerWidth,height:innerHeight,x:100,y:200}));await wait(()=>{try{return JSON.parse(fs.readFileSync(path.join(base,'native_input_result.json'),'utf8').replace(/^\uFEFF/,'')).id===id}catch{return false}},'input delivered');await pause(80);};
+ const send=async(kind,value)=>{const id=++input_id;fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id,kind,...value,width:innerWidth,height:innerHeight,x:100,y:200}));await wait(()=>{try{const receipt=JSON.parse(fs.readFileSync(path.join(base,'native_input_result.json'),'utf8').replace(/^\uFEFF/,''));return receipt.id===id&&receipt.delivered}catch{return false}},'input delivered');await pause(80);};
  const body_observer=new MutationObserver(records=>{mutations+=records.length;});body_observer.observe(document.body,{subtree:true,childList:true,characterData:true});
  const head_observer=new MutationObserver(records=>{head_mutations+=records.length;});head_observer.observe(document.head,{subtree:true,childList:true,characterData:true});
  const on_error=event=>errors.push({message:event.message,stack:String(event.error?.stack||'')});window.addEventListener('error',on_error);
@@ -35,17 +36,19 @@
    const language=i%2?'bash':'tex',fences=[...document.querySelectorAll(`#write .md-fences[lang="${language}"]`)],fence=fences[Math.floor(i/2)%fences.length];fence.scrollIntoView({block:'center'});await pause(50);
    await wait(()=>fence.querySelector('.CodeMirror')?.CodeMirror,'code editor available');
    const cm=fence.querySelector('.CodeMirror').CodeMirror;cm.focus();cm.setCursor({line:0,ch:0});
-   const before=cm.getValue(),events=trusted_inputs;await send('text',{text:'x'});
-   assert(cm.getValue()==='x'+before&&trusted_inputs>events,'trusted input changes native fence '+i);
+   const before=cm.getValue(),events=trusted_inputs;
+   active_input=()=>({cycle:i,trusted_before:events,trusted_after:trusted_inputs,focused:cm.hasFocus(),target:document.activeElement?.className,cursor:cm.getCursor(),before,actual:cm.getValue()});
+   await send('text',{text:'x'});
+   await expect_event(()=>cm.getValue()==='x'+before&&trusted_inputs>events,'trusted input changes native fence '+i);
    const expected=File.editor.getMarkdown();
    assert(expected.includes('x'+before),'native memory retains typed fence '+i);
    const saves=trusted_saves;
    if(i%2)await files.save_active();else await send('save_key',{});
-   assert(i%2||trusted_saves>saves,'trusted Ctrl+S delivered '+i);
+   await expect_event(()=>i%2||trusted_saves>saves,'trusted Ctrl+S delivered '+i);
    await wait(()=>fs.readFileSync(file,'utf8')===expected,'saved current content');
    assert(fs.readFileSync(file,'utf8')===expected,'explicit save writes current document '+i);
    await send('key',{key:8});
-   assert(cm.getValue()===before,'backspace retains native fence '+i);
+   await expect_event(()=>cm.getValue()===before,'backspace retains native fence '+i);
    assert(cm.getValue()===before,'fence content retained '+i);
    const state=sample('edit '+i);
    assert(File.editor.getMarkdown()===baseline,'complete document remains unchanged '+i);
@@ -59,6 +62,6 @@
   fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage:'code_edit'}));
   await wait(()=>{try{return JSON.parse(fs.readFileSync(path.join(base,'capture_done.json'),'utf8').replace(/^\uFEFF/,'')).stage==='code_edit'}catch{return false}},'capture complete');
   fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,samples,errors,trusted_inputs,trusted_saves,cycles,input_frames,elapsed_ms:performance.now()-started,input:'OS text, backspace and Ctrl+S messages to isolated host; alternating save service'},null,2));
- }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',error:String(error.stack||error),checks,samples,errors},null,2));}
+ }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',error:String(error.stack||error),checks,samples,errors,input:active_input?.()},null,2));}
  finally{stopped=true;File.isActiveWindow=original_active;body_observer.disconnect();head_observer.disconnect();document.removeEventListener('keydown',on_key,true);document.removeEventListener('input',on_input,true);window.removeEventListener('error',on_error);}
 })();

@@ -2,12 +2,16 @@
 (async()=>{
  const fs=reqnode('fs'),path=reqnode('path'),base=__CASE_ROOT__,checks=[],mouse_events=[];
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- const wait=async(fn,label)=>{for(let index=0;index<2400;index++){if(fn())return;await pause(50);}throw Error(label);};
+ let progress=()=>undefined;
+ const record_progress=stage=>fs.writeFileSync(path.join(base,'language_progress.json'),JSON.stringify({stage,checks,language:progress()},null,2));
+ const wait=async(fn,label)=>{for(let index=0;index<2400;index++){if(index%300===0)record_progress(label);if(fn())return;await pause(50);}throw Error(label);};
  const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);};
  try{
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')),'window ready');
   const core=window[Symbol.for('typora-code:workspace')];await wait(()=>core.app.language_support&&core.app.extensions,'independent language service');
-  const service=core.app.language_support;await service.ready;
+  const service=core.app.language_support;
+  progress=()=>{const entry=service.list().find(item=>item.id==='typora_code.language_cmake');return entry&&{enabled:entry.enabled,busy:entry.busy,message:entry.message,error:entry.error,installed:!!entry.record};};
+  record_progress('language registry ready');await service.ready;
   core.app.extensions.open();assert(document.querySelectorAll('.language-support-row').length===9,'nine independent language entries');
   assert(!document.querySelector('.workspace-community-manager'),'language view does not mount community manager');
   const id='typora_code.language_cmake',files=core.app[Symbol.for('linux-note.workspace-files@v1')].host;
