@@ -345,8 +345,10 @@ try {
  $stop_deadline=[DateTime]::UtcNow.AddSeconds(15)
  $cleanup_error=$null
  try {
-  do {
-   $owned=@(Get-Process Typora -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })
+  while($true) {
+   $owned=@(Get-Process Typora -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe -and !$_.HasExited })
+   if(!$owned.Count){break}
+   if([DateTime]::UtcNow -ge $stop_deadline){throw ('Private Typora processes still active: '+($owned.Id -join ', '))}
    foreach($process in $owned){
     try {
      if($process.HasExited){continue}
@@ -358,8 +360,7 @@ try {
      if(!$process.HasExited){throw}
     } finally {$process.Dispose()}
    }
-   if($owned.Count -and [DateTime]::UtcNow -ge $stop_deadline){throw 'Private Typora process cleanup timed out'}
-  } while($owned.Count)
+  }
  } catch {$cleanup_error=$_}
  if ($info.thread -ne [IntPtr]::Zero) { [void][isolated_desktop]::CloseHandle($info.thread) }
  if ($info.process -ne [IntPtr]::Zero) { [void][isolated_desktop]::CloseHandle($info.process) }
