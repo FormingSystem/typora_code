@@ -68,7 +68,13 @@
         const from_position = visible(right_source.containerEl, right_source.view.containerEl);
         const link = right_source.view.containerEl.querySelector('a');
         link.setAttribute('href', 'target.md#' + encodeURIComponent('13.7_目标_标题'));
-        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        const source_path = normalized(File.bundle.filePath);
+        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+        await delay(150);
+        expect(normalized(File.bundle.filePath) === source_path, 'ordinary split link click keeps the source document');
+        const pane_position = leaf => leaf.view.isEditor() ? visible(content, write) : visible(leaf.containerEl, leaf.view.containerEl);
+        result.source_pane = {before_split: source_position, before_link: pane_position(source)};
+        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: true }));
         await wait(() => normalized(File.bundle.filePath) === normalized(path.join(probe_root, 'target.md'))); await delay(850);
         const heading = [...write.querySelectorAll('h2')].find(node => node.textContent === '13.7_目标_标题');
         expect(window.getSelection()?.focusNode?.parentElement?.closest('h2') === heading, 'link places cursor at destination heading');
@@ -77,7 +83,8 @@
         await wait(() => document.querySelector('#outline-content .outline-active')?.getAttribute('data-ref') === heading.getAttribute('cid'));
         expect(document.querySelector('#outline-content .outline-active')?.getAttribute('data-ref') === heading.getAttribute('cid'), 'visible native Outline selects destination heading');
         expect(document.querySelector('#outline-content')?.textContent.includes('Destination'), 'outline belongs to destination document');
-        expect(same_position(source_position, visible(source.containerEl, source.view.containerEl)), 'source pane keeps the same paragraph and offset');
+        result.source_pane.after_link = pane_position(source);
+        expect(same_position(result.source_pane.before_link, result.source_pane.after_link), 'source pane keeps the same paragraph and offset when following a link');
         window.dispatchEvent(new CustomEvent('linux-note-reading-history-travel',{detail:{direction:-1}}));await delay(1000);
         expect(app.workspace.activeLeaf===right_source&&same_position(from_position,visible(content,write)),'Back navigation restores the exact prior pane and reading position');
         window.dispatchEvent(new CustomEvent('linux-note-reading-history-travel',{detail:{direction:1}}));await delay(1000);
