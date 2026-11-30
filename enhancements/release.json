@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026113002,
+      "version": "2026.11.30.2",
+      "date": "2026-11-30",
+      "notes": [
+        "Git 比较从排版切换到源码、或在窄栏和宽栏之间切换时，保留正在阅读的行与选区。",
+        "搜索 Windows 换行之间的零宽匹配时，编辑器定位到合法行尾，替换仍按原始字符位置执行。",
+        "从 Git 排版比较打开工作树文件后，后退会恢复离开前的阅读位置。",
+        "窗口重新获得焦点时，拖动预览面板不会触发正文代码块的额外排版。"
+      ],
+      "notes_en": [
+        "Git comparisons preserve the reading location when switching from rendered Markdown to source or resizing between inline and split layouts.",
+        "Search hits between CR and LF navigate to a valid line ending. Replacements use their original character offsets.",
+        "Going back from a working-tree file restores the reading position in its rendered Git comparison.",
+        "Regaining window focus while dragging a preview no longer triggers an unrelated code-block layout."
+      ]
+    },
+    {
       "sequence": 2026113001,
       "version": "2026.11.30.1",
       "date": "2026-11-30",
