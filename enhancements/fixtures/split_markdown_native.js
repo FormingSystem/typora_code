@@ -2,7 +2,7 @@
 (async()=>{
  const fs=reqnode('fs'),path=reqnode('path'),base=__CASE_ROOT__,checks=[],samples=[];
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- const wait=async(test,label)=>{for(let i=0;i<500;i++){if(await test())return;await pause(25);}throw Error(label);};
+ const wait=async(test,label)=>{for(let i=0;i<500;i++){if(await test())return;await pause(25);}throw Error(typeof label==='function'?label():label);};
  const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);};
  const core=window[Symbol.for('typora-code:workspace')],workspace=core.app.workspace,files=core.app[Symbol.for('linux-note.workspace-files@v1')].host;
  try{
@@ -19,7 +19,11 @@
   const preview=()=>[left,right].find(leaf=>!leaf.view.isEditor());
   const sample=stage=>({stage,left_native:left.view.isEditor(),right_native:right.view.isEditor(),left_top:left.view.getScroll().scrollTop,right_top:right.view.getScroll().scrollTop,preview_images:preview().view.containerEl.querySelectorAll('img').length,preview_cm:preview().view.containerEl.querySelectorAll('.CodeMirror').length,heap:performance.memory?.usedJSHeapSize,disposables:[left.view._disposables.length,right.view._disposables.length]});
   samples.push(sample('initial'));
-  const target=preview(),first=target.view.containerEl.firstElementChild;target.view.applyScroll({scrollTop:450});
+  const target=preview(),preview_scroller=target.view.containerEl.parentElement;
+  await wait(()=>target.view.restore_frame===0 && preview_scroller.scrollHeight-preview_scroller.clientHeight>=450 &&
+    target.view.containerEl.querySelector('h2') && !File.isFileLoading(),'initial split content and restored viewport');
+  const first=target.view.containerEl.firstElementChild;target.view.applyScroll({scrollTop:450});
+  assert(target.view.getScroll().scrollTop>=440,'initial preview scroll reaches the requested position');
   const renderer=core.app.features.markdownRenderer,original=renderer.renderTo;let renders=0;renderer.renderTo=function(...args){renders++;return original.apply(this,args);};
   for(let i=0;i<20;i++)workspace.rootSplit.emit('layout-changed');await pause(250);samples.push({...sample('layout'),renders,same_node:first===target.view.containerEl.firstElementChild});
   assert(first===target.view.containerEl.firstElementChild,'unchanged layout preserves preview nodes');
@@ -35,7 +39,8 @@
   for(let i=0;i<100;i++){
     const next=preview(),old=[left,right].find(leaf=>leaf.view.isEditor());
     next.view._swapCommand.execute(old,next);
-    await wait(()=>next.view.isEditor()&&getComputedStyle(document.querySelector('content')).visibility!=='hidden','swap completes');
+    await wait(()=>next.view.isEditor()&&getComputedStyle(document.querySelector('content')).visibility!=='hidden',
+      ()=>`swap ${i} to ${path.basename(next.state.path)} timed out (${JSON.stringify({native:path.basename(File.bundle.filePath),target_editor:next.view.isEditor(),loading:File.isFileLoading(),parsing:File._onInitParse,switching:File._onFileSwitching,visible:getComputedStyle(document.querySelector('content')).visibility})})`);
     await pause(50);
     assert(File.bundle.filePath===next.state.path,'swap '+i+' retains document identity');
     assert(preview().view.containerEl.querySelectorAll('.CodeMirror').length===0,'swap '+i+' owns no inactive editors');
@@ -43,13 +48,20 @@
   samples.push(sample('100 swaps'));
   assert(left.view._disposables.length<12&&right.view._disposables.length<12,'restoration callbacks remain bounded');
   renderer.renderTo=original;
-  for(const theme of ['vscode_default_light.css','vscode_default_dark.css']){
-    ClientCommand.setTheme(theme,theme);await pause(350);
-    const native_heading=document.querySelector('#write h2'),preview_heading=preview().view.containerEl.querySelector('h2');
+  for(const [theme,heading_color] of [['vscode_default_light.css','rgb(0, 102, 204)'],['vscode_default_dark.css','rgb(206, 145, 120)']]){
+    ClientCommand.setTheme(theme,theme);
     const properties=['fontFamily','fontSize','fontWeight','color','lineHeight'];
-    const actual=Object.fromEntries(properties.map(name=>[name,[getComputedStyle(native_heading)[name],getComputedStyle(preview_heading)[name]]]));
-    samples.push({stage:theme,heading_styles:actual});
-    assert(properties.every(name=>actual[name][0]===actual[name][1]),theme+' shared heading typography');
+    const measured={stage:theme,href:'',heading_styles:{}};samples.push(measured);
+    const same_heading=()=>{
+      measured.href=document.querySelector('#theme_css')?.href||'';
+      const native_heading=document.querySelector('#write h2'),pane_heading=preview()?.view.containerEl.querySelector('h2');
+      if(!native_heading?.getBoundingClientRect().width||!pane_heading?.getBoundingClientRect().width)return false;
+      const native=getComputedStyle(native_heading),pane=getComputedStyle(pane_heading);
+      measured.heading_styles=Object.fromEntries(properties.map(name=>[name,[native[name],pane[name]]]));
+      return measured.href.split(/[?#]/)[0].endsWith('/'+theme) && native.color===heading_color && properties.every(name=>native[name]===pane[name]);
+    };
+    await wait(same_heading,()=>theme+' shared heading typography: '+JSON.stringify(measured));
+    assert(same_heading(),theme+' shared heading typography');
   }
   const sidebar=document.querySelector('#typora-sidebar');workspace.activeLeaf=preview();core.app.commands.run('linux_note:outline');await pause(250);
   const projection=sidebar.querySelector('.workspace-source-outline');
