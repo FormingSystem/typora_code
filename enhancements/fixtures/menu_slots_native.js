@@ -7,7 +7,9 @@
   try{
     const app=window[Symbol.for('typora-code:workspace')].app;
     const original=fs.readFileSync(path.join(base,'workspace/front.md'),'utf8');
-    await pause(1800);
+    const deadline=Date.now()+10000;
+    while(!fs.existsSync(path.join(base,'window_bounds_ready.json'))&&Date.now()<deadline)await pause(50);
+    assert(fs.existsSync(path.join(base,'window_bounds_ready.json')),'独立宿主已完成启动窗口调整');
     const inspect=(menu,label_class,check_class,scope)=>{
       const rows=[...menu.querySelectorAll(':scope > button,:scope > li > a')];
       assert(rows.length>0,scope+' 有实际菜单项');
@@ -25,9 +27,9 @@
       await JSBridge.invoke('setting.setCurTheme',theme,name);File.setTheme(theme);await pause(650);document.querySelector('#ty-suppress-mode-warning-close-btn')?.click();
       for(const zoom of [1,1.25]){
         reqnode('electron').webFrame.setZoomFactor(zoom);window.resizeTo(1280,850);await pause(200);
-        for(const name of ['文件','编辑','段落','格式','视图','主题','终端','帮助']){
+        for(const name of ['文件','编辑','段落','格式','视图','转到','主题','终端','帮助']){
           escape();const button=[...document.querySelectorAll('.workspace-titlebar-menu>button')].find(node=>node.textContent===name);assert(!!button,'实际顶栏 '+name);button.click();const deadline=Date.now()+10000;while(!document.querySelector('.workspace-titlebar-popup')&&Date.now()<deadline)await pause(50);
-          const popup=document.querySelector('.workspace-titlebar-popup');inspect(popup,'.workspace-titlebar-label','.workspace-titlebar-check',theme+'/'+zoom+'/'+name);
+          const popup=document.querySelector('.workspace-titlebar-popup');assert(popup,'已打开实际菜单 '+name);inspect(popup,'.workspace-titlebar-label','.workspace-titlebar-check',theme+'/'+zoom+'/'+name);
           if(name==='格式'){fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage:('format_'+theme+'_'+zoom).replace(/[^a-z0-9_]/g,'_')}));await pause(400);}
           if(name==='编辑')assert(!popup.querySelector('.workspace-titlebar-check'),'真实编辑菜单全部普通命令无空状态列');
           if(name==='视图')assert(!!popup.querySelector('[role=menuitemcheckbox]')&&!!popup.querySelector('[role=menuitem]'),'真实视图菜单混合状态');

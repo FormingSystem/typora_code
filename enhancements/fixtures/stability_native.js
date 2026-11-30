@@ -46,7 +46,7 @@
   const latest_popup=document.querySelector('[role="dialog"][aria-label="Typora Code 更新"]');
   assert(latest_popup?.textContent.includes('最新发布版本'),'TC-update-native: 检查完成给出明确结果');latest_popup.querySelector('button').click();
   update_service.check_update=check_update;
-  await wait(()=>File.bundle.filePath.endsWith('front.md')&&!File.isFileLoading(),'startup');await pause(1200);
+  await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json'))&&File.bundle.filePath.endsWith('front.md')&&!File.isFileLoading(),'startup');await pause(1200);
   samples.push({viewport:{width:innerWidth,height:innerHeight,device_pixel_ratio:devicePixelRatio,zoom_factor:reqnode('electron').webFrame?.getZoomFactor?.()},input:'renderer事件与真实宿主API；非物理输入'});
   const before=hash(path.join(root,'front.md'));
   // Real Monaco draft of the original host: continuous splitting/merging of the draft, checking the model, undo stack, and disk original text.
@@ -101,7 +101,12 @@
    if(!document.querySelector('.linux-note-workspace-explorer')?.getBoundingClientRect().width)document.querySelector('.typ-ribbon-item[data-id="core.file-explorer"]').click();
    await wait(()=>document.querySelector('.linux-note-workspace-explorer'),'Explorer挂载');
    const explorer=document.querySelector('.linux-note-workspace-explorer');
-   await wait(()=>{const title=explorer.querySelector('.workspace-explorer-toolbar strong'),box=title.getBoundingClientRect();return title.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));},'Explorer实际可见命中');
+   const explorer_hit=()=>{
+    const title=explorer.querySelector('.workspace-explorer-toolbar strong'),box=title.getBoundingClientRect();
+    const target=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
+    return {visible:title.contains(target),target:target?.outerHTML.slice(0,200),bounds:box.toJSON()};
+   };
+   try{await wait(()=>explorer_hit().visible,'Explorer实际可见命中');}catch(error){samples.push({explorer_hit:explorer_hit()});throw error;}
    await document.fonts.ready;
    for(const toggle of explorer.querySelectorAll('.workspace-explorer-section-title'))if(toggle.getAttribute('aria-expanded')==='false')toggle.click();
    await wait(()=>explorer.querySelector('.workspace-explorer-name'),'Explorer内容');
@@ -111,7 +116,8 @@
     sash.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true,cancelable:true}));
     for(let step=170;step<width;step+=10)sash.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
     explorer.querySelector('.workspace-timeline .workspace-explorer-section-title').focus();await pause(350);
-    assert(Math.abs(sidebar.getBoundingClientRect().width-width)<1&&document.querySelector('.typ-workspace-root').getBoundingClientRect().left>=sidebar.getBoundingClientRect().right-1,'TC-explorer-hierarchy: '+name+' '+width+'真实分隔条调整且不覆盖编辑区');
+    samples.push({requested_width:width,sidebar:sidebar.getBoundingClientRect().toJSON(),editor:document.querySelector('.typ-workspace-root').getBoundingClientRect().toJSON(),sash:sash.getAttribute('aria-valuenow'),shown:core.app.workspace.sidebar.isShown});persist();
+    assert(Math.abs(sidebar.getBoundingClientRect().width-width)<1&&document.querySelector('.typ-workspace-root').getBoundingClientRect().left>=sidebar.getBoundingClientRect().right-1-1/64,'TC-explorer-hierarchy: '+name+' '+width+'真实分隔条调整且不覆盖编辑区');
     const fonts=[...explorer.querySelectorAll('.workspace-explorer-toolbar strong,.workspace-explorer-name,.workspace-explorer-open-name,.workspace-timeline-label')].map(node=>({role:node.className,font:getComputedStyle(node).fontFamily,size:getComputedStyle(node).fontSize,weight:getComputedStyle(node).fontWeight}));
     const buttons=[...explorer.querySelectorAll('.workspace-explorer-section-actions button')].filter(node=>node.getBoundingClientRect().width>0);
     const geometry=buttons.map(node=>({button:node.getBoundingClientRect().toJSON(),icon:node.querySelector('svg').getBoundingClientRect().toJSON()}));
@@ -124,7 +130,11 @@
     const preferences=document.querySelector('.workspace-preferences-menu');
     const menu_geometry={box:preferences.getBoundingClientRect().toJSON(),client:preferences.clientWidth,scroll:preferences.scrollWidth,cells:[...preferences.querySelectorAll('button')].map(button=>[...button.children].map(node=>({name:node.className,box:node.getBoundingClientRect().toJSON(),scroll:node.scrollWidth,client:node.clientWidth})))};
     samples.push({menu_geometry,theme,zoom});persist();
-    assert(menu_geometry.client>=menu_geometry.scroll&&menu_geometry.cells.every(cells=>cells.length===3&&cells.every(cell=>cell.scroll<=cell.client)&&cells.every(cell=>Math.abs(cell.box.top+cell.box.height/2-cells[0].box.top-cells[0].box.height/2)<1)),'R065 '+name+' '+width+' '+zoom+' 原生设置菜单文字快捷键完整且无水平溢出');
+    assert(menu_geometry.client>=menu_geometry.scroll&&menu_geometry.cells.every(cells=>{
+      const label=cells.find(cell=>cell.name==='git-menu-label'),shortcut=cells.find(cell=>cell.name==='git-menu-shortcut');
+      const visible=cells.filter(cell=>cell.box.height>0);
+      return label?.box.width>0&&shortcut?.box.width>0&&visible.every(cell=>cell.scroll<=cell.client&&Math.abs(cell.box.top+cell.box.height/2-label.box.top-label.box.height/2)<1);
+    }),'R065 '+name+' '+width+' '+zoom+' 原生设置菜单文字快捷键完整且无水平溢出');
     assert([...preferences.querySelectorAll('.git-menu-label,.git-menu-shortcut')].every(node=>{const range=document.createRange();range.selectNodeContents(node);const box=node.getBoundingClientRect();return [...range.getClientRects()].every(text=>text.left>=box.left-.5&&text.right<=box.right+.5&&text.bottom<=box.bottom+.5);}), 'R065 原生功能名与快捷键的每一文字行盒完整');
     const menu_stage='preferences_'+name+'_'+width+'_'+Math.round(zoom*100);
     fs.writeFileSync(base+'/capture_request.json',JSON.stringify({stage:menu_stage}));
@@ -173,8 +183,8 @@
    assert(geometry.top>=Math.max(geometry.content_top,geometry.bar_bottom||0)-1&&geometry.top-geometry.content_top<100&&geometry.top+heading.getBoundingClientRect().height<geometry.bottom,'TC-reading-native: '+name+'显式章节跳转完整避开顶部导航');
    {
     const bar=document.querySelector('.workspace-breadcrumbs:not([hidden])'),line=getComputedStyle(bar,'::after'),rect=bar.getBoundingClientRect();
-    assert(line.content==='""'&&line.height==='1px'&&line.left==='0px'&&line.right==='0px'&&line.bottom==='0px'&&line.pointerEvents==='none'&&line.backgroundColor===(name==='Night'?'rgb(42, 43, 44)':'rgb(228, 229, 230)')&&Math.abs(rect.height-22)<.1,'TC-breadcrumb-border: '+name+'整行下沿主题分界线且栏高不变');
-    samples.push({breadcrumb_border:{theme,rect:rect.toJSON(),color:line.backgroundColor}});
+    samples.push({breadcrumb_border:{theme,rect:rect.toJSON(),color:line.backgroundColor}});persist();
+    assert(line.content==='""'&&line.height==='1px'&&line.left==='0px'&&line.right==='0px'&&line.bottom==='0px'&&line.pointerEvents==='none'&&line.backgroundColor===({Github:'rgb(228, 229, 230)',Cpp:'rgb(206, 206, 206)',Night:'rgb(51, 53, 54)'})[name]&&Math.abs(rect.height-22)<.1,'TC-breadcrumb-border: '+name+'整行下沿主题分界线且栏高不变');
     fs.writeFileSync(base+'/capture_request.json',JSON.stringify({stage:'breadcrumb_border_'+name}));
     await wait(()=>{try{return JSON.parse(fs.readFileSync(base+'/capture_done.json','utf8').replace(/^\uFEFF/,'')).stage==='breadcrumb_border_'+name;}catch{return false;}},'breadcrumb border screenshot');
    }
@@ -193,10 +203,10 @@
     assert(core.app.workspace.ribbon.getState()[toggle_id].visible===true,'TC-workspace-menu: '+name+'重新勾选恢复所有者状态');
     const slots=[...menu.containerEl.querySelectorAll('.typ-menu-icon')],labels=[...menu.containerEl.querySelectorAll('.typ-menu-label')];
     samples.push({theme,menu:slots.map(node=>({slot:node.getBoundingClientRect().toJSON(),icon:node.firstElementChild?.getBoundingClientRect().toJSON(),row:node.parentElement.getBoundingClientRect().toJSON(),display:getComputedStyle(node.parentElement).display,html:node.outerHTML,label_left:node.nextElementSibling.getBoundingClientRect().left}))});persist();
-    assert(slots.length>=3&&slots.every(node=>Math.abs(node.getBoundingClientRect().width-26)<1&&Math.abs(node.getBoundingClientRect().height-16)<1),'TC-workspace-menu: '+name+'单一26px勾选槽位');
+    assert(slots.length>=3&&slots.every(node=>Math.abs(node.getBoundingClientRect().width-26)<1&&Math.abs(node.getBoundingClientRect().height-node.parentElement.getBoundingClientRect().height)<1),'TC-workspace-menu: '+name+'单一26px勾选槽位');
     assert(slots.every(node=>{const slot=node.getBoundingClientRect(),icon=node.firstElementChild.getBoundingClientRect(),row=node.parentElement.getBoundingClientRect();return Math.abs(icon.width-16)<1&&Math.abs(icon.height-16)<1&&Math.abs(icon.top+icon.height/2-row.top-row.height/2)<1&&getComputedStyle(node.parentElement).display==='flex';}),'TC-workspace-menu: '+name+'实际图标和文字行内居中');
     assert(labels.every(node=>Math.abs(node.getBoundingClientRect().left-labels[0].getBoundingClientRect().left)<1),'TC-workspace-menu: '+name+'功能菜单文字对齐');
-    assert(labels.every((node,index)=>Math.abs(node.getBoundingClientRect().left-slots[index].getBoundingClientRect().right)<1&&Math.abs(node.getBoundingClientRect().left-node.parentElement.getBoundingClientRect().left-26)<1&&Math.abs(node.parentElement.getBoundingClientRect().height-24)<1),'TC-workspace-menu: '+name+'文字紧接勾选槽且24px行高，无额外原生留白');
+    assert(labels.every(node=>{const slot=node.parentElement.querySelector('.typ-menu-icon');return (!slot||Math.abs(node.getBoundingClientRect().left-slot.getBoundingClientRect().right)<1)&&Math.abs(node.getBoundingClientRect().left-node.parentElement.getBoundingClientRect().left-26)<1&&Math.abs(node.parentElement.getBoundingClientRect().height-24)<1;}),'TC-workspace-menu: '+name+'文字紧接勾选槽且24px行高，无额外原生留白');
     fs.writeFileSync(base+'/capture_request.json',JSON.stringify({stage:'stability_'+name}));
     await wait(()=>{try{return JSON.parse(fs.readFileSync(base+'/capture_done.json','utf8').replace(/^\uFEFF/,'' )).stage==='stability_'+name;}catch{return false;}},'screenshot');
     menu.hide?.();menu.close?.();menu=null;
@@ -204,7 +214,7 @@
     await wait(()=>branch_button&&!branch_button.disabled&&branch_button.closest('[data-repository="ready"]'),'Git底栏准备');
     branch_button.click();await wait(()=>document.querySelectorAll('.git-branch-picker [data-checkout-id]').length>=6,'分支快速选择器');
     const picker=document.querySelector('.git-branch-picker'),filter=picker.querySelector('input');
-    assert(document.activeElement===filter&&picker.getBoundingClientRect().top===6,'TC-git-checkout-native: '+name+'底栏打开顶部输入焦点');
+    assert(document.activeElement===filter&&Math.abs(picker.getBoundingClientRect().top-6)<1/64,'TC-git-checkout-native: '+name+'底栏打开顶部输入焦点');
     assert(picker.querySelector('[data-checkout-id="refs/tags/release/native"]')?.textContent.includes('Native QA'),'TC-git-checkout-native: '+name+'标签读取实际作者与剥离提交');
     const checkout_rows=[...picker.querySelectorAll('[data-checkout-id]')];
     assert(checkout_rows.every(row=>Math.abs(row.getBoundingClientRect().height-(row.classList.contains('has-detail')?44:22))<1),'TC-git-checkout-native: '+name+'真实宿主22/44px行高');

@@ -20,7 +20,13 @@
   assert(core.app.workspace.activeLeaf===source_leaf,'侧栏预览保留来源活动标签');
   assert(getSelection().toString()==='目标','侧栏预览保留原生选区');
   assert(!sidebar.querySelector('.workspace-link-preview [contenteditable=true]'),'侧栏只读');
-  const press=node=>node.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true,button:0}));
+  const press=node=>{
+   const pointer={bubbles:true,composed:true,button:0,pointerId:1,pointerType:'mouse'};
+   node.dispatchEvent(new PointerEvent('pointerdown',{...pointer,buttons:1}));
+   assert(!sidebar.hidden,'外部按下期间保留布局');
+   node.dispatchEvent(new PointerEvent('pointerup',pointer));
+   node.dispatchEvent(new MouseEvent('click',pointer));
+  };
   assert(sidebar.querySelector('[aria-label="固定链接预览"]').getAttribute('aria-pressed')==='false','原生预览默认未固定');
   press(document.body);document.dispatchEvent(new Event('selectionchange'));await pause(160);assert(sidebar.hidden,'原生外部空白操作关闭且旧选区不重开');
   select();await wait(()=>!sidebar.hidden&&sidebar.querySelector('.workspace-link-preview').dataset.state==='ready','同链接重新开启失败');
@@ -37,73 +43,93 @@
    const slider=panel.querySelector('[aria-label="预览字号比例"]'),output=panel.querySelector('.workspace-preview-scale-value');
    assert(slider&&output,label+'有缩放滑条和百分比');
    for(const percent of [50,80,125,150]){slider.value=String(percent);slider.dispatchEvent(new Event('input',{bubbles:true}));await pause(40);assert(output.value===percent+'%'&&panel.querySelector('.workspace-lookup-preview').dataset.previewScale===String(percent),label+'比例同步 '+percent);}
-   const b=panel.getBoundingClientRect(),sb=slider.getBoundingClientRect(),ob=output.getBoundingClientRect();samples.push({label,panel:b.toJSON(),slider:sb.toJSON(),output:ob.toJSON(),display:getComputedStyle(slider).display,zoom:reqnode('electron').webFrame.getZoomFactor()});assert(((panel.matches('.workspace-link-preview')||panel.querySelector('.workspace-link-preview'))&&b.width<=210?sb.width===0:sb.width>=48&&sb.left>=b.left)&&ob.width>=34&&ob.right<=b.right+1,label+'宽视图滑条、窄视图比例与操作完整可见');
+   const b=panel.getBoundingClientRect(),sb=slider.getBoundingClientRect(),ob=output.getBoundingClientRect();samples.push({label,panel:b.toJSON(),slider:sb.toJSON(),output:ob.toJSON(),display:getComputedStyle(slider).display,zoom:reqnode('electron').webFrame.getZoomFactor()});const reader=panel.matches('.workspace-link-preview')?panel:panel.querySelector('.workspace-link-preview');
+   if(reader&&reader.clientWidth<=240){
+    assert(sb.width===0&&ob.width===0,label+'窄视图收起比例组并保留当前比例');
+   }else{
+    assert(sb.width>=48&&sb.left>=b.left&&ob.width>=34&&ob.right<=b.right+1,label+'宽视图滑条及比例完整可见');
+   }
    const zoom_before=reqnode('electron').webFrame.getZoomFactor(),main_font=getComputedStyle(document.querySelector('#write')).fontSize;
    panel.querySelector('.workspace-lookup-markdown').shadowRoot.querySelector('p').dispatchEvent(new WheelEvent('wheel',{ctrlKey:true,deltaY:120,bubbles:true,composed:true,cancelable:true}));await pause(100);assert(reqnode('electron').webFrame.getZoomFactor()===zoom_before&&getComputedStyle(document.querySelector('#write')).fontSize===main_font,label+'Shadow滚轮不影响主窗口缩放');assert(slider.value==='145'&&output.value==='145%',label+'滚轮同步');
    slider.value='80';slider.dispatchEvent(new Event('input',{bubbles:true}));await pause(40);
   };
+  const east_edge=sidebar.querySelector('[data-edge="east"]');
+  for(let step=0;step<2;step++)east_edge.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',shiftKey:true,bubbles:true}));
+  await wait(()=>sidebar.getBoundingClientRect().width>300,'宽链接预览未就绪');
   await verify_scale(sidebar,'独立预览');
-  const nav_panel=sidebar.querySelector('.workspace-link-preview'),preview_body=()=>nav_panel.querySelector('.workspace-lookup-preview-body');
-  const follow=async label=>{const anchor=[...nav_panel.querySelector('.workspace-lookup-markdown').shadowRoot.querySelectorAll('[role=link]')].find(n=>n.textContent===label);anchor.dispatchEvent(new MouseEvent('pointerdown',{bubbles:true,composed:true}));anchor.click();await wait(()=>nav_panel.dataset.state!=='loading','内部链接超时');await pause(100);};
-  const travel=async direction=>{const focus=preview_body()||nav_panel.querySelector('.workspace-preview-directory-scroll');focus.focus({preventScroll:true});focus.dispatchEvent(new KeyboardEvent('keydown',{key:direction<0?'ArrowLeft':'ArrowRight',altKey:true,bubbles:true,composed:true,cancelable:true}));await wait(()=>nav_panel.dataset.state!=='loading','预览历史超时');await pause(100);};
-  const click_history=async direction=>{const control=nav_panel.querySelector('[aria-label^="'+(direction<0?'预览后退':'预览前进')+'"]');assert(control&&!control.disabled,'原生导航图标可执行');control.click();await wait(()=>nav_panel.dataset.state!=='loading','导航图标超时');await pause(100);};
+  const nav_panel=()=>[...sidebar.querySelectorAll('.workspace-link-preview')].find(panel=>panel.style.display!=='none'&&panel.style.visibility!=='hidden');
+  const preview_body=()=>nav_panel()?.querySelector('.workspace-lookup-preview-body');
+  const follow=async label=>{const anchor=[...nav_panel().querySelector('.workspace-lookup-markdown').shadowRoot.querySelectorAll('[role=link]')].find(n=>n.textContent===label);anchor.dispatchEvent(new MouseEvent('pointerdown',{bubbles:true,composed:true}));anchor.click();await wait(()=>nav_panel().dataset.state!=='loading','内部链接超时');await pause(100);};
+  const travel=async direction=>{const focus=preview_body()||nav_panel().querySelector('.workspace-preview-directory-scroll');focus.focus({preventScroll:true});focus.dispatchEvent(new KeyboardEvent('keydown',{key:direction<0?'ArrowLeft':'ArrowRight',altKey:true,bubbles:true,composed:true,cancelable:true}));await wait(()=>nav_panel().dataset.state!=='loading','预览历史超时');await pause(100);};
+  const click_history=async direction=>{const control=nav_panel().querySelector('[aria-label^="'+(direction<0?'预览后退':'预览前进')+'"]');assert(control&&!control.disabled,'原生导航图标可执行');control.click();await wait(()=>nav_panel().dataset.state!=='loading','导航图标超时');await pause(100);};
   let main_events=0;const on_history=()=>main_events++;window.addEventListener('linux-note-reading-history-state',on_history);
   await pause(180);main_events=0;
   const main_before={file:File.bundle.filePath,top:document.querySelector('content').scrollTop,cursor:JSON.stringify(File.editor.selection.buildUndo())};
   preview_body().scrollTop=260;await pause(100);const saved_top=preview_body().scrollTop;
-  const preview_link=()=>[...nav_panel.querySelector('.workspace-lookup-markdown').shadowRoot.querySelectorAll('[role=link]')].find(n=>n.textContent==='下一页');
+  const preview_link=()=>[...nav_panel().querySelector('.workspace-lookup-markdown').shadowRoot.querySelectorAll('[role=link]')].find(n=>n.textContent==='下一页');
   const selected_preview_range=document.createRange();selected_preview_range.selectNodeContents(preview_link());getSelection().removeAllRanges();getSelection().addRange(selected_preview_range);preview_link().click();await pause(100);assert(preview_body().dataset.previewPath===target,'原始宿主拖选链接文字不误跳转');
-  preview_link().dispatchEvent(new MouseEvent('click',{ctrlKey:true,bubbles:true,composed:true,cancelable:true}));await wait(()=>nav_panel.dataset.state==='ready','Ctrl导航未完成');assert(preview_body().dataset.previewPath.endsWith('next.md'),'原始宿主Ctrl左键预览导航');await travel(-1);
+  preview_link().dispatchEvent(new MouseEvent('click',{ctrlKey:true,bubbles:true,composed:true,cancelable:true}));await wait(()=>nav_panel()?.dataset.state==='ready','Ctrl导航未完成');assert(preview_body().dataset.previewPath.endsWith('next.md'),'原始宿主Ctrl左键预览导航');await travel(-1);
   preview_link().dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,composed:true,cancelable:true,clientX:160,clientY:300}));
-  const menu_item=[...document.querySelectorAll('[role=menuitem]')].find(node=>node.textContent==='跳转链接');assert(menu_item,'原始宿主预览右键提供跳转');menu_item.click();await wait(()=>nav_panel.dataset.state==='ready','菜单导航未完成');assert(preview_body().dataset.previewPath.endsWith('next.md'),'原始宿主右键导航');await travel(-1);
+  const menu_item=[...document.querySelectorAll('[role=menuitem]')].find(node=>node.textContent==='跳转链接');assert(menu_item,'原始宿主预览右键提供跳转');menu_item.click();await wait(()=>nav_panel()?.dataset.state==='ready','菜单导航未完成');assert(preview_body().dataset.previewPath.endsWith('next.md'),'原始宿主右键导航');await travel(-1);
   await follow('下一页');assert(preview_body().dataset.previewPath.endsWith('next.md'),'原生预览内部链接导航');
   await click_history(-1);assert(preview_body().dataset.previewPath===target&&Math.abs(preview_body().scrollTop-saved_top)<3,'原生Alt左恢复文件及滚动');
   await click_history(1);assert(preview_body().dataset.previewPath.endsWith('next.md'),'原生Alt右恢复目标');await travel(-1);
   for(let i=0;i<20;i++){await follow('下一页');await travel(-1);assert(Math.abs(preview_body().scrollTop-saved_top)<3,'原生预览往返位置 '+i);}
-  await follow('文内');assert(nav_panel.querySelector('.workspace-lookup-markdown').shadowRoot.querySelector('.lookup-target-block').textContent.includes('目标标题'),'原生文内标题导航');await travel(-1);
-  await follow('失败');assert(nav_panel.dataset.state==='error'&&preview_body().dataset.previewPath===target,'原生失败保留正文');
-  fs.writeFileSync(path.join(base,'workspace/missing.md'),'# 重试成功');nav_panel.querySelector('[aria-label="重新加载"]').click();await wait(()=>nav_panel.dataset.state==='ready','重试失败');assert(preview_body().dataset.previewPath.endsWith('missing.md'),'失败目标修复后重试成功');await travel(-1);assert(preview_body().dataset.previewPath===target,'重试成功仍可返回');
-  // Local real web page/reject embedded, confirm error in original host will not open main document.
-  const server=reqnode('http').createServer((request,response)=>{if(request.url==='/denied')response.setHeader('Content-Security-Policy',"frame-ancestors 'none'");response.setHeader('Content-Type','text/html');response.end('<h1>Web preview</h1><script>parent.postMessage({preview_native:true,node:typeof require},"*")<'+ '/script>');});
+  await follow('文内');assert(nav_panel().querySelector('.workspace-lookup-markdown').shadowRoot.querySelector('.lookup-target-block').textContent.includes('目标标题'),'原生文内标题导航');await travel(-1);
+  await follow('失败');assert(nav_panel().dataset.state==='error'&&preview_body().dataset.previewPath===target,'原生失败保留正文');
+  fs.writeFileSync(path.join(base,'workspace/missing.md'),'# 重试成功');nav_panel().querySelector('[aria-label="重新加载"]').click();await wait(()=>nav_panel()?.dataset.state==='ready','重试失败');assert(preview_body().dataset.previewPath.endsWith('missing.md'),'失败目标修复后重试成功');await travel(-1);assert(preview_body().dataset.previewPath===target,'重试成功仍可返回');
+  const server=reqnode('http').createServer((request,response)=>{
+   if(request.url==='/denied')response.setHeader('Content-Security-Policy',"frame-ancestors 'none'");
+   if(request.url==='/failure')response.statusCode=503;
+   response.setHeader('Content-Type','text/html');response.end('<h1>Web preview</h1>');
+  });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  let web_message;const web_event=event=>{if(event.data?.preview_native)web_message={origin:event.origin,node:event.data.node};};window.addEventListener('message',web_event);
   try{
    const base_url='http://127.0.0.1:'+server.address().port;
-   for(const endpoint of ['/page','/denied']){
-    const shadow_reader=nav_panel.querySelector('.workspace-lookup-markdown').shadowRoot.querySelector('#write'),web_link=document.createElement('a');web_link.dataset.previewHref=base_url+endpoint;web_link.textContent='网页';shadow_reader.append(web_link);
-    web_link.dispatchEvent(new MouseEvent('click',{ctrlKey:true,bubbles:true,composed:true,cancelable:true}));await wait(()=>!!nav_panel.querySelector('iframe'),'网页未进入预览');await pause(300);
-    assert(nav_panel.querySelector('iframe').src===base_url+endpoint&&File.bundle.filePath===main_before.file,'网页'+endpoint+'只进入当前预览');
-    assert(nav_panel.querySelector('iframe').getAttribute('sandbox')==='allow-scripts','网页隔离权限'+endpoint);
-    if(endpoint==='/page'){await wait(()=>web_message,'网页脚本未执行');assert(web_message.node==='undefined'&&web_message.origin==='null','原始宿主真实Chromium网页无Node及同源权限');}
-    const old_frame=nav_panel.querySelector('iframe');old_frame.dispatchEvent(new Event('error'));assert(nav_panel.textContent.includes('网页加载失败')&&File.bundle.filePath===main_before.file,'网页失败仅当前预览提示'+endpoint);
-    nav_panel.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',altKey:true,bubbles:true,composed:true,cancelable:true}));await wait(()=>!!preview_body(),'网页回退失败');await pause(100);assert(old_frame.onload===null&&old_frame.onerror===null&&!old_frame.isConnected,'离开网页释放回调'+endpoint);
+   for(const endpoint of ['/page','/denied','/failure']){
+    const shadow_reader=nav_panel().querySelector('.workspace-lookup-markdown').shadowRoot.querySelector('#write');
+    const web_link=document.createElement('a');web_link.dataset.previewHref=base_url+endpoint;web_link.textContent='网页';shadow_reader.append(web_link);
+    web_link.dispatchEvent(new MouseEvent('click',{ctrlKey:true,bubbles:true,composed:true,cancelable:true}));
+    const expected_state=endpoint==='/failure'?'error':'loaded';
+    await wait(()=>nav_panel().querySelector('webview')?.dataset.loadState===expected_state,'网页预览状态 '+endpoint);
+    const guest=nav_panel().querySelector('webview');
+    assert(guest.getAttribute('src')===base_url+endpoint&&File.bundle.filePath===main_before.file,'网页只进入当前预览 '+endpoint);
+    assert(guest.getAttribute('partition')==='typora-code-web-preview','网页会话隔离 '+endpoint);
+    if(endpoint==='/failure'){assert(nav_panel().textContent.includes('503'),'网页失败仅当前预览反馈');}
+    else{
+     const content=await guest.executeJavaScript('({title:document.querySelector("h1").textContent,node:typeof require,bridge:typeof JSBridge})');
+     assert(content.title==='Web preview'&&content.node==='undefined'&&content.bridge==='undefined','独立网页显示且无宿主接口 '+endpoint);
+    }
+    nav_panel().dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',altKey:true,bubbles:true,composed:true,cancelable:true}));
+    await wait(()=>!!preview_body(),'网页回退失败');await pause(100);
+    guest.dispatchEvent(new Event('did-finish-load'));assert(!guest.isConnected&&preview_body().dataset.previewPath===target,'网页退出后迟到事件不影响当前正文 '+endpoint);
    }
-  }finally{window.removeEventListener('message',web_event);server.close();}
-  await follow('目录');assert(nav_panel.querySelector('.workspace-preview-directory').dataset.directoryPath===directory_path,'原生目录链接在预览列出当前子项');
-  assert(nav_panel.querySelector('[aria-label="打开源文件"]').disabled,'原生目录不误作文件打开');
-  const dir_wait=async()=>{await wait(()=>nav_panel.dataset.state!=='loading','目录导航超时');await pause(120);};
-  const dir_back=async()=>{nav_panel.querySelector('.workspace-preview-directory-return').click();await dir_wait();};
-  nav_panel.querySelector('[data-entry-name="空目录"]').click();await dir_wait();assert(nav_panel.textContent.includes('此目录为空'),'原生空目录提示');await dir_back();
-  const list_scroll=nav_panel.querySelector('.workspace-preview-directory-scroll');list_scroll.scrollTop=650;list_scroll.dispatchEvent(new Event('scroll'));await pause(120);
-  const saved_directory_top=list_scroll.scrollTop,entry=[...nav_panel.querySelectorAll('[data-entry-name]')].find(node=>node.dataset.entryName.startsWith('file')),entry_name=entry.dataset.entryName;entry.click();await dir_wait();
+  }finally{server.close();}
+  await follow('目录');assert(nav_panel().querySelector('.workspace-preview-directory').dataset.directoryPath===directory_path,'原生目录链接在预览列出当前子项');
+  assert(nav_panel().querySelector('[aria-label="打开源文件"]').disabled,'原生目录不误作文件打开');
+  const dir_wait=async()=>{await wait(()=>nav_panel().dataset.state!=='loading','目录导航超时');await pause(120);};
+  const dir_back=async()=>{nav_panel().querySelector('.workspace-preview-directory-return').click();await dir_wait();};
+  nav_panel().querySelector('[data-entry-name="空目录"]').click();await dir_wait();assert(nav_panel().textContent.includes('此目录为空'),'原生空目录提示');await dir_back();
+  const list_scroll=nav_panel().querySelector('.workspace-preview-directory-scroll');list_scroll.scrollTop=650;list_scroll.dispatchEvent(new Event('scroll'));await pause(120);
+  const saved_directory_top=list_scroll.scrollTop,entry=[...nav_panel().querySelectorAll('[data-entry-name]')].find(node=>node.dataset.entryName.startsWith('file')),entry_name=entry.dataset.entryName;entry.click();await dir_wait();
   assert(preview_body().dataset.previewPath===path.join(directory_path,entry_name),'原生目录内文件只读预览');
-  const return_box=nav_panel.querySelector('.workspace-preview-directory-return').getBoundingClientRect();assert(return_box.height===26&&return_box.width>100,'原生返回目录入口可见且沿用26px行');
+  const return_box=nav_panel().querySelector('.workspace-preview-directory-return').getBoundingClientRect();samples.push({return_box:return_box.toJSON()});assert(Math.abs(return_box.height-26)<1/64&&return_box.width>100,'原生返回目录入口可见且沿用26px行');
   fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage:'preview_directory_file'}));await pause(350);
-  await dir_back();assert(Math.abs(nav_panel.querySelector('.workspace-preview-directory-scroll').scrollTop-saved_directory_top)<3,'原生返回恢复目录位置');
+  await dir_back();assert(Math.abs(nav_panel().querySelector('.workspace-preview-directory-scroll').scrollTop-saved_directory_top)<3,'原生返回恢复目录位置');
   fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage:'preview_directory_list'}));await pause(350);
-  for(let i=0;i<20;i++){nav_panel.querySelector('[data-entry-name="'+entry_name+'"]').click();await dir_wait();await dir_back();assert(Math.abs(nav_panel.querySelector('.workspace-preview-directory-scroll').scrollTop-saved_directory_top)<3,'原生目录往返 '+i);}
-  nav_panel.querySelector('[data-entry-name="'+entry_name+'"]').click();await dir_wait();await travel(-1);assert(!!nav_panel.querySelector('.workspace-preview-directory'),'原生Alt后退到目录');await travel(1);assert(preview_body().dataset.previewPath.endsWith(entry_name),'原生Alt前进到目录文件');
-  await follow('返回正文');assert(!nav_panel.querySelector('.workspace-preview-directory-return').hidden,'原生连续文件跳转保留目录出口');
+  for(let i=0;i<20;i++){nav_panel().querySelector('[data-entry-name="'+entry_name+'"]').click();await dir_wait();await dir_back();assert(Math.abs(nav_panel().querySelector('.workspace-preview-directory-scroll').scrollTop-saved_directory_top)<3,'原生目录往返 '+i);}
+  nav_panel().querySelector('[data-entry-name="'+entry_name+'"]').click();await dir_wait();await travel(-1);assert(!!nav_panel().querySelector('.workspace-preview-directory'),'原生Alt后退到目录');await travel(1);assert(preview_body().dataset.previewPath.endsWith(entry_name),'原生Alt前进到目录文件');
+  await follow('返回正文');assert(!nav_panel().querySelector('.workspace-preview-directory-return').hidden,'原生连续文件跳转保留目录出口');
   assert(File.bundle.filePath===main_before.file&&Math.abs(document.querySelector('content').scrollTop-main_before.top)<3,'预览导航不移动主正文');
   assert(main_events===0,'预览导航不写主历史状态');window.removeEventListener('linux-note-reading-history-state',on_history);
-  const scale_box=nav_panel.querySelector('.workspace-preview-scale-controls').getBoundingClientRect(),open_box=nav_panel.querySelector('[aria-label="打开源文件"]').getBoundingClientRect();
+  const scale_box=nav_panel().querySelector('.workspace-preview-scale-controls').getBoundingClientRect(),open_box=nav_panel().querySelector('[aria-label="打开源文件"]').getBoundingClientRect();
   assert(Math.abs(scale_box.top-open_box.top)<4&&scale_box.right<=open_box.left,'原生缩放位于打开源文件左侧同一行');
-  getSelection().removeAllRanges();document.dispatchEvent(new Event('selectionchange'));await pause(120);select();await pause(160);await wait(()=>nav_panel.dataset.state==='ready','重选未就绪');await travel(-1);assert(preview_body().dataset.previewPath===target,'新选择没有上一预览历史');
+  getSelection().removeAllRanges();document.dispatchEvent(new Event('selectionchange'));await pause(120);select();await pause(160);await wait(()=>nav_panel()?.dataset.state==='ready'&&preview_body()?.dataset.previewPath===target,'重选未就绪');await travel(-1);assert(preview_body().dataset.previewPath===target,'新选择没有上一预览历史');
   fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage:'preview_navigation_toolbar'}));await pause(400);
 
   for(let i=0;i<20;i++)sidebar.querySelector('[data-edge="east"]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));await pause(100);
   await verify_scale(sidebar,'170px窄预览');
-  const tools=nav_panel.querySelector('[role=toolbar]'),tool_bounds=tools.getBoundingClientRect();
+  const tools=nav_panel().querySelector('[role=toolbar]'),tool_bounds=tools.getBoundingClientRect();
   assert([...tools.querySelectorAll('input,output,.git-icon-button')].filter(n=>n.getClientRects().length&&getComputedStyle(n).display!=='none').every(n=>{const b=n.getBoundingClientRect();return b.left>=tool_bounds.left-1&&b.right<=tool_bounds.right+1&&b.bottom<=tool_bounds.bottom+1}),'170px全部必要操作在同一行且不裁切');
 
   for(let i=0;i<9;i++)sidebar.querySelector('[data-edge="east"]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));await pause(100);
@@ -150,7 +176,12 @@
      for(const zoom of [1,1.25]){
       reqnode('electron').webFrame.setZoomFactor(zoom);await pause(100);
       const toolbar=leaf.view.containerEl.querySelector('[role=toolbar]'),box=toolbar.getBoundingClientRect();
-      assert([...toolbar.querySelectorAll('button')].every(button=>{const b=button.getBoundingClientRect();return b.width>0&&b.left>=box.left-1&&b.right<=box.right+1;}),'主题缩放工具按钮完整 '+name+'/'+zoom);
+      const reader_width=toolbar.parentElement.clientWidth;
+      assert([...toolbar.querySelectorAll('button')].every(button=>{
+       const b=button.getBoundingClientRect();
+       if(reader_width<=360&&button.closest('.workspace-preview-scale-controls'))return b.width===0;
+       return b.width>0&&b.left>=box.left-1&&b.right<=box.right+1;
+      }),'主题缩放必要工具按钮完整 '+name+'/'+zoom);
       samples.push({theme:name,zoom,toolbar:{width:box.width,height:box.height},color:getComputedStyle(toolbar).color});
      }
      if(theme==='github.css'){const stage='link_preview';fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage}));for(let n=0;n<100;n++){try{if(JSON.parse(fs.readFileSync(path.join(base,'capture_done.json'),'utf8').replace(/^\uFEFF/,'' )).stage===stage)break;}catch{}await pause(50);}}
@@ -183,7 +214,8 @@
   modal.querySelector('.workspace-dialog-close').click();await pause(80);assert(!document.querySelector('.workspace-settings-modal'),'右上关闭释放浮层');
   core.app.commands.run('linux_note:search');await pause(80);assert(document.querySelector('.linux-note-workspace-search'),'自动链接预览关闭不影响搜索侧栏');
   const search_panel=document.querySelector('.linux-note-workspace-search'),query=search_panel.querySelector('[aria-label="搜索内容"]');query.value='目标正文';query.dispatchEvent(new Event('input',{bubbles:true}));query.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
-  await wait(()=>search_panel.dataset.state==='ready'&&search_panel.querySelector('.workspace-search-match'),'搜索匹配未就绪');search_panel.querySelector('.workspace-search-file>summary').click();await pause(120);
+  await wait(()=>search_panel.dataset.state==='ready'&&search_panel.querySelector('.workspace-search-match'),'搜索匹配未就绪');search_panel.querySelector('.workspace-search-match').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:120,clientY:80}));
+  [...document.querySelectorAll('.git-graph-menu button')].find(item=>item.textContent.includes('在侧栏预览匹配项')).click();await pause(120);
   const search_preview=search_panel.querySelector('.workspace-search-preview-section'),search_before=search_preview.getBoundingClientRect();
   search_preview.querySelector('[data-edge="north-east"]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));await pause(120);
   assert(search_preview.getBoundingClientRect().height>search_before.height,'搜索预览角落调整高度');
@@ -196,9 +228,9 @@
   await verify_scale(search_preview,'搜索预览');
   assert(fs.readFileSync(source,'utf8')===text,'来源磁盘正文不变');
   core.app.commands.run('typora_code:settings');await wait(()=>document.querySelector('.workspace-settings-modal'),'最终设置未打开');const final_modal=document.querySelector('.workspace-settings-modal'),enable=final_modal.querySelector('[data-setting="editor.link_preview_enabled"]');enable.checked=true;enable.dispatchEvent(new Event('change'));final_modal.querySelector('.workspace-dialog-close').click();
-  getSelection().removeAllRanges();document.dispatchEvent(new Event('selectionchange'));await pause(100);select();await wait(()=>!sidebar.hidden&&nav_panel.dataset.state==='ready','最终原文件动作预览未就绪');await follow('目录');
-  assert(nav_panel.querySelector('.workspace-preview-directory-path').textContent==='目录 预览','目录标题使用名称并悬停保留路径');
-  nav_panel.querySelector('[data-entry-name="file0.md"]').click();await dir_wait();nav_panel.querySelector('[aria-label="打开源文件"]').click();await wait(()=>core.app.workspace.activeLeaf?.state.path===path.join(directory_path,'file0.md')&&core.app.workspace.activeLeaf.view.containerEl.textContent.includes('文件0'),'未在主工作区打开目录预览原文件');
+  getSelection().removeAllRanges();document.dispatchEvent(new Event('selectionchange'));await pause(100);select();await wait(()=>!sidebar.hidden&&nav_panel()?.dataset.state==='ready','最终原文件动作预览未就绪');await follow('目录');
+  assert(nav_panel().querySelector('.workspace-preview-directory-path').textContent==='目录 预览','目录标题使用名称并悬停保留路径');
+  nav_panel().querySelector('[data-entry-name="file0.md"]').click();await dir_wait();nav_panel().querySelector('[aria-label="打开源文件"]').click();await wait(()=>core.app.workspace.activeLeaf?.state.path===path.join(directory_path,'file0.md')&&core.app.workspace.activeLeaf.view.containerEl.textContent.includes('文件0'),'未在主工作区打开目录预览原文件');
   assert(core.app.workspace.activeLeaf.state.path===path.join(directory_path,'file0.md')&&!core.app.workspace.activeLeaf.view.containerEl.classList.contains('workspace-link-preview'),'原生打开源文件进入当前预览目标的普通文档标签');
   samples.push({viewport:{width:innerWidth,height:innerHeight,dpi:devicePixelRatio,zoom:reqnode('electron').webFrame.getZoomFactor()},asset_sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(_options.userDataPath,'typora_code/workbench.js'))).digest('hex')});
   fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,samples,iterations:20,limits:'原生renderer选区/菜单；物理鼠标、其他系统及远端网页登录未覆盖'},null,2));

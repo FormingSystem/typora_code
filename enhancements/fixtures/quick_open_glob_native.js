@@ -1,6 +1,6 @@
 // Original host's file mode switch; files and windows are both held by the isolated runner.
 (async()=>{
- const fs=reqnode('fs'),path=reqnode('path'),crypto=reqnode('crypto'),base=__CASE_ROOT__,checks=[];
+ const fs=reqnode('fs'),path=reqnode('path'),crypto=reqnode('crypto'),base=__CASE_ROOT__,checks=[],samples=[];
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const wait=async(fn,label)=>{for(let i=0;i<400;i++){if(fn())return;await pause(20);}throw Error(label);};
  const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);};
@@ -12,7 +12,7 @@
   document.querySelector('.workspace-titlebar-search').click();
   const panel=document.querySelector('.workspace-quick-open:not(.workspace-recent-open)'),input=panel.querySelector('input'),regex=panel.querySelector('[aria-label="使用正则表达式"]'),glob=panel.querySelector('[aria-label="使用通配符"]');
   assert(regex.hidden&&glob.hidden,'功能首页隐藏模式按钮');
-  const query=async text=>{input.value=text;input.dispatchEvent(new Event('input'));await wait(()=>!panel.querySelector('.workspace-quick-open-status').textContent.includes('正在'),'匹配完成');};
+  const query=async text=>{input.value=text;input.dispatchEvent(new Event('input'));await wait(()=>!panel.querySelector('.workspace-quick-open-status').textContent.includes('正在'),'匹配完成 '+text+' / '+panel.hidden);};
   const names=()=>[...panel.querySelectorAll('.workspace-quick-open-name')].map(item=>item.textContent).sort().join(',');
   await query('*.c');await wait(()=>names().includes('.codecov.yml'),'默认上游模糊结果');
   assert(regex.getAttribute('aria-pressed')==='false'&&glob.getAttribute('aria-pressed')==='false'&&!panel.textContent.includes('正则表达式无效'),'默认双按钮关闭并采用上游模糊');
@@ -32,16 +32,22 @@
   await query('[');assert(panel.textContent.includes('括号不匹配'),'无效模式保留错误');await query('src/next.c');assert(names()==='next.c','错误后恢复');
   for(const type of ['keydown','keyup'])input.dispatchEvent(new KeyboardEvent(type,{key:'Escape',bubbles:true}));assert(panel.hidden,'Esc关闭');
   document.querySelector('.workspace-titlebar-search').click();await query('*.c');assert(glob.getAttribute('aria-pressed')==='true'&&names()==='main.c,next.c','重开保留当前模式');
-  await query('src/next.c');input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await wait(()=>files.current_file()===path.join(root,'src/next.c'),'打开C文件');assert(true,'共同文件服务打开目标');
-  const color=node=>{const value=getComputedStyle(node);return {bg:value.backgroundColor,fg:value.color,border:value.borderTopColor};},samples=[];
+  await query('src/next.c');input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await wait(()=>files.current_file()===path.join(root,'src/next.c')&&core.app.workspace.activeLeaf?.view?.editor?.models?.[0]?.getValue()==='fixture src/next.c','打开C文件');assert(true,'共同文件服务打开目标');
+  const color=node=>{const value=getComputedStyle(node);return {bg:value.backgroundColor,fg:value.color,border:value.borderTopColor};};
   const close=()=>{for(const type of ['keydown','keyup'])document.activeElement.dispatchEvent(new KeyboardEvent(type,{key:'Escape',bubbles:true}));};
-  for(const mode of ['light','dark']){
-   const theme='vscode_default_'+mode+'.css';await JSBridge.invoke('setting.setCurTheme',theme,'VSCODE_Default_'+mode);File.setTheme(theme);await pause(700);
-   await wait(()=>document.documentElement.dataset.workspaceColors===mode,'主题切换');
+  const palettes=[
+   {mode:'light',theme:'vscode_default_light.css',bg:'rgb(248, 248, 248)',border:'rgb(229, 229, 229)',input:'rgb(255, 255, 255)',focus:'rgb(0, 95, 184)'},
+   {mode:'dark',theme:'vscode_default_dark.css',bg:'rgb(34, 34, 34)',border:'rgb(49, 49, 49)',input:'rgb(49, 49, 49)',focus:'rgb(0, 120, 212)'},
+   {mode:'light_2026',theme:'vscode_2026_default_light.css',bg:'rgb(250, 250, 253)',border:'rgb(226, 226, 229)',input:'rgb(255, 255, 255)',focus:'rgb(0, 105, 204)'},
+   {mode:'dark_2026',theme:'vscode_2026_default_dark.css',bg:'rgb(32, 33, 34)',border:'rgb(42, 43, 44)',input:'rgb(25, 26, 27)',focus:'rgba(57, 148, 188, 0.7)'},
+  ];
+  for(const expected of palettes){
+   const {mode,theme}=expected;
+   await JSBridge.invoke('setting.setCurTheme',theme,theme.slice(0,-4));File.setTheme(theme);
+   await wait(()=>document.documentElement.dataset.workspacePalette===mode,'主题切换 '+mode);
    document.querySelector('.workspace-titlebar-search').click();await pause(150);
    const before=document.querySelector('#write').innerHTML;
-   const expected={bg:mode==='dark'?'rgb(32, 33, 34)':'rgb(250, 250, 253)',input:mode==='dark'?'rgb(25, 26, 27)':'rgb(255, 255, 255)',border:mode==='dark'?'rgb(42, 43, 44)':'rgb(226, 226, 229)',focus:mode==='dark'?'rgba(57, 148, 188, 0.7)':'rgb(0, 105, 204)'};
-   const inspect=(target,entry)=>{const row=target.querySelector('.workspace-quick-open-input-row');samples.push({mode,entry,panel:color(target),input:color(row)});assert(!target.hidden&&color(target).bg===expected.bg&&color(target).border===expected.border,'浮层颜色 '+mode+' '+entry);assert(color(row).bg===expected.input&&color(row).border===expected.focus,'输入/焦点颜色 '+mode+' '+entry);const box=row.getBoundingClientRect();assert(target.contains(document.elementFromPoint(box.left+10,box.top+10)),'实际命中 '+entry);};
+   const inspect=(target,entry)=>{const row=target.querySelector('.workspace-quick-open-input-row');samples.push({mode,entry,panel:color(target),input:color(row),focused:row.matches(':focus-within'),active:document.activeElement?.className});assert(!target.hidden&&color(target).bg===expected.bg&&color(target).border===expected.border,'浮层颜色 '+mode+' '+entry);assert(color(row).bg===expected.input&&color(row).border===expected.focus,'输入/焦点颜色 '+mode+' '+entry);const box=row.getBoundingClientRect();assert(target.contains(document.elementFromPoint(box.left+10,box.top+10)),'实际命中 '+entry);};
    inspect(panel,'顶栏首页');await query('*.c');await pause(160);inspect(panel,'文件查询');assert(glob.getAttribute('aria-pressed')==='true','主题切换保留搜索模式');
    close();core.app.commands.run('linux_note:open_recent');await pause(250);
    const recent=document.querySelector('.workspace-recent-open');inspect(recent,'打开最近');close();
@@ -50,5 +56,5 @@
   }
   fs.writeFileSync(path.join(base,'color_samples.json'),JSON.stringify(samples,null,2));
   fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,asset_sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(window._options.userDataPath,'typora_code/workbench.js'))).digest('hex'),css_sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(window._options.userDataPath,'typora_code/workspace.css'))).digest('hex'),limits:'隔离原始Typora DOM事件，未代表物理键鼠或其他平台。'},null,2));
- }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',error:String(error.stack),checks},null,2));}
+ }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',error:String(error.stack),checks,samples},null,2));}
 })();
