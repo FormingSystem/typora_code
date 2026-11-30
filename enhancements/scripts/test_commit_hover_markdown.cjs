@@ -1,7 +1,7 @@
 // R053: Real Chromium pointer opens the production floating layer; the main content theme pollutes, Markdown security and geometry are checked against actual DOM.
 const {app,BrowserWindow}=require('electron');
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const evidence=path.resolve(__dirname,'../../.cache/commit_hover_ui_'+Date.now());fs.mkdirSync(evidence,{recursive:true});
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
+const evidence=fs.mkdtempSync(path.join(os.tmpdir(),'commit_hover_ui_'));
 app.setPath('userData',path.join(evidence,'user_data'));app.disableHardwareAcceleration();
 let win;const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms)),samples=[];
 app.whenReady().then(async()=>{

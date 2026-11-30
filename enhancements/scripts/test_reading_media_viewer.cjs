@@ -65,7 +65,7 @@ app.whenReady().then(async()=>{
  await evaluate(`document.querySelector('content').scrollTop=large.offsetHeight/2`);await delay(100);
  await check(`!document.querySelector('.reading-image-open').hidden`,"Image controls remain available at the reading viewport edge while hovering a tall image");
  await evaluate(`document.querySelector('content').scrollTop=0;document.body.classList.add('dark')`);await delay(150);await click('.reading-image-open');await until(`document.querySelector('.reading-media-viewer')?.dataset.theme==='dark'`);
- const evidence=path.resolve(__dirname,'../../.cache/reading_media_viewer_ui');fs.mkdirSync(evidence,{recursive:true});await click('[data-action="fit"]');fs.writeFileSync(path.join(evidence,'image_dark.png'),(await win.webContents.capturePage()).toPNG());
+ const evidence=fixture;await click('[data-action="fit"]');fs.writeFileSync(path.join(evidence,'image_dark.png'),(await win.webContents.capturePage()).toPNG());
  win.setSize(440,540);await delay(150);
  await check(`(()=>{const c=document.querySelector('.reading-media-canvas').getBoundingClientRect();return [...document.querySelectorAll('.reading-media-header button')].every(n=>{const b=n.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&b.bottom<=c.top})})()`,"Narrow toolbar wraps without covering canvas or controls");
  fs.writeFileSync(path.join(evidence,'image_narrow.png'),(await win.webContents.capturePage()).toPNG());

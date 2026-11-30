@@ -36,11 +36,12 @@ app.whenReady().then(async () => {
     const parent={toggleTab(path){const leaf=leaves.find(item=>item.state.path===path);leaf.view.onOpen();return leaf;},removeTab(path){const index=leaves.findIndex(leaf=>leaf.state.path===path);if(index>=0){const leaf=leaves.splice(index,1)[0];leaf.view.onClose();if(core.app.workspace.activeLeaf===leaf)core.app.workspace.activeLeaf={parent};}},appendChild(leaf){leaves.push(leaf);document.querySelector('#host').append(leaf.view.containerEl);leaf.view.start=()=>{leaf.view.status.textContent='现有终端输出';};leaf.view.onOpen();}};
     core.app.workspace.activeLeaf={parent};core.app.workspace.createLeaf=({type,state})=>{const leaf={state,parent};leaf.view=factories.get(type)(leaf);leaf.view.start=()=>{leaf.view.status.textContent="fixture output";};window.view=leaf.view;return leaf;};
     const host={core,fs:require('node:fs'),path_api:require('node:path'),process_api:process,context_path:()=>${JSON.stringify(root)},workspace_path:()=>${JSON.stringify(root)},runner:()=>({run:()=>new Promise(resolve=>window.resolve_terminal_root=resolve)})};
-    localStorage.setItem('linux-note-terminal:v1:',JSON.stringify({profile:'cmd',location:'panel'}));window.terminal_host=host;window.terminal_binding=terminal_qa.bind_terminal_workspace(host);window.entry=await terminal_binding.open(${JSON.stringify(root)},'cmd');window.view=entry.surface;
+    localStorage.setItem('linux-note-terminal:v1:',JSON.stringify({profile:'cmd',location:'panel'}));window.terminal_host=host;window.terminal_binding=terminal_qa.bind_terminal_workspace(host);window.initial_terminal_registrations=terminal_registrations;window.initial_terminal_commands=[...terminal_commands.keys()].sort();window.entry=await terminal_binding.open(${JSON.stringify(root)},'cmd');window.view=entry.surface;
     window.output_text=()=>Array.from({length:view.term.buffer.active.length},(_,index)=>view.term.buffer.active.getLine(index)?.translateToString()).join('\\n');
     view.term.write('PRESERVED_OUTPUT\\r\\n\\x1b[31mANSI_RED\\x1b[0m \\x1b[92mANSI_BRIGHT_GREEN\\x1b[0m\\r\\nREADING_POSITION',()=>{window.output_ready=true;});
   })()`);
   await wait('window.output_ready === true'); await assert_palette('rgb(255, 255, 255)', 'rgb(51, 51, 51)', '#cd3131', '#add6ff');
+  for(const action of ['terminal','terminal_log_save','terminal_log_start','terminal_log_stop'])assert(await evaluate(`terminal_commands.has('linux_note:'+${JSON.stringify(action)})`));
   const baseline = await evaluate('output_text()'); const rows = await evaluate('view.term.rows');
   assert(baseline.includes('ANSI_RED') && baseline.includes('READING_POSITION'));
   await evaluate('view.term.select(0,0,16);view.term.focus()'); await delay(100);
@@ -98,7 +99,7 @@ app.whenReady().then(async () => {
   assert(await evaluate('terminal_leaves.length===0&&terminal_factories.size===0'));
   checks.push('late repository resolution and commands after disposal cannot recreate terminal sessions');
   await evaluate('window.terminal_binding=terminal_qa.bind_terminal_workspace(terminal_host);void 0');
-  assert(await evaluate('terminal_factories.size===1&&terminal_registrations===14&&document.querySelectorAll("[data-workspace-terminal-style]").length===1'));
+  assert(await evaluate('terminal_factories.size===1&&terminal_registrations===initial_terminal_registrations&&JSON.stringify([...terminal_commands.keys()].sort())===JSON.stringify(initial_terminal_commands)&&document.querySelectorAll("[data-workspace-terminal-style]").length===1'));
   await evaluate('(async()=>{localStorage.removeItem("linux-note-terminal:v1:");await terminal_binding.open(terminal_host.context_path());})()');await delay(100);
   assert(await evaluate('document.querySelector(".typora-terminal-panel")&&!document.querySelector(".typora-terminal-panel").hidden&&terminal_leaves.length===0'));
   await evaluate('terminal_commands.get("linux_note:terminal_move_editor").callback();void 0');await delay(50);

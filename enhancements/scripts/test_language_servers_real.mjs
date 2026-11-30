@@ -8,6 +8,8 @@ import {build} from 'esbuild';
 const manifest_path=process.env.TYPORA_LANGUAGE_TEST_MANIFEST;
 if(!manifest_path)throw Error('请设置TYPORA_LANGUAGE_TEST_MANIFEST，提供专属测试目录与真实语言服务配置。');
 const manifest=JSON.parse(await fs.readFile(manifest_path,'utf8')),node=createRequire(import.meta.url);
+assert.ok(Array.isArray(manifest.languages) && manifest.languages.length > 0,
+  'A language test manifest must include at least one configured language server.');
 const bundle=await build({entryPoints:['src/language_analysis_service.ts'],bundle:true,platform:'node',format:'esm',write:false});
 const api=await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
 const results=[],flatten=items=>items.flatMap(item=>[item,...flatten(item.children)]);

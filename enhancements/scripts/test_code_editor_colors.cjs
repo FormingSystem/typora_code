@@ -3,7 +3,7 @@ const base=fs.mkdtempSync(path.join(os.tmpdir(),'code_editor_colors_'));app.setP
 app.whenReady().then(async()=>{
  view=new BrowserWindow({show:false,webPreferences:{nodeIntegration:true,contextIsolation:false,backgroundThrottling:false,offscreen:true}});
  await view.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(`<style>.CodeMirror-cursor{border-left:1px solid black}.CodeMirror-selected{background:#ddd}.CodeMirror-gutters{background:white}.cm-searching{background:yellow}.CodeMirror-selectedtext{background:blue}</style><div id="write"><p id="body">正文</p><div class="md-fences"><div class="CodeMirror"><div class="CodeMirror-cursor CodeMirror-overwrite"></div><div class="CodeMirror-selected"></div><div class="CodeMirror-gutters"></div><div class="CodeMirror-activeline-gutter"><div class="CodeMirror-linenumber">1</div></div><div class="CodeMirror-activeline-background"></div><pre class="CodeMirror-line"><span class="cm-variable">p = plain;</span><span class="cm-searching">find</span><span class="CodeMirror-matchingbracket">(</span><span class="CodeMirror-composing">输入</span></pre></div></div><div class="md-diagram"><svg></svg></div></div>`));
- const bundle=await build({stdin:{contents:'export * from "./src/reading_code_theme"; export {markdown_theme_rules,markdown_scoped_theme_rules} from "./src/workspace_markdown_theme";',resolveDir:path.join(__dirname,'..')},bundle:true,write:false,format:'iife',globalName:'api',loader:{'.wasm':'binary'}});
+ const bundle=await build({stdin:{contents:'export * from "./src/reading_code_theme"; export {markdown_theme_rules,markdown_scoped_theme_rules,observe_markdown_theme} from "./src/workspace_markdown_theme";',resolveDir:path.join(__dirname,'..')},bundle:true,write:false,format:'iife',globalName:'api',loader:{'.wasm':'binary'}});
  await view.webContents.executeJavaScript(bundle.outputFiles[0].text);
  const results=await view.webContents.executeJavaScript(`(async()=>{
  const data=await api.load_code_themes(),style=document.createElement('style');style.textContent=data.css;document.head.append(style);
@@ -27,20 +27,21 @@ app.whenReady().then(async()=>{
   const root=document.documentElement,theme=document.createElement('style');theme.textContent=${JSON.stringify(dark_css)};document.head.append(theme);root.dataset.workspaceColors='dark';
   const release=await api.bind_code_theme(),cm=document.querySelector('.CodeMirror');cm.classList.add('CodeMirror-focused');
   const span=document.querySelector('.CodeMirror-line span');span.className='cm-keyword';
-  const color=(node,key)=>getComputedStyle(node).getPropertyValue(key),read=()=>({identity:root.dataset.workspaceCodeTheme,bg:color(cm,'background-color'),cursor:color(cm.querySelector('.CodeMirror-cursor'),'border-left-color'),selection:color(cm.querySelector('.CodeMirror-selected'),'background-color'),keyword:color(span,'color')});
+  const color=(node,key)=>getComputedStyle(node).getPropertyValue(key),read=()=>({identity:root.dataset.workspaceCodeTheme,bg:color(cm.closest('.md-fences'),'background-color'),inner:color(cm,'background-color'),cursor:color(cm.querySelector('.CodeMirror-cursor'),'border-left-color'),selection:color(cm.querySelector('.CodeMirror-selected'),'background-color'),keyword:color(span,'color')});
   const dark=read(),host=document.body.appendChild(document.createElement('div')),shadow=host.attachShadow({mode:'open'});shadow.innerHTML='<style>'+api.markdown_theme_rules()+'</style><div id=write><pre><code><span class=cm-keyword>if</span></code></pre></div>';
+  const unwatch=api.observe_markdown_theme(()=>{shadow.querySelector('style').textContent=api.markdown_theme_rules();});
   const preview={bg:color(shadow.querySelector('pre'),'background-color'),keyword:color(shadow.querySelector('span'),'color')};
   theme.remove();await new Promise(r=>setTimeout(r,60));const night=read();
   document.head.append(theme);await new Promise(r=>setTimeout(r,60));const restored=read();
   theme.textContent=${JSON.stringify(light_css)};root.dataset.workspaceColors='light';await new Promise(r=>setTimeout(r,250));const light=read();
   const light_preview={bg:color(shadow.querySelector('pre'),'background-color'),keyword:color(shadow.querySelector('span'),'color')};
-  const debug={declared:getComputedStyle(root).getPropertyValue('--workspace-code-theme'),computed:api.workspace_code_theme()};release();theme.remove();host.remove();return {dark,preview,night,restored,light,light_preview,debug};
+  const debug={declared:getComputedStyle(root).getPropertyValue('--workspace-code-theme'),computed:api.workspace_code_theme()};unwatch();release();theme.remove();host.remove();return {dark,preview,night,restored,light,light_preview,debug};
  })()`);
- assert.deepEqual(palette.dark,{identity:'dark_2026',bg:'rgb(18, 19, 20)',cursor:'rgb(187, 190, 191)',selection:'rgba(39, 103, 130, 0.867)',keyword:'rgb(255, 123, 114)'});
- assert.deepEqual(palette.preview,{bg:'rgb(18, 19, 20)',keyword:'rgb(255, 123, 114)'});
+ assert.deepEqual(palette.dark,{identity:'dark_2026',bg:'rgb(21, 27, 35)',inner:'rgba(0, 0, 0, 0)',cursor:'rgb(187, 190, 191)',selection:'rgba(39, 103, 130, 0.867)',keyword:'rgb(255, 123, 114)'});
+ assert.deepEqual(palette.preview,{bg:'rgb(21, 27, 35)',keyword:'rgb(255, 123, 114)'});
  assert.equal(palette.night.identity,'dark');assert.equal(palette.night.bg,'rgb(31, 31, 31)');assert.equal(palette.night.cursor,'rgb(174, 175, 173)');assert.deepEqual(palette.restored,palette.dark);
- assert.deepEqual(palette.light,{identity:'light_2026',bg:'rgb(255, 255, 255)',cursor:'rgb(32, 32, 32)',selection:'rgba(0, 105, 204, 0.25)',keyword:'rgb(207, 34, 46)'});
- assert.deepEqual(palette.light_preview,{bg:'rgb(255, 255, 255)',keyword:'rgb(207, 34, 46)'});
+ assert.deepEqual(palette.light,{identity:'light_2026',bg:'rgb(246, 248, 250)',inner:'rgba(0, 0, 0, 0)',cursor:'rgb(32, 32, 32)',selection:'rgba(0, 105, 204, 0.25)',keyword:'rgb(207, 34, 46)'});
+ assert.deepEqual(palette.light_preview,{bg:'rgb(246, 248, 250)',keyword:'rgb(207, 34, 46)'});
  const scoped=await view.webContents.executeJavaScript(`(async()=>{
   const release=await api.bind_code_theme(),root=document.documentElement,container=document.createElement('div'),style=document.createElement('style');
   container.className='fixture-reader';container.innerHTML='<pre><code><span class="cm-keyword">if</span></code></pre>';document.body.append(container);
@@ -48,7 +49,7 @@ app.whenReady().then(async()=>{
   for(const identity of ['dark','dark_2026','light','light_2026']){
    root.dataset.workspaceCodeTheme=identity;style.textContent=api.markdown_scoped_theme_rules('.fixture-reader');
    const native=document.querySelector('.CodeMirror-line span');native.className='cm-keyword';
-   samples.push({identity,native:getComputedStyle(native).color,preview:getComputedStyle(container.querySelector('span')).color,native_bg:getComputedStyle(document.querySelector('.CodeMirror')).backgroundColor,preview_bg:getComputedStyle(container.querySelector('pre')).backgroundColor});
+   samples.push({identity,native:getComputedStyle(native).color,preview:getComputedStyle(container.querySelector('span')).color,native_bg:getComputedStyle(document.querySelector('.md-fences')).backgroundColor,preview_bg:getComputedStyle(container.querySelector('pre')).backgroundColor});
   }
   container.remove();style.remove();release();return samples;
  })()`);

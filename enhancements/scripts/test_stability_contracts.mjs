@@ -4,10 +4,26 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {build} from 'esbuild';
+import {editor_plugins} from './editor_bundle.cjs';
 
 const iterations=Number(process.env.TYPORA_STRESS_ITERATIONS||20);
 assert([20,100,1000].includes(iterations));
-const bundle=await build({stdin:{contents:'export * from "./src/workspace_native_trash";export {repository_head_label,parse_status} from "./src/git_graph_repository";export {bind_workspace_open_dialog} from "./src/workspace_open_dialog";',resolveDir:process.cwd()},bundle:true,platform:'node',format:'esm',write:false});
+const bundle=await build({
+  stdin: {
+    contents: [
+      'export * from "./src/workspace_native_trash";',
+      'export {repository_head_label, parse_status} from "./src/git_graph_repository";',
+      'export {bind_workspace_open_dialog} from "./src/workspace_open_dialog";',
+    ].join('\n'),
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  write: false,
+  loader: {'.css': 'text'},
+  plugins: editor_plugins(),
+});
 const api=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'typora_stability_'));
 const recycled=path.join(root,'recycled');fs.mkdirSync(recycled);

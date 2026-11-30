@@ -115,8 +115,10 @@ app.whenReady().then(async()=>{
  assert.equal((await evaluate('opened')).at(-1).to,'c'.repeat(40),'historical additions retain their historical diff');
  await evaluate(`graph_panel.from=scm_qa.INDEX;graph_panel.to=scm_qa.WORKTREE;graph_panel.open_diff({path:'new.md',status:'??'})`);
  assert.deepEqual((await evaluate('opened')).at(-1),{path:'new.md',from:'INDEX',to:'WORKTREE'},'explicit Graph Open Changes remains a diff');
- await evaluate(`panel.host.revision_text=async()=> 'tracked text';panel.host.open_document=(data,group,options)=>window.adjacent_options=options;panel.mark_reviewed=()=>{};window.adjacent_files=[{path:'tracked.md',status:'M'},{path:'new.md',status:'??'},{path:'new.txt',status:'A'}];void 0`);
+ await evaluate(`panel.host.revision_text=async()=> 'tracked text';window.image_sources=[];panel.host.revision_images=(root,revision,file)=>{image_sources.push({root,revision,file});return async()=>{throw Error('Navigation does not read image bytes')};};panel.host.open_document=(data,group,options)=>window.adjacent_options=options;panel.mark_reviewed=()=>{};window.adjacent_files=[{path:'tracked.md',status:'M'},{path:'new.md',status:'??'},{path:'new.txt',status:'A'}];void 0`);
  await evaluate(`scm_qa.git_source_control.prototype.open_file.call(scm,adjacent_files[0],scm_qa.INDEX,scm_qa.WORKTREE,adjacent_files)`);
+ assert.deepEqual(await evaluate('image_sources'),['INDEX','WORKTREE'].map(revision=>({root:repository,revision,file:'tracked.md'})), 'the comparison opens with each side bound to its Markdown version');
+ assert.equal(await evaluate('typeof window.adjacent_options?.adjacent'),'function','the tracked file comparison exposes adjacent navigation');
  await evaluate(`direct_opens.length=0;adjacent_options.adjacent(1);adjacent_options.adjacent(-1);void 0`);
  assert.deepEqual((await evaluate('direct_opens')).map(item=>item.file),['new.md','new.txt'],'previous/next file use the same default routing for new files');
  assert.equal(git('ls-files','--stage'),before_index,'opening files and mocked staging do not write index');assert.equal(fs.readFileSync(path.join(repository,'new.md'),'utf8'),'# New Markdown\n');

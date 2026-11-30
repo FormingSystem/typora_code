@@ -15,7 +15,9 @@
   editor.setPosition({lineNumber:4,column:8});
   const palettes=[['dark_2026','rgb(18, 19, 20)'],['light_2026','rgb(255, 255, 255)']];
   for(const [mode,color] of palettes){document.documentElement.style.setProperty('--workspace-code-theme',mode);window.dispatchEvent(new Event('resize'));await pause(500);const background=core.app.workspace.activeLeaf.view.editor.container.querySelector('.monaco-editor-background');assert(getComputedStyle(background).backgroundColor===color,'官方主题背景 '+mode+' '+getComputedStyle(background).backgroundColor);assert(editor.getPosition().lineNumber===4,'主题切换保留光标 '+mode);}
-  const clipboard=reqnode('electron').clipboard,old_clipboard=clipboard.readText();
+  const native_reqnode=window.reqnode,electron=native_reqnode('electron');
+  const clipboard={text:'',readText(){return this.text;},writeText(value){this.text=value;}};
+  window.reqnode=name=>name==='electron'?new Proxy(electron,{get(target,key){return key==='clipboard'?clipboard:target[key];}}):native_reqnode(name);
   try{
    await editor.getAction('editor.action.startFindReplaceAction').run();await pause(200);
    const editor_root=editor.getDomNode(),before=model.getValue();
@@ -52,7 +54,7 @@
    assert(!model.getAllDecorations().some(d=>d.options.inlineClassName==='source-inactive-region'),'修改立即清除旧淡化');
    await wait(()=>model.getAllDecorations().some(d=>d.options.inlineClassName==='source-inactive-region'&&d.range.startLineNumber===5),'宏切换后else淡化');assert(true,'宏切换重分析');
    assert(fs.readFileSync(file,'utf8')===text,'查找操作和分析未保存文件');
-  }finally{clipboard.writeText(old_clipboard);}
+  }finally{window.reqnode=native_reqnode;}
   fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,asset_sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(window._options.userDataPath,'typora_code/workbench.js'))).digest('hex'),limits:'隔离原始宿主DOM事件；未测物理键鼠、其他平台和第三方服务全部能力。'},null,2));
  }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',checks,error:String(error.stack)},null,2));}
 })();

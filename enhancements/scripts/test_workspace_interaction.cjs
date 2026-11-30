@@ -1,7 +1,7 @@
 // Real pointer + official CSS; UI is created by menu, active bar, tab adapter, and SCM instance.
 const {app,BrowserWindow}=require('electron');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
-const evidence=path.join(__dirname,'../../.cache/interaction_ui_'+Date.now());fs.mkdirSync(evidence,{recursive:true});
+const evidence=fs.mkdtempSync(path.join(os.tmpdir(),'interaction_ui_'));
 app.setPath('userData',fs.mkdtempSync(path.join(os.tmpdir(),'typora_interaction_')));app.disableHardwareAcceleration();
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));let win;const checks=[];
 app.whenReady().then(async()=>{

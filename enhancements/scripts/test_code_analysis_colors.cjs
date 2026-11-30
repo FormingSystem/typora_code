@@ -1,6 +1,9 @@
 // Real Monaco/TextMate/clangd combination; do not use protocol stand-ins to replace the final drawing.
-const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
-const base=path.resolve(__dirname,'..'),root=fs.mkdtempSync(path.join(os.tmpdir(),'typora_code_analysis_')),checks=[],samples=[];let win;
+const {app,BrowserWindow,Menu}=require('electron'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
+const station_switch=process.argv.indexOf('--isolated-clipboard');
+const [isolated_case,isolated_station]=station_switch<0?[]:process.argv.slice(station_switch+1);
+if(station_switch>=0&&(!isolated_case||!isolated_station))throw Error('Use run_file_clipboard_windows.ps1 -Editor');
+const base=path.resolve(__dirname,'..'),root=fs.mkdtempSync(path.join(isolated_case?path.join(isolated_case,'work'):os.tmpdir(),'typora_code_analysis_')),checks=[],samples=[];let win;
 app.setPath('userData',path.join(root,'profile'));app.disableHardwareAcceleration();
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const ev=source=>win.webContents.executeJavaScript(source);
@@ -8,10 +11,19 @@ const wait=async expression=>{for(let i=0;i<250;i++){if(await ev(expression))ret
 const code=['// 中文 😀','#define VALUE 7','typedef unsigned int port_t;','struct device { int state; };','int real(int arg) { return arg + VALUE; }',''].join('\n');
 fs.writeFileSync(path.join(root,'source.c'),code);
 app.whenReady().then(async()=>{
+ if(isolated_case) {
+   const shell=require('./clipboard_test_station.cjs').clipboard_station_shell(isolated_station);
+   assert.equal(await shell('[station_probe]::name()|ConvertTo-Json -Compress'),isolated_station);
+ }
+ Menu.setApplicationMenu(null);
  const bundle=await require('esbuild').build({plugins:require('./editor_bundle.cjs').editor_plugins(),stdin:{contents:`export {git_diff_editor} from './src/git_diff_editor';export * from './src/monaco_code_theme';export * from './src/reading_code_theme';export * from './src/source_semantic_tokens';export * from './src/workspace_document_symbols';export * from './src/language_service_settings';export * from './src/source_navigation';export * as monaco from 'monaco-editor/editor/editor.api';`,resolveDir:base},bundle:true,write:false,format:'iife',globalName:'qa',loader:{'.css':'text'}});
  fs.writeFileSync(path.join(root,'index.html'),'<!doctype html><style>:root{--workspace-code-theme:dark_2026}body{margin:0;background:#121314;color:#bbbebf}.git-monaco-body{height:330px}.git-graph-document{width:900px}</style><body>');
  win=new BrowserWindow({show:false,width:1100,height:850,webPreferences:{nodeIntegration:true,contextIsolation:false,offscreen:true,backgroundThrottling:false}});win.webContents.on('console-message',details=>console.log(details.message));await win.loadFile(path.join(root,'index.html'));
- await ev(`window.reqnode=name=>require(name);window.errors=[];addEventListener('error',e=>errors.push(String(e.error)));addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));window.data={};window[Symbol.for('typora-code:workspace')]={app:{settings:{get:key=>data[key],set_and_save:(key,value)=>{data[key]=value}}}};void 0`);
+ await ev(`window.fixture_clipboard=${isolated_case?"require('electron').clipboard":'null'}||{text:'',readText(){return this.text},writeText(value){this.text=value}};
+ const electron_port=Object.create(require('electron'),{clipboard:{value:fixture_clipboard}});
+ window.reqnode=name=>name==='electron'?electron_port:require(name);
+ if(!${Boolean(isolated_case)})addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&['c','x','v'].includes(event.key.toLowerCase()))event.preventDefault();},true);
+ window.errors=[];addEventListener('error',e=>errors.push(String(e.error)));addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));window.data={};window[Symbol.for('typora-code:workspace')]={app:{settings:{get:key=>data[key],set_and_save:(key,value)=>{data[key]=value}}}};void 0`);
  await ev(bundle.outputFiles[0].text);
  await ev(`window.source=new qa.git_diff_editor({title:'source.c',file:${JSON.stringify(path.join(root,'source.c'))},left:${JSON.stringify(code)}});document.body.append(source.container);window.preview=new qa.git_diff_editor({title:'preview.c',file:'preview.c',left:${JSON.stringify(code)}});document.body.append(preview.container);source.focused_editor().updateOptions({readOnly:false});window.model=source.models[0];window.selection={startLineNumber:5,startColumn:5,endLineNumber:5,endColumn:9};source.focused_editor().setSelection(selection);void 0`);
  await ev('qa.initialize_monaco_code_theme()');await delay(150);
@@ -21,15 +33,14 @@ app.whenReady().then(async()=>{
   const values=await ev(`(()=>{model.tokenization.forceTokenization(model.getLineCount());const line=model.tokenization.getLineTokens(5);return {background:getComputedStyle(source.container.querySelector('.monaco-editor-background')).backgroundColor,preview:getComputedStyle(preview.container.querySelector('.monaco-editor-background')).backgroundColor,font:source.focused_editor().getOption(qa.monaco.editor.EditorOption.fontInfo).fontFamily,selection:source.focused_editor().getSelection(),tokens:Array.from({length:line.getCount()},(_,i)=>({text:line.getLineContent().slice(line.getStartOffset(i),line.getEndOffset(i)),fg:line.getForeground(i)}))}})()`);
   const hex=themes[mode].colors['editor.background'],rgb='rgb('+[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')';assert.equal(values.background,rgb);assert.equal(values.preview,rgb);assert.equal(values.selection.startColumn,5);assert(new Set(values.tokens.map(t=>t.fg)).size>=3,'real TextMate categories');samples.push({mode,...values});
  }
- // Real clipboard, undo, and menu boundaries of the find/replace text box.
- const old_clipboard=require('electron').clipboard.readText();
+ // Trusted key events exercise the real controls with a fixture-owned clipboard.
  const key=async(name,modifiers=['control'])=>{win.webContents.sendInputEvent({type:'keyDown',keyCode:name,modifiers});win.webContents.sendInputEvent({type:'keyUp',keyCode:name,modifiers});await delay(70);};
- try{
+ {
   await ev(`source.focused_editor().getAction('editor.action.startFindReplaceAction').run();void 0`);await delay(120);
   for(const part of ['find-part','replace-part']){
    await ev(`window.input=source.container.querySelector('.${part} textarea');input.focus();input.select();document.execCommand('insertText',false,'selected input');input.select();void 0`);
-   await key('c');assert.equal(require('electron').clipboard.readText(),'selected input');
-   require('electron').clipboard.writeText('paste target');await key('v');assert.equal(await ev('input.value'),'paste target');assert.equal(await ev('model.getValue()'),code);
+   await key('c');assert.equal(await ev('fixture_clipboard.readText()'),'selected input');
+   await ev("fixture_clipboard.writeText('paste target')");await key('v');assert.equal(await ev('input.value'),'paste target');assert.equal(await ev('model.getValue()'),code);
    await key('z');assert.equal(await ev('input.value'),'selected input');await key('y');assert.equal(await ev('input.value'),'paste target');
    await ev(`input.select();input.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:150,clientY:90}));void 0`);
    assert.deepEqual(await ev(`[...document.querySelectorAll('.workspace-text-input-menu [data-action]')].map(e=>e.dataset.action)`),['input_undo','input_redo','input_cut','input_copy','input_paste','input_selectAll']);
@@ -50,23 +61,23 @@ app.whenReady().then(async()=>{
   assert.equal(await ev(`document.querySelector('[data-action="cut"]').disabled&&document.querySelector('[data-action="paste"]').disabled`),true);
   await key('Escape',[]);await ev(`source.context_menu(new MouseEvent('contextmenu',{clientX:150,clientY:90}));void 0`);assert.equal(await ev(`document.querySelector('[data-action="paste"]').disabled`),false);await key('Escape',[]);
   checks.push('readonly preview disables source cut/paste; writable source enables them');
-  await ev(`source.focused_editor().setSelection(selection);source.context_menu(new MouseEvent('contextmenu',{clientX:150,clientY:90}));document.querySelector('[data-action="copy"]').click();void 0`);await delay(80);assert.equal(require('electron').clipboard.readText(),'real');
+  await ev(`source.focused_editor().setSelection(selection);source.context_menu(new MouseEvent('contextmenu',{clientX:150,clientY:90}));document.querySelector('[data-action="copy"]').click();void 0`);await delay(80);assert.equal(await ev('fixture_clipboard.readText()'),'real');
   await ev(`source.context_menu(new MouseEvent('contextmenu',{clientX:150,clientY:90}));document.querySelector('[data-action="cut"]').click();void 0`);await wait(`!model.getValue().includes('int real(')`);
   await key('z');assert.equal(await ev('model.getValue()'),code);
-  require('electron').clipboard.writeText('renamed');await ev(`source.focused_editor().setSelection(selection);source.context_menu(new MouseEvent('contextmenu',{clientX:150,clientY:90}));document.querySelector('[data-action="paste"]').click();void 0`);await wait(`model.getValue().includes('int renamed(')`);await key('z');assert.equal(await ev('model.getValue()'),code);checks.push('source context copy cut paste execute Monaco commands and retain undo');
+  await ev("fixture_clipboard.writeText('renamed')");await ev(`source.focused_editor().setSelection(selection);source.context_menu(new MouseEvent('contextmenu',{clientX:150,clientY:90}));document.querySelector('[data-action="paste"]').click();void 0`);await wait(`model.getValue().includes('int renamed(')`);await key('z');assert.equal(await ev('model.getValue()'),code);checks.push('source context copy cut paste execute Monaco commands and retain undo');
   await ev(`window.diff=new qa.git_diff_editor({title:'diff.c',file:'diff.c',left:'int old_value;',right:'int new_value;'});document.body.append(diff.container);void 0`);
   for(const target of ['preview.focused_editor()','diff.editor.getModifiedEditor()']){
    await ev(`window.input_editor=${target};input_editor.focus();input_editor.getAction('actions.find').run();void 0`);await delay(80);
    await ev(`window.input=input_editor.getDomNode().querySelector('.find-part textarea');input.focus();input.select();document.execCommand('insertText',false,'view query');input.select();void 0`);
    assert.equal(await ev('document.activeElement===input'),true,target+' input focus '+await ev('document.activeElement.outerHTML'));
-   await key('c');assert.equal(require('electron').clipboard.readText(),'view query');require('electron').clipboard.writeText('changed query');await key('v');assert.equal(await ev('input.value'),'changed query');
+   await key('c');assert.equal(await ev('fixture_clipboard.readText()'),'view query');await ev("fixture_clipboard.writeText('changed query')");await key('v');assert.equal(await ev('input.value'),'changed query');
    await ev(`input.select();input.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:150,clientY:90}));void 0`);
    assert.equal(await ev(`!!document.querySelector('.workspace-text-input-menu')&&!document.querySelector('[data-action="input_paste"]').disabled`),true);
    await key('Escape',[]);await ev(`input_editor.getContribution('editor.contrib.findController').closeFindWidget();void 0`);
   }
   assert.equal(await ev('preview.models[0].getValue()'),code);assert.deepEqual(await ev('diff.models.map(model=>model.getValue())'),['int old_value;','int new_value;']);
   await ev('diff.dispose();void 0');checks.push('readonly preview and shared diff Find allow input clipboard while both source models stay unchanged');
- }finally{require('electron').clipboard.writeText(old_clipboard);}
+ }
  const language_samples={cmake:'set(SAMPLE "hello") # comment\nmessage(${SAMPLE})',rust:'pub fn twice(value: i32) -> i32 { value * 2 } // comment',python:'def greet(value):\n    return "Hello" + str(value) # comment',java:'public class Sample { int twice(int value) { return value * 2; } } // comment',shell:'greet() { echo "hello $1"; } # comment',powershell:'function Get-Greeting { param([string]$Name) "Hello $Name" } # comment',csharp:'public class Sample { int Twice(int value) { return value * 2; } } // comment'};
  for(const [language,text] of Object.entries(language_samples)){
   const colors=await ev(`(async()=>{await qa.monaco.languages.getLanguages().find(item=>item.id===${JSON.stringify(language)})?.loader?.();const sample=qa.monaco.editor.createModel(${JSON.stringify(text)},${JSON.stringify(language)});await new Promise(resolve=>setTimeout(resolve,100));sample.tokenization.forceTokenization(sample.getLineCount());const colors=new Set();for(let line=1;line<=sample.getLineCount();line++){const tokens=sample.tokenization.getLineTokens(line);for(let i=0;i<tokens.getCount();i++)colors.add(tokens.getForeground(i));}sample.dispose();return [...colors];})()`);assert(colors.length>=3,language+'基础语法分类');samples.push({language,lexical_colors:colors});
@@ -119,5 +130,5 @@ app.whenReady().then(async()=>{
   await ev('cmake_nav.dispose();cmake_binding.dispose();cmake_editor.dispose();cmake_release();void 0');
  }
  await ev('binding.dispose();source.dispose();preview.dispose();void 0');assert.equal(await ev('qa.monaco.editor.getModels().length'),0);assert.deepEqual(await ev('errors'),[]);checks.push('model disposal and no unhandled errors');
- fs.writeFileSync(path.join(root,'checks.json'),JSON.stringify({status:'PASS',checks,samples},null,2));console.log(JSON.stringify({status:'PASS',checks,evidence:root}));win.destroy();app.exit(0);
-}).catch(error=>{fs.writeFileSync(path.join(root,'checks.json'),JSON.stringify({status:'FAIL',checks,samples,error:String(error.stack)},null,2));console.error(error);win?.destroy();app.exit(1);});
+ fs.writeFileSync(path.join(isolated_case||root,isolated_case?'result.json':'checks.json'),JSON.stringify({status:'PASS',clipboard:isolated_case?'private Windows station':'in-memory adapter',checks,samples},null,2));console.log(JSON.stringify({status:'PASS',checks,evidence:root}));win.destroy();app.exit(0);
+}).catch(error=>{fs.writeFileSync(path.join(isolated_case||root,isolated_case?'result.json':'checks.json'),JSON.stringify({status:'FAIL',checks,samples,error:String(error.stack)},null,2));console.error(error);win?.destroy();app.exit(1);});
