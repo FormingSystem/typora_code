@@ -43,13 +43,23 @@ def changed_paths(commit):
 
 
 def fingerprint(path):
+    if path.is_symlink():
+        return "link/" + hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
 
 
 def candidate():
     head = git("rev-parse", "HEAD").decode().strip()
-    dirty = {name: fingerprint(ROOT / name) for name in changed_paths(head)}
-    return {"revision": head, "changed_files": dirty, "asset_manifest": fingerprint(PACKAGE / "dist/SHA256SUMS")}
+    paths = git("ls-files", "--cached", "--others", "--exclude-standard", "-z")
+    files = {}
+    for raw_name in set(paths.split(b"\0")) - {b""}:
+        name = os.fsdecode(raw_name)
+        digest = fingerprint(ROOT / name)
+        if digest is not None:
+            files[name] = digest
+    identity = hashlib.sha256(json.dumps(files, sort_keys=True).encode("utf-8")).hexdigest()
+    return {"revision": head, "changed_files": {name: files.get(name) for name in changed_paths(head)},
+            "input_sha256": identity, "asset_manifest": files.get("enhancements/dist/SHA256SUMS")}
 
 
 def baseline_command(script):
@@ -142,7 +152,9 @@ def run_phases(output, names, report, plan, catalog, record):
 
 def finish_report(output, report, plan, previous):
     target = output / "report.json"
-    report["candidate_unchanged"] = report["candidate"] == candidate()
+    final = candidate()
+    report["final_revision"] = final["revision"]
+    report["candidate_unchanged"] = report["candidate"]["input_sha256"] == final["input_sha256"]
     failures = [r for r in report["results"].values() if r["status"] != "passed"]
     review = []
     for row in failures:

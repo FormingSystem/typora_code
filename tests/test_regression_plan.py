@@ -1,8 +1,13 @@
 """Check selection, missing coverage and the limits of baseline comparisons."""
 import sys
 import unittest
+from unittest.mock import patch
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import subprocess
 
 sys.dont_write_bytecode = True
+import run_regression
 from regression_plan import NATIVE_BASELINE, core_scripts, failure_review, regression_plan
 
 
@@ -48,6 +53,27 @@ class RegressionPlanTest(unittest.TestCase):
         self.assertEqual(core_scripts(scripts), {"enhancements/scripts/one.mjs", "enhancements/scripts/two.py"})
         with self.assertRaises(ValueError):
             core_scripts({"check:core":"npm run check:core"})
+
+    def test_committing_identical_inputs_preserves_candidate_identity(self):
+        cache = Path(__file__).resolve().parents[1] / ".cache"
+        cache.mkdir(exist_ok=True)
+        with TemporaryDirectory(dir=cache) as directory, patch.object(run_regression, "ROOT", Path(directory)):
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                                "-c", "commit.gpgSign=false", *args], cwd=directory, check=True,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            git("init")
+            git("commit", "--allow-empty", "-m", "fixture")
+            source = Path(directory) / "feature.ts"
+            source.write_bytes(b"first")
+            before = run_regression.candidate()
+            git("add", "--", source.name)
+            git("commit", "-m", "record feature")
+            recorded = run_regression.candidate()
+            self.assertNotEqual(before["revision"], recorded["revision"])
+            self.assertEqual(before["input_sha256"], recorded["input_sha256"])
+            source.write_bytes(b"second")
+            self.assertNotEqual(before["input_sha256"], run_regression.candidate()["input_sha256"])
 
     def test_previous_failure_does_not_auto_waive_a_failure(self):
         candidate = {"key":"case", "status":"failed", "log":"new.log", "method":"new"}
