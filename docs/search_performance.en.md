@@ -111,3 +111,5 @@ In the fixed 6807068 upstream snapshot, `searchView.ts` passes the tree's open e
 Regression coverage includes both document types, repeated matches in one file, rapid navigation across files, preview versus persistent tabs, keyboard activation and a sidebar preview that preserves the main document.
 
 If a disk check is still pending, a newer file open from another surface or a change of active tab supersedes the search click. The file service announces open intent in the current window. The search sidebar recognizes its own request by its cancellation signal. For an already open file, validation uses the current buffer and range. Revealing a match keeps its model, persistent state and unsaved edits.
+
+A multiline JavaScript regular expression may match between CR and LF. Results retain their original UTF-16 offsets, captured text and independent identities. Editors display CRLF as one line break. A boundary inside it maps to the end of the preceding line. Clicking revalidates the raw match and selects the corresponding display range. Replacement uses the original offsets, including for insertion at a selected zero-width match.

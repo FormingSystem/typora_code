@@ -285,6 +285,14 @@ app.whenReady().then(async()=>{
   assert.equal(fs.readFileSync(ignored_source,'utf8'),'BSP_CLK_Init();\n');
   await set_input('排除的文件','ignored');await search_for('BSP_CLK_Init',0);
   await evaluate("core.app.workspace.activeLeaf.view.load_file()");
+  const crlf_source=path.join(workspace,'newline-range.c');
+  fs.writeFileSync(crlf_source,'😀\r\na');
+  await evaluate('sidebar.activePanel.options.regex=true;void 0');
+  await set_input('包含的文件','./newline-range.c');await set_input('排除的文件','');await search_for('^',3);
+  await evaluate('document.querySelectorAll(".workspace-search-match")[1].click()');
+  await wait(`files.current_file()===${JSON.stringify(crlf_source)}&&active_editor()?.getSelection()?.startColumn===3`);
+  assert(await evaluate('(()=>{const range=active_editor().getSelection();return range.isEmpty()&&range.startLineNumber===1&&range.startColumn===active_editor().getModel().getLineMaxColumn(1)&&open_calls.at(-1)[1].column===range.startColumn})()'),'the raw CRLF-interior regex hit is dispatched and displayed at the valid end of line one');
+  assert.deepEqual(fs.readFileSync(crlf_source),Buffer.from('😀\r\na'));
   await evaluate('search.dispose();void 0');
   const dispose_error=await evaluate('(()=>{try{files.dispose();return ""}catch(error){return error?.stack||String(error)}})()');assert.equal(dispose_error,'');
   await evaluate('files.dispose();void 0');

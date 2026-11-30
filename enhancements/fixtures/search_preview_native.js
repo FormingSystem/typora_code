@@ -99,6 +99,28 @@
   const matching_leaves=[];
   core.app.workspace.eachLeaves(leaf=>{if(leaf.view?.file_path===source_leaf.view.file_path)matching_leaves.push(leaf);});
   assert(matching_leaves.length===1&&matching_leaves[0]===source_leaf&&!source_leaf.state.workspace_preview,'double-click reuses and preserves the persistent source editor');
+  const crlf_path=path.join(base,'workspace/newline-range.md');
+  fs.writeFileSync(crlf_path,'😀\r\nnext','utf8');
+  const include=panel().querySelector('#linux-note-search-include'),query=panel().querySelector('.workspace-search-query-box textarea');
+  include.value='./newline-range.md';
+  const regex=panel().querySelector('[data-search-option="regex"]');
+  if(regex.getAttribute('aria-pressed')!=='true')regex.click();
+  query.value='^';query.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+  await wait(()=>panel().dataset.state==='ready'&&panel().querySelectorAll('[data-path$="newline-range.md"] .workspace-search-match').length===3,'three native JS line-start matches');
+  panel().querySelectorAll('[data-path$="newline-range.md"] .workspace-search-match')[1].click();
+  await wait(()=>{
+   const selection=getSelection(),node=selection.anchorNode;
+   return files.current_file()===crlf_path&&selection.isCollapsed&&node?.nodeType===Node.TEXT_NODE&&
+    document.querySelector('#write').contains(node)&&node.textContent.startsWith('😀')&&selection.anchorOffset===2;
+  },'native Markdown caret at the preceding line end').catch(error=>{
+   const selection=getSelection();
+   throw Error(error.message+'; search='+panel().querySelector('.workspace-search-status').textContent+
+    '; file='+files.current_file()+'; node='+selection.anchorNode?.nodeName+'; offset='+selection.anchorOffset);
+  });
+  assert(fs.readFileSync(crlf_path,'utf8')==='😀\r\nnext','CRLF-interior match locates native Markdown without changing the file');
+  include.value='';
+  window.dispatchEvent(new CustomEvent('linux-note-search-selection',{detail:{query:'native_outline'}}));
+  await wait(()=>panel().dataset.state==='ready'&&panel().querySelectorAll('.workspace-search-match').length===200,'restore multi-file query before testing dirty Markdown');
   const markdown_hit=hit('outline.md',22);
   markdown_hit.click();
   await wait(()=>files.current_file()===path.join(base,'workspace/outline.md')&&getSelection().toString()==='native_outline','Markdown input range');

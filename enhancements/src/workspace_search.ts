@@ -2,7 +2,7 @@ import {create_search_preview_context} from "./workspace_search_preview_context"
 import {workspace_text} from "./workspace_i18n";
 import {apply_workspace_row_selection} from "./workspace_list_selection";
 import {create_preview_scale_controls} from "./workspace_preview_scale";
-import {DEFAULT_SEARCH_REGEX} from './workspace_search_matcher';
+import {current_search_target,DEFAULT_SEARCH_REGEX} from './workspace_search_matcher';
 import {bind_preview_resize} from "./workspace_preview_resize";
 import {SIDEBAR_MIN_WIDTH,EDITOR_MIN_WIDTH,resize_workspace_sidebar} from "./workspace_sidebar_sash";
 import {register_workspace_context_guard} from "./workspace_context";
@@ -335,11 +335,10 @@ export function bind_workspace_search(core: graph_core, files: workspace_file_ho
         const stat=await files.fs.promises.stat(file.file_path);if(!current())return;if(!stat.isFile())throw new Error(workspace_text("search_the_file_has_changed_please_refresh_the_search_results"));
         const bytes=await files.fs.promises.readFile(file.file_path);if(!current())return;if(detect_binary_bytes(bytes))throw new Error(workspace_text("search_the_file_has_changed_please_refresh_the_search_results"));
         const text=await files.read_text(file.file_path);if(!current())return;
-        const position=(offset:number)=>{const newline=/\r\n|\r|\n/gu;let line=1,start=0,found:RegExpExecArray|null;while((found=newline.exec(text))&&found.index+found[0].length<=offset){line++;start=found.index+found[0].length;}return{line,column:offset-start+1};};
-        const from=position(match.start),to=position(match.end);
-        if(text.slice(match.start,match.end)!==match.text||from.line!==match.line||from.column!==match.column||to.line!==match.end_line||to.column!==match.end_column)throw new Error(workspace_text("search_the_file_has_changed_please_refresh_the_search_results_and_t"));
+        const target=current_search_target(text,match);
+        if(!target)throw new Error(workspace_text("search_the_file_has_changed_please_refresh_the_search_results_and_t"));
         handed_to_editor=true;
-        await files.open_file(file.file_path,{line:match.line,column:match.column,end_line:match.end_line,end_column:match.end_column,source:!is_markdown_file(file.file_path),expected_text:match.text,preview:options.preview,preserve_focus:options.preview,signal:controller.signal},options.group);
+        await files.open_file(file.file_path,{...target,source:!is_markdown_file(file.file_path),preview:options.preview,preserve_focus:options.preview,signal:controller.signal},options.group);
       })().catch(error=>{if(current())this.status.textContent=String(error instanceof Error?error.message:error);})
         .finally(()=>{if(this.pending_open===controller)this.pending_open=undefined;});
     }

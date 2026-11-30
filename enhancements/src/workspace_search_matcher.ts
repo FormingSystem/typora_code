@@ -39,6 +39,26 @@ function position(starts: number[], offset: number): {line: number; column: numb
   while (low + 1 < high) { const middle = (low + high) >>> 1; if (starts[middle] <= offset) low = middle; else high = middle; }
   return {line: low + 1, column: offset - starts[low] + 1};
 }
+// Editors treat CRLF as one newline. Raw offsets remain authoritative for replacement.
+function editor_offset(text: string, offset: number): number {
+  return text[offset] === "\n" && text[offset - 1] === "\r" ? offset - 1 : offset;
+}
+
+function editor_range(text: string, starts: number[], start: number, end: number) {
+  const begin = position(starts, editor_offset(text, start));
+  const finish = position(starts, editor_offset(text, end));
+  return {line: begin.line, column: begin.column, end_line: finish.line, end_column: finish.column};
+}
+
+type captured_location = Pick<search_captured_match, 'start'|'end'|'line'|'column'|'end_line'|'end_column'|'text'>;
+
+export function current_search_target(text: string, match: captured_location) {
+  if (match.end > text.length || text.slice(match.start, match.end) !== match.text) return;
+  const range = editor_range(text, line_starts(text), match.start, match.end);
+  if (match.line !== range.line || match.column !== range.column || match.end_line !== range.end_line || match.end_column !== range.end_column) return;
+  return {...range, expected_text: text.slice(editor_offset(text, match.start), editor_offset(text, match.end))};
+}
+
 export function whole_word(text: string, start: number, end: number): boolean {
   const before = start ? [...text.slice(Math.max(0, start - 2), start)].at(-1) || "" : "";
   const after = text.slice(end)[Symbol.iterator]().next().value || "";
@@ -46,10 +66,10 @@ export function whole_word(text: string, start: number, end: number): boolean {
 }
 export function capture_match(text: string, starts: number[], found: RegExpExecArray): search_captured_match {
   const start = found.index; const end = start + found[0].length;
-  const begin = position(starts, start); const finish = position(starts, end);
-  const preview_start = Math.max(starts[begin.line - 1], start - 80); const preview_end = Math.min(starts[finish.line] ?? text.length, preview_start + 400);
+  const range = editor_range(text, starts, start, end);
+  const preview_start = Math.max(starts[range.line - 1], start - 80); const preview_end = Math.min(starts[range.end_line] ?? text.length, preview_start + 400);
   const preview = text.slice(preview_start, preview_end).replace(/[\r\n]+$/u, "");
-  return {start, end, ...begin, end_line: finish.line, end_column: finish.column, text: found[0], preview, preview_ranges: [{start: Math.min(start - preview_start, preview.length), end: Math.min(end - preview_start, preview.length)}], captures: Array.from(found), groups: found.groups ? {...found.groups} : undefined};
+  return {start, end, ...range, text: found[0], preview, preview_ranges: [{start: Math.min(start - preview_start, preview.length), end: Math.min(end - preview_start, preview.length)}], captures: Array.from(found), groups: found.groups ? {...found.groups} : undefined};
 }
 
 export function collect_search_matches(text: string, options: search_query_options): search_match_reply {

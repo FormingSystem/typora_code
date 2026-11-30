@@ -59,6 +59,16 @@ try {
   await assert.rejects(isolated_missing.search(root, {query: '(a+)+$', regex: true, use_ignore: false}), /没有可隔离运行/);
   assert.equal((await isolated_missing.search(root, {query: 'foo', use_ignore: false})).counts.matches, 3);
   checks.push('an environment without a worker rejects regex explicitly and keeps ordinary text search available');
+  const crlf_file=path.join(root,'crlf.txt');
+  fs.writeFileSync(crlf_file,'😀\r\na','utf8');
+  const crlf_result=await engine.search(root,{query:'^',regex:true,file_paths:[crlf_file],use_ignore:false});
+  const anchored=crlf_result.files[0].matches;
+  assert.deepEqual(anchored.map(({start,line,column})=>[start,line,column]),[[0,1,1],[3,1,3],[4,2,1]]);
+  const insertion=await engine.prepare_replace(crlf_result,'X',{file_path:crlf_file,match_ids:[anchored[1].id]});
+  assert.equal(insertion.files[0].after_text,'😀\rX\na');
+  await engine.apply_replace(insertion);
+  assert.deepEqual(fs.readFileSync(crlf_file),Buffer.from('😀\rX\na','utf8'));
+  checks.push('Selecting only the CRLF-interior regex hit inserts at its original offset without collapsing distinct matches');
   console.log(JSON.stringify({status: 'PASS', checks, timeout_elapsed_ms: elapsed_ms}, null, 2));
 } finally {
   clearInterval(timer); await dispose_all();
