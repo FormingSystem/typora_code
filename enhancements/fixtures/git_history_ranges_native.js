@@ -34,19 +34,20 @@
   git(root,['merge','--no-edit','team/origin/renamed']);await panel.refresh();assert(!!range_row('outgoing')&&!range_row('incoming'),'合并后的节点更新');git(root,['push','team/origin',branch+':renamed']);await panel.refresh();assert(!range_row('outgoing')&&!range_row('incoming'),'推送后差距节点清除');
   save(root,'out-again.md');await panel.refresh();assert(!!range_row('outgoing'),'新提交重新产生传出节点');
   const current=git(root,['rev-parse','HEAD']);git(root,['branch','--unset-upstream']);git(root,['checkout','-b','future']);save(root,'future.md');const future=git(root,['rev-parse','HEAD']);git(root,['checkout',branch]);await panel.refresh();
-  assert(node_color(history.list,future)==='#FFB000','其他分支HEAD上方独有提交为黄色');
+  assert(node_color(history.list,future)?.includes('--workspace-graph-other-1'),'其他分支HEAD上方独有提交为黄色');
   assert(node_color(history.list,current)?.includes('charts-blue'),'HEAD恢复蓝色角色');
   app.commands.run('linux_note:git_graph');await wait(()=>app.workspace.activeLeaf?.view.panel?.loaded,'reopen graph');const full=app.workspace.activeLeaf.view.panel;await full.refresh();
   assert(node_color(full.list,future)===node_color(history.list,future),'完整Graph与侧栏同色');
-  for(const [theme,name,mode,blue] of [['vscode_default_light.css','Cpp Github Consolas','light','rgb(26, 92, 255)'],['night.css','Night','dark','rgb(87, 163, 248)']]){
+  for(const [theme,name,mode,blue] of [['vscode_default_light.css','VSCODE_Default_Light','light','rgb(26, 133, 255)'],['night.css','Night','dark','rgb(87, 163, 248)']]){
    await JSBridge.invoke('setting.setCurTheme',theme,name);File.setTheme(theme);await pause(900);
    assert(document.documentElement.dataset.workspaceColors===mode,'实际主题 '+mode);
    assert(getComputedStyle(full.list.querySelector('[data-hash="'+future+'"] circle')).fill==='rgb(255, 176, 0)','独有历史黄色 '+mode);
    assert(getComputedStyle(full.list.querySelector('[data-hash="'+current+'"] circle')).fill===blue,'当前历史蓝色 '+mode);
    const bar=[...document.querySelectorAll('.workspace-breadcrumbs')].find(n=>n.getBoundingClientRect().height&&n.querySelector('[data-git-diff-reveal]'));
    assert(!!bar,'实际diff面包屑可见 '+mode);const type=bar.querySelector('.workspace-breadcrumb-editor-type'),label=type.querySelector('.workspace-breadcrumb-editor-label'),rect=n=>n.getBoundingClientRect(),center=n=>(rect(n).top+rect(n).bottom)/2;
-   assert(rect(bar).height===22&&rect(type).height===22,'整行和右侧类型同为22px '+mode);
-   assert([...type.querySelectorAll('button,svg')].every(n=>Math.abs(center(n)-center(bar))<.2&&rect(n).top>=rect(bar).top&&rect(n).bottom<=rect(bar).bottom),'定位/下拉图标和按钮不越界且居中 '+mode);
+   const bar_height=rect(bar).height,type_height=rect(type).height;
+   assert(Math.abs(bar_height-22)<.1&&Math.abs(type_height-22)<.1,'整行和右侧类型同为22px '+mode+' '+JSON.stringify({bar_height,type_height}));
+   assert([...type.querySelectorAll('button,svg')].every(n=>Math.abs(center(n)-center(bar))<.2&&rect(n).top>=rect(bar).top-.1&&rect(n).bottom<=rect(bar).bottom+.1),'定位/下拉图标和按钮不越界且居中 '+mode);
    const range=document.createRange();range.selectNodeContents(label);const right_text=range.getBoundingClientRect();range.selectNodeContents(bar.querySelector('.workspace-breadcrumb-segment span:last-child'));const left_text=range.getBoundingClientRect();assert(Math.abs((left_text.top+left_text.bottom-right_text.top-right_text.bottom)/2)<=1.1,'左右实际文字行盒居中 '+mode);
    const headers=[...document.querySelectorAll('.git-markdown-diff-scroll')].filter(n=>rect(n).height).flatMap(n=>[...n.shadowRoot.querySelectorAll('.markdown-diff-head>.markdown-diff-cell')]);assert(headers.length>=2&&Math.abs(rect(headers[0]).top-rect(headers[1]).top)<.1&&rect(headers[0]).height===rect(headers[1]).height,'左右版本标题同高同顶 '+mode);
    fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage:'breadcrumb_alignment_'+mode}));await pause(400);

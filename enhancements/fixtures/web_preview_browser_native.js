@@ -21,7 +21,9 @@
   fs.writeFileSync(source,markdown);await pause(1600);await files.open_file(source);await wait(()=>document.querySelector('#write a[href]'),'no links');await pause(300);
   const leaf=core.app.workspace.activeLeaf,before=fs.readFileSync(source,'utf8');
   const pick=index=>{const link=document.querySelectorAll('#write a[href]')[index];link.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true,button:0}));const range=document.createRange();range.selectNodeContents(link);getSelection().removeAllRanges();getSelection().addRange(range);document.dispatchEvent(new Event('selectionchange'));};
-  const dock=()=>document.querySelector('.workspace-link-dock'),panel=()=>dock().querySelector('.workspace-link-preview'),guest=()=>panel()?.querySelector('webview');
+  const dock=()=>document.querySelector('.workspace-link-dock');
+  const panel=()=>dock()?.hidden ? null : [...dock().querySelectorAll('.workspace-link-preview')].find(item=>item.getBoundingClientRect().height && getComputedStyle(item).visibility!=='hidden');
+  const guest=()=>panel()?.querySelector('webview');
   pick(0);await wait(()=>guest()?.dataset.loadState==='loaded','guest not loaded');
   assert(!panel().querySelector('iframe'),'生产预览使用独立guest');
   let view=guest();const safety=await view.executeJavaScript('({heading:document.querySelector("h1").textContent,node:typeof require,process:typeof process,bridge:typeof JSBridge,storage:localStorage.getItem("browser-preview-test"),cookie:document.cookie,popup:window.open("about:blank")===null})');
@@ -36,8 +38,16 @@
   panel().querySelector('[aria-label="预览后退 (Alt+←)"]').click();await wait(()=>view.getURL()===address+'/page'&&view.dataset.loadState==='loaded','cross source');await view.executeJavaScript('document.querySelector("#cross").click()',true);await wait(()=>view.getURL()===cross_address+'/next'&&view.dataset.loadState==='loaded','cross load');panel().querySelector('[aria-label="预览后退 (Alt+←)"]').click();await wait(()=>view.getURL()===address+'/page'&&view.dataset.loadState==='loaded','cross back');panel().querySelector('[aria-label="预览前进 (Alt+→)"]').click();await wait(()=>view.getURL()===cross_address+'/next'&&view.dataset.loadState==='loaded','cross forward');assert(true,'跨来源网页前后导航');
   pick(1);await wait(()=>guest()?.dataset.loadState==='error','HTTP error missing');assert(panel().textContent.includes('503'),'HTTP错误明确反馈');
   pick(4);await wait(()=>guest()?.getAttribute('src')?.startsWith('https://localhost:')&&guest()?.dataset.loadState==='error','untrusted TLS was not rejected');live.tls_error=panel().querySelector('.workspace-link-web-status').textContent;assert(panel().textContent.includes('ERR_CERT'),'保留TLS证书校验且明确反馈');
-  for(let i=0;i<20;i++){pick(0);await wait(()=>guest()?.dataset.loadState==='loaded','cycle load '+i);const old=guest(),status=panel().querySelector('.workspace-link-web-status');panel().querySelector('[aria-label="关闭链接预览"]').click();await wait(()=>dock().hidden,'close '+i);old.dispatchEvent(new Event('did-finish-load'));assert(!old.isConnected&&!document.querySelector('.workspace-link-dock webview'),'关闭清理guest '+i);}
-  pick(2);await wait(()=>!!guest(),'slow missing');panel().querySelector('[aria-label="关闭链接预览"]').click();await pause(1500);assert(dock().hidden&&!dock().querySelector('webview'),'迟到加载不恢复已关闭窗口');
+  for(let i=0;i<20;i++){
+   pick(0);await wait(()=>guest()?.dataset.loadState==='loaded','cycle load '+i);
+   const loaded=guest();panel().querySelector('[aria-label="关闭链接预览"]').click();await wait(()=>dock().hidden,'close '+i);
+   loaded.dispatchEvent(new Event('did-finish-load'));
+   assert(dock().hidden&&!panel()&&loaded.isConnected&&dock().querySelectorAll('webview').length<=5,'关闭隐藏已完成网页，会话缓存有界 '+i);
+  }
+  pick(2);await wait(()=>guest()?.getAttribute('src')===address+'/slow'&&guest().dataset.loadState!=='loaded','pending slow guest missing');
+  const pending=guest();assert(panel().dataset.state==='ready','慢速网页的宿主会话已创建');
+  panel().querySelector('[aria-label="关闭链接预览"]').click();await wait(()=>pending.dataset.loadState==='loaded','hidden web request did not finish');
+  assert(dock().hidden&&!panel()&&pending.isConnected,'已缓存网页在后台完成请求且不恢复窗口');
   pick(3);await wait(()=>!!guest(),'github missing');const github=guest();await wait(()=>['loaded','error'].includes(github.dataset.loadState),'github timed out',650).catch(error=>live.wait_error=String(error));
   live.state=github.dataset.loadState;live.message=panel().querySelector('.workspace-link-web-status').textContent;live.url=github.getURL();if(live.state==='loaded'){live.title=await github.executeJavaScript('document.title');live.text=await github.executeJavaScript('document.body.innerText.slice(0,250)');assert(live.title.includes('GitHub'),'用户GitHub页面真实显示');}
   assert(core.app.workspace.activeLeaf===leaf&&fs.readFileSync(source,'utf8')===before&&!File.changeCounter.isDocumentEdited(),'网页浏览不切主文件或修改正文');
