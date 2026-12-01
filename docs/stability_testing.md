@@ -59,14 +59,14 @@ npm run test:quality -- --purpose stress --tier 1000
 
 ## 原生验收
 
-设置`TYPORA_NATIVE_TEST_ROOT`为本机已安装的原始Typora 1.14.10目录，再运行：
+Windows 运行器按用例核对宿主版本和 ASAR 摘要。它依次检查 `TYPORA_NATIVE_TEST_ROOT`、`TYPORA_NATIVE_TEST_ROOTS` 中的目录和仓库缓存中已准备的原版 Typora 1.14.10。选中的目录用作隔离副本的来源。以下命令在 `enhancements/` 执行。
 
 ```sh
 npm run test:quality -- --id TC-system-native-stability
 npm run test:quality -- --id TC-system-native-stress --tier 1000
 ```
 
-`prepare_stability_native.py`校验固定原始ASAR摘要，将完整宿主复制到唯一`.cache/issue_tracking/native/<id>/host`，复制并验证候选清单，生成独立配置和临时Git仓库。必须保留window.html引用的原生`appsrc`，不能把它当缓存过滤。`run_private_desktop.ps1`只启动/终止该副本，在未切换的Windows私有桌面执行；不会重启用户窗口。夹具结果为`checks.json`，另含setup、窗口状态及明暗截图，保留生成目录，不自动删除证据。目标菜单使用renderer事件调用真实宿主能力；不冒称物理鼠标输入或其他账户验收。
+`prepare_stability_native.py`校验固定原始ASAR摘要，将完整宿主复制到唯一`.cache/issue_tracking/native/<id>/host`，复制并验证候选清单，生成独立配置和临时Git仓库。必须保留window.html引用的原生`appsrc`，不能把它当缓存过滤。`run_private_desktop.ps1`只启动/终止该副本，在未切换的Windows私有桌面执行；不会重启用户窗口。夹具结果为`checks.json`，另含setup、窗口状态及明暗截图，用例结束后按所有权回收测试宿主、工作区和临时配置，保留日志、断言及截图。[测试产物生命周期](test_artifacts.md)目标菜单使用renderer事件调用真实宿主能力；不冒称物理鼠标输入或其他账户验收。
 
 默认总入口不会运行需要用户剪贴板、旧原生注入、外部Shell环境的遗留脚本；目录显式解释原因。新隔离原生入口可重现本轮用例，不依赖个人路径、以前的`.cache`准备脚本或既有测试副本。不存在目标宿主或ASAR版本不符时不修改原安装，记录未具备/失败并停止该套件。
 

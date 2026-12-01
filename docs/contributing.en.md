@@ -13,7 +13,7 @@ Typora Code is maintained in this independent repository. When changes are inten
 2. Register stable requirement numbers, original intent, and acceptance criteria, and associate them with continuously maintained designs in `docs/requirements_design.md`. Local progress and temporary evidence are placed in the ignored directory `.cache/issue_tracking/`.
 3. Before implementation, trace actual callers and state ownership. Interface presents state, shared commands and domain services are responsible for behavior, and native capabilities reuse existing adaptations. Each piece of business state and configuration has only one owner.
 4. Maintain authorized layouts and scope, partial fixes do not authorize comprehensive redesign. Before adjusting geometry, color, icons, or interactions, verify the upstream version's design facts.
-5. First perform the target check, then expand the scope based on impact. Record actual results and untested boundaries. Native and platform acceptance is independent of hidden windows or surrogate testing.
+5. Run targeted checks during development. Before delivering a feature or fix, run the full regression workflow and record the initial failures, their relationship to the change, rerun results and remaining gaps.
 
 Native identifiers use English `snake_case`, constants may use `UPPER_SNAKE_CASE`. Language and third-party mandatory interfaces retain their original names. New and modified code comments use English, and documentation is maintained independently per language. Read and write explicitly use UTF-8; Windows PowerShell 5.1 scripts containing non-ASCII characters retain the required UTF-8 byte order mark.
 
@@ -27,6 +27,8 @@ npm run build
 npm run check
 npm run check:ui
 ```
+
+Before delivery, run `npm run check:all -- --requirement <requirement-id>` from `enhancements/`. When reviewing committed changes, add `--base <before-change-commit>`. The runner selects all unit and functional cases, the fixed native scenarios and the system cases affected by the change. [Test workflow](../tests/README.en.md)
 
 `npm run check:ui -- --list` lists the interface suite, and test files can also be specified after `--`. `npm run test:quality -- --list` lists the categorized suites associated with requirements. New test reuse directories and runners clarify module ownership, cleanup, implementation verification, and stress verification purposes. Shared build artifacts are generated sequentially.
 

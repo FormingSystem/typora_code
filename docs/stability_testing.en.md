@@ -66,14 +66,14 @@ Installation is an independent delivery phase, continue using existing transacti
 <a id="section_77ca84da75d7"></a>
 ## Native acceptance
 
-Set `TYPORA_NATIVE_TEST_ROOT` as the directory of the locally installed original Typora 1.14.10, then run:
+On Windows, the runner checks the host version and ASAR digest required by each fixture. It checks `TYPORA_NATIVE_TEST_ROOT`, the directories in `TYPORA_NATIVE_TEST_ROOTS`, and a stock Typora 1.14.10 host in the repository cache, in that order. It copies the selected host into an isolated run directory. Run these commands from `enhancements/`.
 
 ```sh
 npm run test:quality -- --id TC-system-native-stability
 npm run test:quality -- --id TC-system-native-stress --tier 1000
 ```
 
-`prepare_stability_native.py` validate fixed native ASAR digest, copy full host to unique `.cache/issue_tracking/native/<id>/host`, copy and validate candidate list, generate independent configuration and temporary Git repository. Must retain window.html reference to native `appsrc`, do not treat it as cache filter. `run_private_desktop.ps1` only start/terminate this copy, execute in Windows private desktop without switching; will not restart user window. Fixture results are `checks.json`, also include setup, window state and light/dark screenshots, retain generated directory, do not automatically delete evidence. Target menu uses renderer events to call real host capabilities; do not claim physical mouse input or other account acceptance.
+`prepare_stability_native.py` validate fixed native ASAR digest, copy full host to unique `.cache/issue_tracking/native/<id>/host`, copy and validate candidate list, generate independent configuration and temporary Git repository. Must retain window.html reference to native `appsrc`, do not treat it as cache filter. `run_private_desktop.ps1` only start/terminate this copy, execute in Windows private desktop without switching; will not restart user window. Fixture results are `checks.json`, also include setup, window state and light/dark screenshots, keep the logs, assertion results and screenshots. After the case ends, the runner reclaims its host copy, workspace and temporary configuration. [Test artifact lifecycle](test_artifacts.en.md) Target menu uses renderer events to call real host capabilities; do not claim physical mouse input or other account acceptance.
 
 Default total entry will not run legacy scripts that require user clipboard, old native injection, or external Shell environment; directory explicitly explains the reason. New isolated native entry can reproduce this round of test cases, does not depend on personal path, previous `.cache` preparation scripts or existing test copies. When there is no target host or ASAR version mismatch, do not modify the original installation, record the lack of capability/failure and stop the suite.
 
