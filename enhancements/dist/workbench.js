@@ -16733,8 +16733,8 @@ https://creativecommons.org/licenses/by/4.0/
     if (getWindowsCount() <= 1) {
       return mainWindow.document;
     }
-    const documents = Array.from(getWindows()).map(({ window: window2 }) => window2.document);
-    const focusedDoc = documents.find((doc) => doc.hasFocus());
+    const documents2 = Array.from(getWindows()).map(({ window: window2 }) => window2.document);
+    const focusedDoc = documents2.find((doc) => doc.hasFocus());
     if (focusedDoc) {
       return focusedDoc;
     }
@@ -169836,7 +169836,7 @@ https://creativecommons.org/licenses/by/4.0/
       if (disposed) return;
       for (const [button, entry] of entries3) {
         entry.options.refresh_controls?.();
-        const { source } = entry.options, rect = source.getBoundingClientRect(), width2 = rect.width;
+        const { source, bounds } = entry.options, rect = bounds ? bounds() ?? new DOMRectReadOnly() : source.getBoundingClientRect(), width2 = rect.width;
         const enabled = entry.enabled && source.isConnected && width2 >= (entry.options.controls ? 1 : 48) && rect.height > 0;
         button.classList.toggle("is-small", !!entry.options.controls || width2 < 160);
         let left = 0, right = innerWidth, top = 0, bottom = innerHeight, shown = enabled;
@@ -169847,13 +169847,13 @@ https://creativecommons.org/licenses/by/4.0/
             break;
           }
           if (node !== source && node !== document.body && node !== document.documentElement) {
-            const bounds = node.getBoundingClientRect();
+            const bounds2 = node.getBoundingClientRect();
             if (/auto|scroll|hidden|clip/.test(computed.overflowX)) {
-              left = Math.max(left, bounds.left + node.clientLeft);
-              right = Math.min(right, bounds.left + node.clientLeft + node.clientWidth);
+              left = Math.max(left, bounds2.left + node.clientLeft);
+              right = Math.min(right, bounds2.left + node.clientLeft + node.clientWidth);
             }
             if (/auto|scroll|hidden|clip/.test(computed.overflowY)) {
-              const clip_top = bounds.top + node.clientTop, clip_bottom = clip_top + node.clientHeight;
+              const clip_top = bounds2.top + node.clientTop, clip_bottom = clip_top + node.clientHeight;
               if (/auto|scroll/.test(computed.overflowY) || node === root || node.scrollTop !== 0) {
                 top = Math.max(top, clip_top);
                 bottom = Math.min(bottom, clip_bottom);
@@ -169861,11 +169861,11 @@ https://creativecommons.org/licenses/by/4.0/
             }
           }
           if (node instanceof HTMLElement && node.tagName === "CONTENT") {
-            const bounds = reading_viewport_bounds(node);
-            left = Math.max(left, bounds.left);
-            right = Math.min(right, bounds.right);
-            top = Math.max(top, bounds.top);
-            bottom = Math.min(bottom, bounds.bottom);
+            const bounds2 = reading_viewport_bounds(node);
+            left = Math.max(left, bounds2.left);
+            right = Math.min(right, bounds2.right);
+            top = Math.max(top, bounds2.top);
+            bottom = Math.min(bottom, bounds2.bottom);
           }
         }
         const x = Math.max(left, rect.left), end = Math.min(right, rect.right);
@@ -170024,14 +170024,16 @@ https://creativecommons.org/licenses/by/4.0/
           const inside = target instanceof Node && (options2.host.contains(target) || toolbar.contains(target));
           if (event.type === "pointerenter" || !inside) toolbar.classList.toggle("is-revealed", event.type === "pointerenter");
         };
-        for (const node of [options2.host, toolbar]) for (const name of ["pointerenter", "pointerleave"]) node.addEventListener(name, reveal, { signal: entry_events.signal });
-        if (options2.host.matches(":hover")) toolbar.classList.add("is-revealed");
+        for (const node of options2.bounds ? [toolbar] : [options2.host, toolbar]) for (const name of ["pointerenter", "pointerleave"]) node.addEventListener(name, reveal, { signal: entry_events.signal });
+        if (!options2.bounds && options2.host.matches(":hover")) toolbar.classList.add("is-revealed");
         entries3.set(button, state);
         resize.observe(options2.source);
         resize.observe(toolbar);
         schedule();
         let removed = false;
-        return { button, source: options2.source, collapse() {
+        return { button, source: options2.source, reveal(value) {
+          toolbar.classList.toggle("is-revealed", value);
+        }, reposition: schedule, collapse() {
           state.close_controls?.();
         }, set_enabled(value) {
           if (state.enabled !== value) {
@@ -176841,9 +176843,9 @@ https://creativecommons.org/licenses/by/4.0/
         const catalogue = await directories.service.catalogue(root);
         check2();
         const files2 = catalogue.files.filter((item) => /\.cmake$/i.test(item.name) || item.name.toLowerCase() === "cmakelists.txt").map((item) => item.file_path);
-        const contents = /* @__PURE__ */ new Map(), documents = /* @__PURE__ */ new Map();
+        const contents = /* @__PURE__ */ new Map(), documents2 = /* @__PURE__ */ new Map();
         contents.set(file, Promise.resolve(text4));
-        documents.set(file, Promise.resolve(current2));
+        documents2.set(file, Promise.resolve(current2));
         const read3 = (target2) => {
           if (equal(target2, file)) return Promise.resolve(text4);
           let value = contents.get(target2);
@@ -176858,10 +176860,10 @@ https://creativecommons.org/licenses/by/4.0/
         };
         const document2 = async (target2, source) => {
           if (equal(target2, file)) return current2;
-          let value = documents.get(target2);
+          let value = documents2.get(target2);
           if (!value) {
             value = parse5(source, signal).then((result) => result.cmake);
-            documents.set(target2, value);
+            documents2.set(target2, value);
           }
           return value;
         };
@@ -178223,11 +178225,11 @@ https://creativecommons.org/licenses/by/4.0/
         title: item.path,
         action: () => service.open(item, () => workspace_context_epoch() === epoch2).catch((cause) => notice(String(cause)))
       }));
-      const folders = group("folder"), documents = group("file");
+      const folders = group("folder"), documents2 = group("file");
       return [
         ...folders,
-        ...folders.length && documents.length ? [{ separator: true }] : [],
-        ...documents,
+        ...folders.length && documents2.length ? [{ separator: true }] : [],
+        ...documents2,
         ...!items.length ? [{ label: error || workspace_text("recent_no_recent_opened_projects"), disabled: true }] : [],
         { separator: true },
         { label: workspace_text("recent_more"), shortcut: "Ctrl+R", action: view.open },
@@ -217602,15 +217604,23 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/reading_image_controls.ts
-  function image_scale_limit(image) {
+  function image_scale_limit(image, linked) {
+    if (linked) {
+      const box = linked();
+      const available2 = (box?.column_width ?? 0) - 2 * read_reading_image_settings().padding_x;
+      return scale_limit(available2, box?.natural_width ?? 0);
+    }
     const parent = reading_image_container(image);
     if (!parent || !image.naturalWidth) return 100;
     const available = reading_image_column_width(parent) - reading_image_frame(image).horizontal;
     const base = reading_image_natural_width(image);
+    return scale_limit(available, base);
+  }
+  function scale_limit(available, base) {
     const percent = base > 0 ? Math.max(100, 100 * available / base) : 100;
     return Math.max(20, Math.min(600, Math.floor(percent * 100) / 100));
   }
-  function create_reading_image_controls(image) {
+  function create_reading_image_controls(image, linked) {
     const svg4 = create_reading_svg_controls(image);
     const group = workspace_element("div", "reading-image-scale"), input = workspace_element("input"), suffix = workspace_element("span", "", "%");
     input.type = "number";
@@ -217636,7 +217646,7 @@ https://creativecommons.org/licenses/by/4.0/
     };
     const draft = () => {
       const value = input.valueAsNumber;
-      return input.value.trim() !== "" && Number.isFinite(value) && value >= 20 ? Math.min(image_scale_limit(image), value) : void 0;
+      return input.value.trim() !== "" && Number.isFinite(value) && value >= 20 ? Math.min(image_scale_limit(image, linked), value) : void 0;
     };
     const fit = workspace_button(workspace_text("image_layout_fit_short"), () => {
       cancel();
@@ -217650,7 +217660,7 @@ https://creativecommons.org/licenses/by/4.0/
     reset2.title = workspace_text("image_layout_natural");
     reset2.setAttribute("aria-label", reset2.title);
     const sync = () => {
-      const settings = read_reading_image_settings(), limit = image_scale_limit(image), value = settings.size_mode === "fit_width" ? limit : Math.min(limit, settings.scale);
+      const settings = read_reading_image_settings(), limit = image_scale_limit(image, linked), value = settings.size_mode === "fit_width" ? limit : Math.min(limit, settings.scale);
       input.max = String(limit);
       if (!editing) input.value = String(value);
       decrease.disabled = value <= 20;
@@ -217685,7 +217695,7 @@ https://creativecommons.org/licenses/by/4.0/
       });
       sync();
     };
-    const step = (direction) => commit(Math.max(20, Math.min(image_scale_limit(image), (draft() ?? read_reading_image_settings().scale) + direction * 5)));
+    const step = (direction) => commit(Math.max(20, Math.min(image_scale_limit(image, linked), (draft() ?? read_reading_image_settings().scale) + direction * 5)));
     const decrease = workspace_button(workspace_text("image_layout_decrease"), () => step(-1), "reading-media-open"), increase = workspace_button(workspace_text("image_layout_increase"), () => step(1), "reading-media-open");
     decrease.replaceChildren(git_icon("remove"));
     increase.replaceChildren(git_icon("add"));
@@ -217772,61 +217782,120 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/reading_image_viewer.ts
-  function bind_reading_images(root, selector2 = "img") {
+  var image_url = (image) => image.complete && image.naturalWidth && image.naturalHeight ? image.currentSrc || image.src : "";
+  function bind_reading_images(root, selector2 = "img", links) {
     const layout2 = bind_reading_image_layout(root, selector2);
     const selection = bind_reading_image_selection(root, selector2);
     const controls = bind_reading_media_entries(root), entries3 = /* @__PURE__ */ new Map();
+    const blocks3 = /* @__PURE__ */ new Map();
     const controller = new AbortController(), { signal } = controller;
-    let disposed = false, frame3 = 0;
+    let disposed = false, frame3 = 0, write = null, hovered;
     let session;
-    const source_url = (image) => image.complete && image.naturalWidth && image.naturalHeight ? image.currentSrc || image.src : "";
     const close_session = () => {
       session?.close(false);
       session = void 0;
     };
-    const open2 = (image, entry, from_image = false) => {
-      const url = source_url(image);
-      if (!url) return;
-      entry.control.collapse();
-      close_session();
-      const copy = new Image();
-      copy.alt = image.alt;
-      copy.draggable = false;
-      const close2 = open_reading_media({ content: copy, source: image, width: image.naturalWidth, height: image.naturalHeight, label: image.alt || workspace_text("reading_image_viewer_view_image_in_full_screen"), origin: from_image ? void 0 : entry.control.button, initial_fit: true });
-      session = { image, url, close: close2 };
-      copy.src = url;
-    };
     const schedule = () => {
       if (!disposed && !frame3) frame3 = requestAnimationFrame(update2);
     };
+    const linked = (anchor) => write && links ? links.native_link_image(write, anchor) : void 0;
+    function open2(source, from_image = false) {
+      const entry = entries3.get(source);
+      if (!entry) return;
+      const { image, control } = entry, url = image_url(image);
+      if (!url) return;
+      control.collapse();
+      close_session();
+      const copy = new Image();
+      copy.alt = source instanceof HTMLAnchorElement ? source.textContent?.trim() || "" : image.alt;
+      copy.draggable = false;
+      const close2 = open_reading_media({ content: copy, source, width: image.naturalWidth, height: image.naturalHeight, label: copy.alt || workspace_text("reading_image_viewer_view_image_in_full_screen"), origin: from_image ? void 0 : control.button, initial_fit: true });
+      session = { source, url, close: close2 };
+      copy.src = url;
+    }
+    function remove(source, entry) {
+      if (hovered === entry) hovered = void 0;
+      entry.extras.dispose();
+      entry.control.dispose();
+      entries3.delete(source);
+    }
+    function attach(source, image) {
+      const projection = source instanceof HTMLAnchorElement ? () => linked(source) : void 0;
+      const alt = projection ? source.textContent?.trim() : image.alt;
+      const extras = create_reading_image_controls(image, projection);
+      const control = controls.add({
+        source,
+        host: source,
+        bounds: projection ? () => projection()?.frame_bounds : void 0,
+        label: alt ? workspace_text("reading_image_viewer_view_image_in_full_screen_0c6eb1c6", { value_0: alt }) : workspace_text("reading_image_viewer_view_image_in_full_screen_376a36ca"),
+        button_class: "reading-image-open",
+        controls: extras.controls,
+        refresh_controls: extras.refresh,
+        cancel_controls: extras.cancel,
+        open: () => open2(source)
+      });
+      const entry = { image, control, extras, url: image_url(image) };
+      entries3.set(source, entry);
+      return entry;
+    }
     function update2() {
       frame3 = 0;
       if (disposed) return;
-      const images = new Set([...root.querySelectorAll(selector2)].filter((image) => !image.closest(".md-diagram-panel-preview,.reading-media-viewer,.CodeMirror")));
+      const images = [...root.querySelectorAll(selector2)].filter((image) => !image.closest(".md-diagram-panel-preview,.reading-media-viewer,.CodeMirror"));
       layout2.update(images);
       selection.update();
-      for (const [image, entry] of entries3) if (!images.has(image) || !entry.control.button.isConnected) {
-        entry.extras.dispose();
-        entry.control.dispose();
-        entries3.delete(image);
-      }
-      for (const image of images) {
-        let entry = entries3.get(image);
-        if (!entry) {
-          const extras = create_reading_image_controls(image);
-          const control = controls.add({ source: image, host: image, label: image.alt ? workspace_text("reading_image_viewer_view_image_in_full_screen_0c6eb1c6", { value_0: String(image.alt) }) : workspace_text("reading_image_viewer_view_image_in_full_screen_376a36ca"), button_class: "reading-image-open", controls: extras.controls, refresh_controls: extras.refresh, cancel_controls: extras.cancel, open: () => open2(image, entries3.get(image)) });
-          entry = { control, extras, url: source_url(image) };
-          entries3.set(image, entry);
+      const sources = new Map(images.map((image) => [image, image]));
+      blocks3.clear();
+      if (links) {
+        write = root.querySelector("content > #write");
+        if (write) for (const { anchor, image } of links.native_link_images(write)) {
+          sources.set(anchor, image);
+          const block3 = reading_image_container(anchor);
+          if (block3) {
+            const list3 = blocks3.get(block3);
+            if (list3) list3.push(anchor);
+            else blocks3.set(block3, [anchor]);
+          }
         }
-        const url = source_url(image);
+      }
+      for (const [source, entry] of entries3) {
+        if (sources.get(source) !== entry.image || !entry.control.button.isConnected) remove(source, entry);
+      }
+      for (const [source, image] of sources) {
+        const entry = entries3.get(source) ?? attach(source, image);
+        const url = image_url(image);
         if (entry.url !== url) {
           entry.control.collapse();
           entry.url = url;
         }
         entry.control.set_enabled(Boolean(url));
         entry.extras.refresh();
+        if (source instanceof HTMLAnchorElement) entry.control.reposition();
       }
-      if (session && (!entries3.has(session.image) || source_url(session.image) !== session.url)) close_session();
+      if (session && entries3.get(session.source)?.url !== session.url) close_session();
+    }
+    function projected_at(event) {
+      for (const node of event.composedPath()) {
+        if (!(node instanceof HTMLElement)) continue;
+        for (const anchor of blocks3.get(node) ?? []) {
+          const box = linked(anchor)?.frame_bounds;
+          if (box && event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom) return anchor;
+        }
+      }
+    }
+    function reveal(next) {
+      if (hovered !== next) hovered?.control.reveal(false);
+      hovered = next;
+      if (hovered) hovered.control.reveal(true);
+    }
+    const stop_links = links?.observe_native_link_images(root, schedule);
+    if (links) {
+      root.addEventListener("pointermove", (event) => {
+        if (hovered?.control.button.parentElement?.contains(event.target)) return;
+        const anchor = projected_at(event);
+        reveal(anchor ? entries3.get(anchor) : void 0);
+      }, { capture: true, passive: true, signal });
+      root.addEventListener("pointerleave", () => reveal(), { signal });
     }
     const observer3 = new MutationObserver((changes) => {
       if (changes.some((change) => !(change.target instanceof Element && change.target.closest(".reading-media-entries,.reading-media-viewer")))) schedule();
@@ -217835,12 +217904,12 @@ https://creativecommons.org/licenses/by/4.0/
     root.addEventListener("load", schedule, { capture: true, signal });
     root.addEventListener("error", schedule, { capture: true, signal });
     root.addEventListener("dblclick", (event) => {
-      if (!(event instanceof MouseEvent) || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-      const image = event.composedPath().find((node) => node instanceof HTMLImageElement && entries3.has(node));
-      if (!image || !source_url(image)) return;
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      const source = event.composedPath().find((node) => node instanceof HTMLImageElement && entries3.has(node)) ?? projected_at(event);
+      if (!source || !entries3.get(source)?.url) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      open2(image, entries3.get(image), true);
+      open2(source, true);
     }, { capture: true, signal });
     schedule();
     return { dispose() {
@@ -217848,13 +217917,11 @@ https://creativecommons.org/licenses/by/4.0/
       disposed = true;
       close_session();
       controller.abort();
+      stop_links?.();
       cancelAnimationFrame(frame3);
       observer3.disconnect();
-      for (const [image, entry] of entries3) {
-        entry.extras.dispose();
-        entry.control.dispose();
-      }
-      entries3.clear();
+      for (const [source, entry] of entries3) remove(source, entry);
+      blocks3.clear();
       controls.dispose();
       layout2.dispose();
       selection.dispose();
@@ -224011,7 +224078,7 @@ https://creativecommons.org/licenses/by/4.0/
       if (renaming || runtime3.File?._onFileSwitching || runtime3.File?.inSavingProcess) throw new Error(workspace_text("files_the_file_is_currently_being_switched_saved_or_renamed_please"));
       renaming = true;
       const relocations = [];
-      const documents = /* @__PURE__ */ new Map();
+      const documents2 = /* @__PURE__ */ new Map();
       const library2 = runtime3.File?.editor?.library;
       let paused = false, native_watch_paused = false, old_native_path = "", new_native_path = "", applied = false, renamed_path = "";
       try {
@@ -224022,7 +224089,7 @@ https://creativecommons.org/licenses/by/4.0/
           const target = map(view.file_path);
           if (!target) continue;
           if (view.loading || view.saving) throw new Error(workspace_text("files_some_tabs_are_currently_being_read_or_saved_please_try_again"));
-          if (!documents.has(view.text_document)) documents.set(view.text_document, await view.text_document.prepare_relocation(target));
+          if (!documents2.has(view.text_document)) documents2.set(view.text_document, await view.text_document.prepare_relocation(target));
           relocations.push({ view, target, previous_path: view.file_path, became_markdown: !is_markdown_file(view.file_path) && is_markdown_file(target) });
         }
         old_native_path = runtime3.File?.bundle?.filePath || "";
@@ -224052,7 +224119,7 @@ https://creativecommons.org/licenses/by/4.0/
         renamed_path = plan.new_path;
         for (const { leaf, target } of tabs) leaf.parent.renameTab(leaf.state.path, target);
         const problems = [];
-        for (const transaction2 of documents.values()) {
+        for (const transaction2 of documents2.values()) {
           try {
             await transaction2.commit();
           } catch (error) {
@@ -224090,7 +224157,7 @@ https://creativecommons.org/licenses/by/4.0/
         if (applied) throw Object.assign(new Error(String(error instanceof Error ? error.message : error)), { renamed_path });
         throw error;
       } finally {
-        for (const transaction2 of documents.values()) transaction2.cancel();
+        for (const transaction2 of documents2.values()) transaction2.cancel();
         if (!applied && native_watch_paused && old_native_path) runtime3.doApplyRename?.(old_native_path);
         if (paused) library2?.resumeOnChange?.();
         renaming = false;
@@ -224098,11 +224165,11 @@ https://creativecommons.org/licenses/by/4.0/
     };
     async function refresh_files(paths, preserve_focus = false) {
       const restored = new Set(paths.map(file_key));
-      const documents = /* @__PURE__ */ new Set();
+      const documents2 = /* @__PURE__ */ new Set();
       const reads = [];
       for (const view of views) {
-        if (view.disposed || view.loading || view.saving || view.dirty() || !restored.has(file_key(view.file_path)) || documents.has(view.shared)) continue;
-        documents.add(view.shared);
+        if (view.disposed || view.loading || view.saving || view.dirty() || !restored.has(file_key(view.file_path)) || documents2.has(view.shared)) continue;
+        documents2.add(view.shared);
         reads.push(view.load_file(void 0, preserve_focus));
       }
       await Promise.all(reads);
@@ -225656,6 +225723,274 @@ https://creativecommons.org/licenses/by/4.0/
         for (const element of entries3.keys()) remove(element);
         overlay.dispose();
       }
+    };
+  }
+
+  // src/reading_native_image_links.ts
+  var reading_native_image_links_exports = {};
+  __export(reading_native_image_links_exports, {
+    bind_native_image_links: () => bind_native_image_links,
+    native_link_image: () => native_link_image,
+    native_link_images: () => native_link_images,
+    observe_native_link_images: () => observe_native_link_images
+  });
+  var plain_link = "a[href]:not(:has(img,.md-image)):not(:is(pre,code,svg,.md-image,.md-htmlblock) *)";
+  var native_content = "content.typ-workspace-binding:not(.typ-deactive)";
+  var image_change = "typora-native-link-images-change";
+  var documents = /* @__PURE__ */ new WeakMap();
+  function natural_width(source, state) {
+    return source.decoder.naturalWidth / (source.vector ? 1 : state.density);
+  }
+  function* native_link_images(root) {
+    const state = documents.get(root);
+    if (!state) return;
+    for (const source of state.decoded) {
+      for (const link3 of source.links) {
+        const item = native_link_image(root, link3);
+        if (item) yield item;
+      }
+    }
+  }
+  function observe_native_link_images(root, on_change) {
+    root.addEventListener(image_change, on_change);
+    return () => root.removeEventListener(image_change, on_change);
+  }
+  function native_link_image(root, anchor) {
+    const state = documents.get(root);
+    if (!state || !root.contains(anchor)) return;
+    const href = state.anchors.get(anchor), source = href && state.sources.get(href);
+    if (!source || !source.rule || !source.decoder) return;
+    const owner3 = anchor.closest(".md-link") || anchor;
+    const boxes = owner3.getClientRects(), block3 = boxes[boxes.length - 2];
+    if (!block3 || !block3.height || !block3.width) return;
+    const style = getComputedStyle(owner3, "::after");
+    if (style.visibility !== "visible" || style.content === "none") return;
+    const pad_y = parseFloat(style.paddingTop), height = pad_y + parseFloat(style.paddingBottom);
+    if (!height) return;
+    const zoom = block3.height / height, frame_width = Math.min(block3.width, parseFloat(style.width) * zoom);
+    const align = { left: 0, center: 0.5, right: 1 }[state.settings.alignment];
+    const frame_bounds = new DOMRectReadOnly(block3.left + (block3.width - frame_width) * align, block3.top, frame_width, block3.height);
+    const image = source.decoder, pad_x = parseFloat(style.paddingLeft) * zoom;
+    const image_height = Math.max(0, block3.height - 2 * pad_y * zoom);
+    const width2 = Math.min(Math.max(0, frame_width - 2 * pad_x), image_height * image.naturalWidth / image.naturalHeight);
+    if (!width2 || !image_height) return;
+    const bounds = new DOMRectReadOnly(
+      frame_bounds.left + pad_x + (frame_width - 2 * pad_x - width2) * align,
+      block3.top + pad_y * zoom,
+      width2,
+      image_height
+    );
+    return { anchor, image, bounds, frame_bounds, natural_width: natural_width(source, state), column_width: block3.width / zoom };
+  }
+  function image_selector(href) {
+    const root = "body:not(.typora-sourceview-on) ".concat(native_content, " > #write");
+    const href_selector = '[href="'.concat(CSS.escape(href), '"]');
+    const wrapper = ".md-link:has(> a".concat(href_selector, "):not(:has(img,.md-image)):not(:is(pre,code,svg,.md-image,.md-htmlblock) *)");
+    const bare = "".concat(plain_link).concat(href_selector, ":not(.md-link *)");
+    return "".concat(root, " :is(").concat(wrapper, ",").concat(bare, ")::after");
+  }
+  function apply_image_style(source, state, dark) {
+    const { settings } = state, image = source.decoder;
+    const { alignment, padding_x, padding_y } = settings;
+    const scale = settings.scale / 100, available = "max(0px,100% - ".concat(2 * padding_x, "px)");
+    const width2 = settings.size_mode === "fit_width" ? available : "min(".concat(natural_width(source, state) * scale, "px,calc(").concat(available, " * ").concat(Math.min(1, scale), "))");
+    const column = settings.frame_width === "column";
+    const position2 = alignment === "center" ? "center" : "".concat(alignment, " ").concat(padding_x, "px");
+    const bottom = "calc(".concat(width2, " * ").concat(image.naturalHeight / image.naturalWidth, " + ").concat(padding_y, "px)");
+    source.rule.style.cssText = 'content:"";display:block;pointer-events:none;'.concat(reading_image_decoration(settings, dark)) + "margin:0 ".concat(alignment === "right" ? "0" : "auto", " 0 ").concat(alignment === "left" ? "0" : "auto", ";") + "width:".concat(column ? "100%" : "calc(".concat(width2, " + ").concat(2 * padding_x, "px)"), ";height:0;padding-bottom:").concat(bottom, ";") + 'background-image:url("'.concat(source.url, '");background-repeat:no-repeat;background-origin:border-box;') + "background-position:".concat(position2, " top ").concat(padding_y, "px;background-size:").concat(column ? width2 : available, " auto;");
+  }
+  function bind_document_links(root, read3, current2) {
+    const sheet = new CSSStyleSheet({ media: "screen" });
+    const sources = /* @__PURE__ */ new Map();
+    const anchors = /* @__PURE__ */ new Map();
+    const decoded = /* @__PURE__ */ new Set();
+    const state = { sources, anchors, decoded, settings: read_reading_image_settings(), density: reading_image_screen_density() };
+    documents.set(root, state);
+    let dark;
+    const dark_theme = () => dark ??= workspace_theme_mode() === "dark";
+    const notify3 = () => root.dispatchEvent(new Event(image_change, { bubbles: true }));
+    document.adoptedStyleSheets.push(sheet);
+    function refresh() {
+      if (!decoded.size) return;
+      for (const source of decoded) apply_image_style(source, state, dark_theme());
+      notify3();
+    }
+    const stop_settings = observe_reading_image_settings(() => {
+      state.settings = read_reading_image_settings();
+      refresh();
+    });
+    const stop_theme = observe_workspace_theme(() => {
+      if (!decoded.size) {
+        dark = void 0;
+        return;
+      }
+      const next = workspace_theme_mode() === "dark";
+      if (dark !== next) {
+        dark = next;
+        refresh();
+      }
+    });
+    const resolution = () => window.matchMedia("(resolution: ".concat(state.density, "dppx)"));
+    let media = resolution();
+    function density_changed() {
+      if (state.density === reading_image_screen_density()) return;
+      media.removeEventListener("change", density_changed);
+      state.density = reading_image_screen_density();
+      media = resolution();
+      media.addEventListener("change", density_changed);
+      refresh();
+    }
+    media.addEventListener("change", density_changed);
+    window.addEventListener("resize", density_changed);
+    function release(source) {
+      decoded.delete(source);
+      source.controller?.abort();
+      source.decoder?.removeAttribute("src");
+      if (source.rule) sheet.deleteRule(Array.from(sheet.cssRules).indexOf(source.rule));
+      if (source.url) URL.revokeObjectURL(source.url);
+      source.url = void 0;
+      source.rule = void 0;
+      source.decoder = void 0;
+    }
+    async function load(href, source) {
+      if (source.controller || !current2()) return;
+      const controller = source.controller = new AbortController();
+      try {
+        const blob = await read3(href, controller.signal);
+        if (controller.signal.aborted || !current2()) return;
+        const image = source.decoder = new Image();
+        source.vector = blob.type === "image/svg+xml";
+        image.src = source.url = URL.createObjectURL(blob);
+        await image.decode();
+        if (controller.signal.aborted || !current2()) return;
+        const index = sheet.insertRule("".concat(image_selector(href), " {}"));
+        source.rule = sheet.cssRules[index];
+        apply_image_style(source, state, dark_theme());
+        decoded.add(source);
+        notify3();
+      } catch {
+        if (!controller.signal.aborted) release(source);
+      }
+    }
+    const visible3 = new IntersectionObserver((entries3) => {
+      for (const entry of entries3) {
+        if (!entry.isIntersecting) continue;
+        const href = anchors.get(entry.target), source = href && sources.get(href);
+        if (href && source) void load(href, source);
+      }
+    });
+    function update2(anchor) {
+      const previous = anchors.get(anchor);
+      const raw = anchor.getAttribute("href") || "";
+      const href = local_image_link(raw) && root.contains(anchor) && anchor.matches(plain_link) ? raw : "";
+      if (previous === href) return;
+      if (previous) {
+        visible3.unobserve(anchor);
+        anchors.delete(anchor);
+        const source2 = sources.get(previous);
+        source2.links.delete(anchor);
+      }
+      if (!href) return;
+      const source = sources.get(href) || { links: /* @__PURE__ */ new Set() };
+      source.links.add(anchor);
+      sources.set(href, source);
+      anchors.set(anchor, href);
+      visible3.observe(anchor);
+    }
+    function collect(node, links) {
+      if (!(node instanceof Element)) return;
+      if (node instanceof HTMLAnchorElement) links.add(node);
+      if (node.firstElementChild) for (const link3 of node.querySelectorAll("a[href]")) links.add(link3);
+    }
+    const mutations = new MutationObserver((records) => {
+      const links = /* @__PURE__ */ new Set();
+      for (const record of records) {
+        if (record.attributeName === "class") {
+          const target = record.target;
+          const link3 = target.matches(".md-link") ? target.querySelector(":scope > a[href]") : null;
+          if (link3) links.add(link3);
+          continue;
+        }
+        const parent = record.target.closest("a");
+        if (parent) links.add(parent);
+        for (const node of record.removedNodes) collect(node, links);
+        for (const node of record.addedNodes) collect(node, links);
+      }
+      const previous_sources = /* @__PURE__ */ new Set();
+      let changed2 = false;
+      for (const link3 of links) {
+        const previous = anchors.get(link3);
+        if (previous) previous_sources.add(previous);
+        if (previous && sources.get(previous)?.rule) changed2 = true;
+        update2(link3);
+        const next = anchors.get(link3);
+        if (next && sources.get(next)?.rule) changed2 = true;
+      }
+      for (const href of previous_sources) {
+        const source = sources.get(href);
+        if (!source.links.size) {
+          release(source);
+          sources.delete(href);
+        }
+      }
+      if (changed2) notify3();
+    });
+    mutations.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["href", "class"] });
+    for (const link3 of root.querySelectorAll("a[href]")) update2(link3);
+    return () => {
+      mutations.disconnect();
+      visible3.disconnect();
+      const had_images = decoded.size > 0;
+      documents.delete(root);
+      stop_settings();
+      stop_theme();
+      window.removeEventListener("resize", density_changed);
+      media.removeEventListener("change", density_changed);
+      for (const source of sources.values()) release(source);
+      sources.clear();
+      anchors.clear();
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((value) => value !== sheet);
+      if (had_images) notify3();
+    };
+  }
+  function bind_native_image_links(workspace, files2) {
+    const file = () => window.File?.bundle?.filePath || "";
+    let owner3 = "", write = null, content = null, clear;
+    let source_mode = document.body.classList.contains("typora-sourceview-on");
+    const owner_changes = new MutationObserver(synchronize);
+    function synchronize() {
+      const host = document.querySelector("content > #write"), parent = host?.parentElement || null;
+      if (parent !== content) {
+        owner_changes.disconnect();
+        content = parent;
+        if (content) owner_changes.observe(content, { attributes: true, attributeFilter: ["class"] });
+      }
+      const path2 = !source_mode && content?.matches(native_content) ? file() : "";
+      const root = path2 ? host : null;
+      if (path2 === owner3 && root === write) return;
+      clear?.();
+      clear = void 0;
+      owner3 = path2;
+      write = root;
+      if (root) clear = bind_document_links(root, workspace_markdown_images(files2, path2), () => root.isConnected && !!content?.matches(native_content) && file() === path2 && !source_mode);
+    }
+    const mode_changes = new MutationObserver(() => {
+      const mode = document.body.classList.contains("typora-sourceview-on");
+      if (mode !== source_mode) {
+        source_mode = mode;
+        synchronize();
+      }
+    });
+    mode_changes.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    const stop_open = workspace.on("file:open", synchronize);
+    const stop_active = workspace.on("active-leaf:change", synchronize);
+    synchronize();
+    return () => {
+      stop_open();
+      stop_active();
+      mode_changes.disconnect();
+      owner_changes.disconnect();
+      clear?.();
     };
   }
 
@@ -271375,145 +271710,6 @@ https://creativecommons.org/licenses/by/4.0/
     } };
   }
 
-  // src/reading_native_image_links.ts
-  var plain_link = "a[href]:not(:has(img,.md-image)):not(:is(pre,code,svg,.md-image,.md-htmlblock) *)";
-  var native_content = "content.typ-workspace-binding:not(.typ-deactive)";
-  function bind_document_links(root, read3, current2) {
-    const sheet = new CSSStyleSheet({ media: "screen" });
-    const sources = /* @__PURE__ */ new Map();
-    const anchors = /* @__PURE__ */ new Map();
-    document.adoptedStyleSheets.push(sheet);
-    function release(source) {
-      source.controller?.abort();
-      source.decoder?.removeAttribute("src");
-      if (source.rule) sheet.deleteRule(Array.from(sheet.cssRules).indexOf(source.rule));
-      if (source.url) URL.revokeObjectURL(source.url);
-      source.url = void 0;
-      source.rule = void 0;
-    }
-    async function load(href, source) {
-      if (source.controller || !current2()) return;
-      const controller = source.controller = new AbortController();
-      try {
-        const blob = await read3(href, controller.signal);
-        if (controller.signal.aborted || !current2()) return;
-        const image = source.decoder = new Image();
-        image.src = source.url = URL.createObjectURL(blob);
-        await image.decode();
-        if (controller.signal.aborted || !current2()) return;
-        const selector2 = "body:not(.typora-sourceview-on) ".concat(native_content, " > #write ").concat(plain_link, '[href="').concat(CSS.escape(href), '"]::after');
-        const index = sheet.insertRule("".concat(selector2, ' {content:"";display:block;pointer-events:none;width:min(100%,').concat(image.naturalWidth, "px);aspect-ratio:").concat(image.naturalWidth, "/").concat(image.naturalHeight, ';background:url("').concat(source.url, '") left top / contain no-repeat;}'));
-        source.rule = sheet.cssRules[index];
-      } catch {
-        if (!controller.signal.aborted) release(source);
-      } finally {
-        source.decoder = void 0;
-      }
-    }
-    const visible3 = new IntersectionObserver((entries3) => {
-      for (const entry of entries3) {
-        if (!entry.isIntersecting) continue;
-        const href = anchors.get(entry.target), source = href && sources.get(href);
-        if (href && source) void load(href, source);
-      }
-    });
-    function update2(anchor) {
-      const previous = anchors.get(anchor);
-      const raw = anchor.getAttribute("href") || "";
-      const href = local_image_link(raw) && root.contains(anchor) && anchor.matches(plain_link) ? raw : "";
-      if (previous === href) return;
-      if (previous) {
-        visible3.unobserve(anchor);
-        anchors.delete(anchor);
-        const source2 = sources.get(previous);
-        source2.links.delete(anchor);
-      }
-      if (!href) return;
-      const source = sources.get(href) || { links: /* @__PURE__ */ new Set() };
-      source.links.add(anchor);
-      sources.set(href, source);
-      anchors.set(anchor, href);
-      visible3.observe(anchor);
-    }
-    function collect(node, links) {
-      if (!(node instanceof Element)) return;
-      if (node instanceof HTMLAnchorElement) links.add(node);
-      if (node.firstElementChild) for (const link3 of node.querySelectorAll("a[href]")) links.add(link3);
-    }
-    const mutations = new MutationObserver((records) => {
-      const links = /* @__PURE__ */ new Set();
-      for (const record of records) {
-        const parent = record.target.closest("a");
-        if (parent) links.add(parent);
-        for (const node of record.removedNodes) collect(node, links);
-        for (const node of record.addedNodes) collect(node, links);
-      }
-      const previous_sources = /* @__PURE__ */ new Set();
-      for (const link3 of links) {
-        const previous = anchors.get(link3);
-        if (previous) previous_sources.add(previous);
-        update2(link3);
-      }
-      for (const href of previous_sources) {
-        const source = sources.get(href);
-        if (!source.links.size) {
-          release(source);
-          sources.delete(href);
-        }
-      }
-    });
-    mutations.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["href"] });
-    for (const link3 of root.querySelectorAll("a[href]")) update2(link3);
-    return () => {
-      mutations.disconnect();
-      visible3.disconnect();
-      for (const source of sources.values()) release(source);
-      sources.clear();
-      anchors.clear();
-      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((value) => value !== sheet);
-    };
-  }
-  function bind_native_image_links(workspace, files2) {
-    const file = () => window.File?.bundle?.filePath || "";
-    let owner3 = "", write = null, content = null, clear;
-    let source_mode = document.body.classList.contains("typora-sourceview-on");
-    const owner_changes = new MutationObserver(synchronize);
-    function synchronize() {
-      const host = document.querySelector("content > #write"), parent = host?.parentElement || null;
-      if (parent !== content) {
-        owner_changes.disconnect();
-        content = parent;
-        if (content) owner_changes.observe(content, { attributes: true, attributeFilter: ["class"] });
-      }
-      const path2 = !source_mode && content?.matches(native_content) ? file() : "";
-      const root = path2 ? host : null;
-      if (path2 === owner3 && root === write) return;
-      clear?.();
-      clear = void 0;
-      owner3 = path2;
-      write = root;
-      if (root) clear = bind_document_links(root, workspace_markdown_images(files2, path2), () => root.isConnected && !!content?.matches(native_content) && file() === path2 && !source_mode);
-    }
-    const mode_changes = new MutationObserver(() => {
-      const mode = document.body.classList.contains("typora-sourceview-on");
-      if (mode !== source_mode) {
-        source_mode = mode;
-        synchronize();
-      }
-    });
-    mode_changes.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-    const stop_open = workspace.on("file:open", synchronize);
-    const stop_active = workspace.on("active-leaf:change", synchronize);
-    synchronize();
-    return () => {
-      stop_open();
-      stop_active();
-      mode_changes.disconnect();
-      owner_changes.disconnect();
-      clear?.();
-    };
-  }
-
   // src/workspace_onboarding.css
   var workspace_onboarding_default = "";
 
@@ -271667,6 +271863,19 @@ https://creativecommons.org/licenses/by/4.0/
   var release_default = {
     schema: 1,
     releases: [
+      {
+        sequence: 2026120503,
+        version: "2026.12.05.3",
+        date: "2026-12-05",
+        notes: [
+          "\u60AC\u505C\u5728\u6B63\u6587\u94FE\u63A5\u5C55\u5F00\u7684 PNG\u3001GIF \u7B49\u672C\u5730\u56FE\u7247\u4E0A\uFF0C\u53EF\u4EE5\u8C03\u6574\u56FE\u7247\u5916\u89C2\u6216\u5168\u5C4F\u67E5\u770B\u3002\u7F16\u8F91\u65F6\u56FE\u7247\u6392\u5728\u5B8C\u6574\u94FE\u63A5\u4E4B\u540E\uFF0C\u53F3\u4FA7\u7F29\u7565\u56FE\u4E5F\u663E\u793A\u5BF9\u5E94\u753B\u9762\u3002",
+          "\u5168\u5C4F\u67E5\u770B\u65F6\uFF0C\u9000\u51FA\u6309\u94AE\u4E0E\u7A97\u53E3\u6807\u9898\u680F\u91CD\u53E0\u7684\u90E8\u5206\u4E5F\u53EF\u4EE5\u70B9\u51FB\u3002"
+        ],
+        notes_en: [
+          "Hover over a local image displayed from a link to change its appearance or open it full screen. The image follows the complete link while editing and appears at its reading position in the minimap.",
+          "The full-screen exit button can be clicked where it overlaps the window title bar."
+        ]
+      },
       {
         sequence: 2026120502,
         version: "2026.12.05.2",
@@ -287787,8 +287996,9 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/reading_minimap_media.ts
-  function create_minimap_media(refresh) {
+  function create_minimap_media(root, scroller, refresh) {
     const cache = /* @__PURE__ */ new Map();
+    const stop_observing_links = root.matches("content > #write") ? observe_native_link_images(root, refresh) : void 0;
     let disposed = false;
     const release = (entry) => {
       entry.image.onload = entry.image.onerror = null;
@@ -287808,8 +288018,16 @@ https://creativecommons.org/licenses/by/4.0/
       clone4.setAttribute("height", String(bounds.height));
       return new XMLSerializer().serializeToString(clone4);
     };
+    function draw_at(context, source, bounds) {
+      const x = bounds.left - root.getBoundingClientRect().left;
+      const y = bounds.top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      try {
+        context.drawImage(source, x, y, bounds.width, bounds.height);
+      } catch {
+      }
+    }
     return {
-      *draw(context, root, scroller) {
+      *draw(context) {
         for (const [node, entry] of cache) if (!root.contains(node)) {
           release(entry);
           cache.delete(node);
@@ -287841,16 +288059,17 @@ https://creativecommons.org/licenses/by/4.0/
             yield;
             continue;
           }
-          const root_bounds = root.getBoundingClientRect(), scroll_bounds = scroller.getBoundingClientRect();
-          try {
-            context.drawImage(source, bounds.left - root_bounds.left, bounds.top - scroll_bounds.top + scroller.scrollTop, bounds.width, bounds.height);
-          } catch {
-          }
+          draw_at(context, source, bounds);
+          yield;
+        }
+        for (const { image, bounds } of native_link_images(root)) {
+          draw_at(context, image, bounds);
           yield;
         }
       },
       dispose() {
         disposed = true;
+        stop_observing_links?.();
         for (const entry of cache.values()) release(entry);
         cache.clear();
       }
@@ -287991,7 +288210,7 @@ https://creativecommons.org/licenses/by/4.0/
     function* rendered_rows(context, scale_x, scale_y) {
       context.save();
       context.scale(scale_x, scale_y);
-      yield* media.draw(context, target.root, target.scroller);
+      yield* media.draw(context);
       context.restore();
       const walker = document.createTreeWalker(target.root, NodeFilter.SHOW_TEXT);
       const range2 = document.createRange();
@@ -288170,7 +288389,7 @@ https://creativecommons.org/licenses/by/4.0/
       paint_timer = window.setTimeout(paint, 160);
     };
     const refresh = () => schedule_render(true);
-    const media = create_minimap_media(refresh);
+    const media = create_minimap_media(target.root, target.scroller, refresh);
     target.root.addEventListener("load", refresh, true);
     const reconcile = () => schedule_render(false);
     const observer3 = new MutationObserver((records) => {
@@ -288963,7 +289182,7 @@ https://creativecommons.org/licenses/by/4.0/
     lifetime.add(() => {
       close_reading_media();
     });
-    const images = bind_reading_images(document.body, "content > #write img");
+    const images = bind_reading_images(document.body, "content > #write img", reading_native_image_links_exports);
     lifetime.add(() => images.dispose());
     if (core?.app) lifetime.own(bind_reading_image_menu(core));
     performance.mark("typora-code:grammar:start");

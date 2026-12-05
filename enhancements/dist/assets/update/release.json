@@ -2,6 +2,19 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026120503,
+      "version": "2026.12.05.3",
+      "date": "2026-12-05",
+      "notes": [
+        "悬停在正文链接展开的 PNG、GIF 等本地图片上，可以调整图片外观或全屏查看。编辑时图片排在完整链接之后，右侧缩略图也显示对应画面。",
+        "全屏查看时，退出按钮与窗口标题栏重叠的部分也可以点击。"
+      ],
+      "notes_en": [
+        "Hover over a local image displayed from a link to change its appearance or open it full screen. The image follows the complete link while editing and appears at its reading position in the minimap.",
+        "The full-screen exit button can be clicked where it overlaps the window title bar."
+      ]
+    },
+    {
       "sequence": 2026120502,
       "version": "2026.12.05.2",
       "date": "2026-12-05",
