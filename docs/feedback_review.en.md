@@ -1541,6 +1541,12 @@ The full core check passed. Five isolated Typora 1.14.18 scenarios passed 256 as
 
 The run selected 259 of 311 catalog entries: all 44 unit and 158 functional cases, plus 57 system cases. On the first Electron pass, 112 of 113 suites passed. The file-header suite passed its assertions but encountered a Windows cleanup lock; an independent rerun passed. The 79 supplemental cases initially yielded 57 passes, nine failures, eight cases not run and five invalidated by input changes. The original gate retains `needs_review`. Independent runs included 403 Explorer checks, 227 split Markdown checks, 224 document-browsing checks, 1652 menu checks and 216 code-block shrink checks. Peak delay with 100,000 Git files, ordinary Markdown history navigation and cross-file CMake navigation remain open.
 
+## R031.3.1 Inline local GIF links (2026-12-05)
+
+Version 2026.12.05.1 was installed locally. In an isolated copy of the Zephyr View README and its media, the original 42-frame GIF played directly beneath its label. Two screenshots of the same position show step 1 and step 2. The document, link and GIF bytes were preserved. Both Typora 1.14.10 and 1.14.18 passed 21 checks covering edits, saves, split focus and closing a tab. On both hosts the previous release showed blank space at the same point in all 12 samples.
+
+The regression plan selected 44 unit, 159 functional and 10 system cases. The complete core and 114 Electron suites passed. Of 32 additional cases, 31 passed. The real language-server case lacked a configured manifest. A separate run passed for C++, Bash and PowerShell and identified outstanding fixture and capability issues for CMake and Makefiles. Both isolated uninstall and reinstall paths and 65 uninstall checks passed. The local check verified 216 workbench assets, 24 terminal assets, five themes and nine protected files. Save your work, quit all Typora windows normally, and reopen the document to load the release. [Verification record](../enhancements/tests/evidence/inline_gif_delivery_20261205.json)
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)

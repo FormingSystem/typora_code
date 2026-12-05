@@ -1,0 +1,492 @@
+{
+  "requirement": "R031.3.1",
+  "date": "2026-12-05",
+  "suite": "TC-animated-images-native-001",
+  "fixture": "enhancements/fixtures/animated_images_native.js",
+  "scope": "Windows x64. Typora ran on a private desktop from a verified isolated copy, using its original app.asar. The test opened a Markdown list and sampled real PrintWindow PNGs before any link gesture. Editing and opening documents used the native renderer and the workbench file service.",
+  "document_link": "- [Demo](media/demo.gif)",
+  "coordinate_system": "Physical screenshot pixels from the top left, x=200, y=386. The fixture also scanned each list-row rectangle for solid red and blue squares; the normal neighboring link had neither color.",
+  "baseline": {
+    "revision": "249cf2d803cc061ff1a7519bab05c065869e2c25",
+    "version": "2026.11.30.2",
+    "runs": [
+      {
+        "host": "1.14.10",
+        "asar_sha256": "4dbee896f9d5a7f393c69611f57bd877a6b9da895f3884028215c2da7894fb53",
+        "run": "c7671ab207fe4e45ac6f3ef820e660db",
+        "checks_sha256": "63cf472701c17cf9447430e967b78ebdcbcc400479fa0b813bb868bb639a80e4",
+        "screenshots": 12,
+        "recorded_checks": 1,
+        "payload_state": "cleaned",
+        "result": "failed_at_inline_playback",
+        "colors_at_coordinate": {
+          "#FFFFFF": 12
+        }
+      },
+      {
+        "host": "1.14.18",
+        "asar_sha256": "8da24c608eaf1075e0a96cfa3393901d7206796ca4c5d9b67ae25551ec426ab4",
+        "run": "e0d98a473b254065a4dcd10b5a6bc924",
+        "checks_sha256": "615499f41f030e42541c0856bfd1a712680a616bbe361c508190ae7efbb29dee",
+        "screenshots": 12,
+        "recorded_checks": 1,
+        "payload_state": "cleaned",
+        "result": "failed_at_inline_playback",
+        "colors_at_coordinate": {
+          "#FFFFFF": 12
+        }
+      }
+    ],
+    "asset_manifest_sha256": "8930b30bd17f469d7d1d6ba42789b86c1bfb336638b420dc10b575564448f3cd",
+    "fixture_sha256": "10c27ce76e331ad5828902b7b257daa395814ab2ccf5f228928bb9a3a4e7a61d",
+    "result": "Both original links had the expected href. Each run stopped at the first missing-frame assertion; the remaining cases were not reached on the baseline.",
+    "host_1_14_18_setup": "The isolated user-data copy included the exact baseline SHA256SUMS so the normal updater recognized the installed release."
+  },
+  "candidate": {
+    "version": "2026.12.05.1",
+    "runs": [
+      {
+        "host": "1.14.10",
+        "asar_sha256": "4dbee896f9d5a7f393c69611f57bd877a6b9da895f3884028215c2da7894fb53",
+        "run": "eac43d4a83864fd68be4413c02641887",
+        "checks_sha256": "840f52965b2757e277be7c4d60ef8617d4ef7e5a530f834a83c67e7f47984b9c",
+        "screenshots": 2,
+        "recorded_checks": 21,
+        "payload_state": "cleaned",
+        "result": "passed",
+        "colors_at_coordinate": [
+          "#FF0000",
+          "#0000FF"
+        ],
+        "closed_host_retained_path": true
+      },
+      {
+        "host": "1.14.18",
+        "asar_sha256": "8da24c608eaf1075e0a96cfa3393901d7206796ca4c5d9b67ae25551ec426ab4",
+        "run": "5af40f9a3c75415a882d772a690707ca",
+        "checks_sha256": "97ac4ddb8ade42e64dc291236430df32349cd9d8549ab212bc1934587a72fad7",
+        "screenshots": 2,
+        "recorded_checks": 21,
+        "payload_state": "cleaned",
+        "result": "passed",
+        "colors_at_coordinate": [
+          "#FF0000",
+          "#0000FF"
+        ],
+        "closed_host_retained_path": true
+      }
+    ],
+    "asset_manifest_sha256": "fc5e90f49148501b31b268a1fe3f8bdceb79a4859b39ed13554c99c0b95d76ae",
+    "fixture_sha256": "bc5e81a51d95e7f7c48c4d03c5bc5019518351355d22a605cf47c95ec3768604",
+    "assertions_per_host": {
+      "original_checks": 17,
+      "additional_split_close_reopen_checks": 4,
+      "total": 21
+    }
+  },
+  "coverage": [
+    "Adjacent plain document link and existing PNG embed",
+    "Clean Markdown during automatic playback",
+    "Native paragraph edit saved with only the intended byte change",
+    "Switching documents leaves the next document clean and the original GIF intact",
+    "Existing local and HTTP embeds, full-screen, docked preview and zoom retain both frames",
+    "Switching focus to a source split preserves the mounted native Markdown and its existing object URL",
+    "Closing the last Markdown tab revokes its URL even when the host retains its former path",
+    "Reopening the same path creates a new URL and retains the saved text"
+  ],
+  "boundary": "The frame probe used Windows PrintWindow. Save and auxiliary preview gestures were issued to the native renderer. Live user windows were not used.",
+  "original_readme": {
+    "link_text": "配置图实机演示 · 1920×1080",
+    "href": "extension/media/guide/configuration-map.gif",
+    "readme_sha256": "68c63b2df4ff061adf9e1f29a1012c389375892ffc53744794feb57a4d4c389d",
+    "gif_sha256": "17b56c6630c37c74fd5b886b046706b17c8457ba8b442598d79acbd4e83e5e75",
+    "gif_bytes": 373643,
+    "css_size": [
+      944.857,
+      531.482
+    ],
+    "region_css": {
+      "left": 117.5714340209961,
+      "right": 1042.428434020996,
+      "top": 140,
+      "bottom": 621.7855736083984
+    },
+    "label_css": {
+      "x": 107.5714340209961,
+      "y": 90.58928680419922,
+      "width": 206.91070556640625,
+      "height": 21.71428680419922,
+      "top": 90.58928680419922,
+      "right": 314.48213958740234,
+      "bottom": 112.30357360839844,
+      "left": 107.5714340209961
+    },
+    "best": {
+      "index": 3,
+      "changed": 1574,
+      "compared": 28072
+    },
+    "screenshots": [
+      {
+        "name": "stage_original_readme_0_4005230.png",
+        "inner_width": 1187,
+        "inner_height": 737,
+        "width": 2100,
+        "height": 1300,
+        "region_sha256": "f8ca64a71809cd2c7744c647a9673b01af55d91e05839a761e5712cf5d7756f2",
+        "retained_as": "readme_frame_a.png",
+        "screenshot_sha256": "30bb305521bdb9484d70ddc5199c1164b4e42d32e0e9bbd301aca25937116be1"
+      },
+      {
+        "name": "stage_original_readme_1_4005230.png",
+        "inner_width": 1187,
+        "inner_height": 737,
+        "width": 2100,
+        "height": 1300,
+        "region_sha256": "2cf723e60433aa58249756d19a36fdb7e9315f340693fee33229061fe1ad909a"
+      },
+      {
+        "name": "stage_original_readme_2_4005230.png",
+        "inner_width": 1187,
+        "inner_height": 737,
+        "width": 2100,
+        "height": 1300,
+        "region_sha256": "2cf723e60433aa58249756d19a36fdb7e9315f340693fee33229061fe1ad909a"
+      },
+      {
+        "name": "stage_original_readme_3_4005230.png",
+        "inner_width": 1187,
+        "inner_height": 737,
+        "width": 2100,
+        "height": 1300,
+        "region_sha256": "0b7eea11606350459721ab0d69049176436b36cfdf082d61956b953bf9927671",
+        "retained_as": "readme_frame_b.png",
+        "screenshot_sha256": "176dc37aca58a8451406c81493f772a6693277179a22641c7494f89a301867ec"
+      }
+    ],
+    "checks": [
+      "visible GIF body covers the list item below its label",
+      "fixed list coordinates 0",
+      "fixed list coordinates 1",
+      "fixed list coordinates 2",
+      "fixed list coordinates 3",
+      "original animation visibly changed inside the same image body",
+      "preserved original link",
+      "drawing preserves source files"
+    ],
+    "case": "4dc5609bde8641c4a04711a588f895b9",
+    "original_project_revision": "2970bb6fc86e00df1b8b01564b97b33ec5bea010",
+    "source_dimensions": [
+      1920,
+      1080
+    ],
+    "encoded_frames": 42,
+    "untouched_original_sha256": {
+      "README.md": "68c63b2df4ff061adf9e1f29a1012c389375892ffc53744794feb57a4d4c389d",
+      "extension/media/guide/configuration-map.gif": "17b56c6630c37c74fd5b886b046706b17c8457ba8b442598d79acbd4e83e5e75"
+    }
+  },
+  "regression": {
+    "selected": {
+      "functional": 159,
+      "unit": 44,
+      "system": 10
+    },
+    "catalog": 312,
+    "gate": "20261205T100350Z_44ca3ee56a",
+    "status": "needs_review",
+    "inputs_unchanged": true,
+    "stages": {
+      "build": "passed",
+      "core": "passed",
+      "ui": "passed",
+      "additional": "partial"
+    },
+    "ui_suites": 114,
+    "ui_passed": 114,
+    "ui_exceptions": [],
+    "additional": {
+      "passed": 31,
+      "not_run": 1
+    },
+    "exceptions": [
+      {
+        "id": "TC-language-servers-real",
+        "status": "not_run",
+        "prior_gate": "not_run",
+        "reason": "缺少环境变量：TYPORA_LANGUAGE_TEST_MANIFEST",
+        "receipt": null
+      }
+    ],
+    "selected_case_ids": {
+      "additional": [
+        "TC-reading-001",
+        "TC-delivery-003",
+        "TC-quality-001",
+        "TC-files-005",
+        "TC-reading-013",
+        "TC-files-017",
+        "TC-files-018",
+        "TC-quality-implementation",
+        "TC-quality-state-stress",
+        "TC-update-protocol",
+        "TC-update-concurrency",
+        "TC-git-checkout-service",
+        "TC-git-columns-math",
+        "TC-install-permissions",
+        "TC-git-history-ranges",
+        "TC-capacity-001",
+        "TC-upgrade-backup-retention",
+        "TC-language-servers-real",
+        "TC-installer-localization-001",
+        "TC-search-preview-native-001",
+        "TC-split-markdown-native-001",
+        "TC-shell-open-native",
+        "TC-files-drag-native-001",
+        "TC-reading-windows-001",
+        "TC-animated-images-native-001",
+        "TC-git-interactions-native-001",
+        "TC-git-images-native-001",
+        "TC-reading-preview-media-native",
+        "TC-search-match-locations",
+        "TC-quality-routing",
+        "TC-regression-planning",
+        "TC-quality-catalog-contract"
+      ]
+    },
+    "unmapped_requirements": [],
+    "unmapped_implementation": [],
+    "additional_passed": [
+      "TC-reading-001",
+      "TC-delivery-003",
+      "TC-quality-001",
+      "TC-files-005",
+      "TC-reading-013",
+      "TC-files-017",
+      "TC-files-018",
+      "TC-quality-implementation",
+      "TC-quality-state-stress",
+      "TC-update-protocol",
+      "TC-update-concurrency",
+      "TC-git-checkout-service",
+      "TC-git-columns-math",
+      "TC-install-permissions",
+      "TC-git-history-ranges",
+      "TC-capacity-001",
+      "TC-upgrade-backup-retention",
+      "TC-installer-localization-001",
+      "TC-search-preview-native-001",
+      "TC-split-markdown-native-001",
+      "TC-shell-open-native",
+      "TC-files-drag-native-001",
+      "TC-reading-windows-001",
+      "TC-animated-images-native-001",
+      "TC-git-interactions-native-001",
+      "TC-git-images-native-001",
+      "TC-reading-preview-media-native",
+      "TC-search-match-locations",
+      "TC-quality-routing",
+      "TC-regression-planning",
+      "TC-quality-catalog-contract"
+    ],
+    "gate_report_sha256": "75ed1063dfe1e8fd4346e2fe825297afbca6ba56fb5c5a4b847e4ed7e9e65599",
+    "independent_split_and_git": {
+      "status": "passed",
+      "asset_manifest_unchanged": true,
+      "timestamp": "2026-12-05T10:16:36.428Z",
+      "tests": [
+        {
+          "test": "TC-split-markdown-native-001",
+          "case": "753cd2e788a345dbb0396b2a80c4758a",
+          "checks": 227,
+          "verdict": "PASS",
+          "result": "passed",
+          "error": null,
+          "host": "1.14.10",
+          "asset": "fc5e90f49148501b31b268a1fe3f8bdceb79a4859b39ed13554c99c0b95d76ae",
+          "source_unchanged": true,
+          "inner_cleanup": "cleaned",
+          "outer_cleanup": "cleaned",
+          "remaining_payloads": [],
+          "outer_work_remains": false,
+          "swaps": 100,
+          "wheel": {
+            "stage": "trusted wheel",
+            "input_time": 94705.20000001788,
+            "first_frame_ms": 50.79999998211861,
+            "scroll_tail_ms": 32.099999994039536
+          }
+        },
+        {
+          "test": "TC-git-interactions-native-001",
+          "case": "606c4551c9c049e0a4da726f20af774f",
+          "checks": 148,
+          "verdict": "PASS",
+          "result": "passed",
+          "error": null,
+          "host": "1.14.10",
+          "asset": "fc5e90f49148501b31b268a1fe3f8bdceb79a4859b39ed13554c99c0b95d76ae",
+          "source_unchanged": true,
+          "inner_cleanup": "cleaned",
+          "outer_cleanup": "cleaned",
+          "remaining_payloads": [],
+          "outer_work_remains": false,
+          "swaps": 0,
+          "wheel": null
+        }
+      ]
+    },
+    "language_check": {
+      "type": "supplemental_validation",
+      "case_id": "TC-language-servers-real",
+      "gate_run_id": "regression_20261205T100350Z_44ca3ee56a",
+      "replaces_gate_result": false,
+      "started_at": "2026-12-05T10:08:39.935Z",
+      "baseline": "249cf2d803cc061ff1a7519bab05c065869e2c25",
+      "asset_manifest_sha256": "fc5e90f49148501b31b268a1fe3f8bdceb79a4859b39ed13554c99c0b95d76ae",
+      "scope": "Existing installed language servers exercised through the public quality runner with a private manifest, project files, profile and caches. No downloads. The primary GIF gate used its own environment.",
+      "result": {
+        "quality_status": "incomplete",
+        "case_status": "failed",
+        "exit_code": 1,
+        "sources_unchanged": true,
+        "languages": [
+          {
+            "language": "cpp",
+            "status": "PASS",
+            "elapsed_ms": 295,
+            "processes_released": true
+          },
+          {
+            "language": "cmake",
+            "status": "FAIL",
+            "elapsed_ms": 20235,
+            "processes_released": true
+          },
+          {
+            "language": "shell",
+            "status": "PASS",
+            "elapsed_ms": 5226,
+            "processes_released": true
+          },
+          {
+            "language": "makefile",
+            "status": "FAIL",
+            "elapsed_ms": 31465,
+            "processes_released": true
+          },
+          {
+            "language": "powershell",
+            "status": "PASS",
+            "elapsed_ms": 2630,
+            "processes_released": true
+          }
+        ]
+      },
+      "observations": {
+        "passed_checks": "C++, Bash and PowerShell returned the requested document symbol and its in-memory rename, preserved the on-disk source, rejected the cancelled request and released their processes.",
+        "cmake": "neocmakelsp advertised document symbols and requested workspace/didChangeWatchedFiles registration. The standalone test omitted the file watcher supplied by workspace_document_symbols.ts. The server reported MethodNotFound and panicked; the document-symbol request timed out.",
+        "makefile": "make-language-server 0.0.23 advertised completion, hover, definition and references, without documentSymbolProvider. The test required a greet document symbol; the response list was empty.",
+        "gif_relation": "The language test, language analysis service and workspace symbol integration had no diff from the GIF gate baseline. Neither failing case exercises an image or GIF link."
+      },
+      "records": {
+        "test_artifact_id": "2e0329aaa5a447d9b92c5d2c3bb4eb3c",
+        "quality_artifact_id": "999314d92314403d80b75094115f53aa",
+        "evidence_files": {
+          "real_language_results.json": "d87d64fda730cb34a8fd5467092774a35d4e342f31623424c2b5ad1176ac049d",
+          "quality/report.json": "05e88d5c69b28b072a30046329165c201eda5114277b47988a480e662ed05475",
+          "cmake.stdout.log": "5d038baf809d241d2978ce357d658a7d883625663b592eec042dd409dedf2d94",
+          "cmake.stderr.log": "ed3a18d0f218f7cccb06d9f12b9d4ca3c16013a07b4383525e77c98f0811a1e5",
+          "makefile.stdout.log": "2d6abd50c5b6f46f4ab80e6e8b8eb1bc66640c4bd0f8c5cd2b25d0221c860170"
+        },
+        "cleanup": {
+          "outer": "cleaned",
+          "quality_child": "cleaned",
+          "private_work_removed": true
+        }
+      },
+      "earlier_evidence": {
+        "november_30_gate": "TC-language-servers-real was not_run because no manifest was supplied. See enhancements/tests/evidence/regression_review_20261130.json, exception_review.",
+        "independent_runs": [
+          {
+            "artifact_id": "1145bfaa02664fa6ba4ae3f75078d8e5",
+            "passed_languages": [
+              "python",
+              "java",
+              "shell",
+              "powershell",
+              "csharp"
+            ]
+          },
+          {
+            "artifact_id": "7a60997862a24231b5570296bdd231c9",
+            "passed_languages": [
+              "powershell"
+            ]
+          },
+          {
+            "artifact_id": "de59d4293fcb4b83991369cac539f519",
+            "passed_languages": [
+              "powershell"
+            ]
+          },
+          {
+            "artifact_id": "9071cec413c94bfc9beb71815c641d97",
+            "passed_languages": [
+              "rust"
+            ]
+          },
+          {
+            "artifact_id": "eb28a839a07c4988822be5c5143153f3",
+            "passed_languages": [
+              "rust"
+            ]
+          }
+        ],
+        "scope": "Historical runs used their own tools and manifests. They do not establish pass results for the December 5 configuration."
+      }
+    }
+  },
+  "installation": {
+    "version": "2026.12.05.1",
+    "workbench": {
+      "files": 216,
+      "manifest_sha256": "fc5e90f49148501b31b268a1fe3f8bdceb79a4859b39ed13554c99c0b95d76ae"
+    },
+    "terminal": {
+      "files": 24,
+      "manifest_sha256": "0fdc0681f67cfbf10daaeb05785f4d35c77334aa16a9329dbb98dd5f18c0b323"
+    },
+    "themes_verified": 5,
+    "protected_files_unchanged": 9,
+    "isolation": {
+      "scope": "Public install/check/restore-uninstall/reinstall/check/detach-uninstall/reinstall/check; document/settings/storage/backups preserved",
+      "status": "PASS",
+      "manifest": "fc5e90f49148501b31b268a1fe3f8bdceb79a4859b39ed13554c99c0b95d76ae"
+    },
+    "isolated_uninstall_assertions": 65,
+    "artifacts": {
+      "cycle": {
+        "id": "db7cafef1de54c67a49a15a9ec6cbad3",
+        "reclaimed_bytes": 566719364,
+        "state": "cleaned",
+        "status": "passed"
+      },
+      "uninstall_regression": {
+        "id": "4c3abe00760c4aebb7665ed31bed5ab7",
+        "reclaimed_bytes": 131197017,
+        "state": "cleaned",
+        "status": "passed"
+      },
+      "outer": {
+        "id": "461c09169d4e4f64b4ca0cd65012e95a",
+        "reclaimed_bytes": 131081754,
+        "state": "cleaned",
+        "status": "passed"
+      }
+    },
+    "local_check": "passed",
+    "read_only_uninstall_preflight": "passed",
+    "user_windows": "left running"
+  }
+}
