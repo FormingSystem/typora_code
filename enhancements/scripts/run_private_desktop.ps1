@@ -203,7 +203,7 @@ try {
   $input_path=Join-Path $case_root 'native_input_request.json'
   if(Test-Path -LiteralPath $input_path) {
    try {$input_request=Get-Content -LiteralPath $input_path -Raw -Encoding utf8 | ConvertFrom-Json} catch {$input_request=$null}
-   if($input_request -and $input_request.id -ne $last_input_id -and $input_request.kind -in @('wheel','click','ctrl_click','drag','text','key','save_key','go_line_key') -and $input_request.width -gt 0 -and $input_request.height -gt 0) {
+   if($input_request -and $input_request.id -ne $last_input_id -and $input_request.kind -in @('wheel','move','click','ctrl_click','drag','text','key','save_key','go_line_key') -and $input_request.width -gt 0 -and $input_request.height -gt 0) {
     $delivered=$false
     $input_window=[isolated_desktop+enum_windows]{param($hwnd,$state)
      $owner=[uint32]0;[void][isolated_desktop]::GetWindowThreadProcessId($hwnd,[ref]$owner)
@@ -238,7 +238,8 @@ try {
        $origin=New-Object isolated_desktop+point;[void][isolated_desktop]::ClientToScreen($hwnd,[ref]$origin)
        $position=[IntPtr]::new((($y-$origin.y) -shl 16) -bor (($x-$origin.x) -band 0xffff))
        $mouse_modifiers=if($input_request.kind -eq 'ctrl_click'){8}else{0}
-       [void][isolated_desktop]::PostMessage($hwnd,0x0200,[IntPtr]::new($mouse_modifiers),$position)
+       $moved=[isolated_desktop]::PostMessage($hwnd,0x0200,[IntPtr]::new($mouse_modifiers),$position)
+       if($input_request.kind -eq 'move') {$script:delivered=$moved;return $true}
        $down=[isolated_desktop]::PostMessage($hwnd,0x0201,[IntPtr]::new(1 -bor $mouse_modifiers),$position)
        if($input_request.kind -eq 'drag') {
         # A bounded path belongs only to this isolated HWND; never move the user's desktop pointer.

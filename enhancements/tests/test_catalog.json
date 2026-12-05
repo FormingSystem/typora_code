@@ -1274,9 +1274,10 @@
       "requirements": [
         "H008",
         "R087.9",
-        "R088"
+        "R088",
+        "R031.3.3"
       ],
-      "design": "docs/reading_minimap.md",
+      "design": "docs/reading_media_viewer.md#linked-image-minimap",
       "implementation": [
         "enhancements/src/git_diff_editor.ts",
         "enhancements/src/reading_minimap.ts",
@@ -1292,10 +1293,12 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "Activate a document minimap, click its miniature and switch editor groups."
+        "Activate a document minimap, click its miniature and switch editor groups.",
+        "Compare screenshot pixels in the editor with the minimap canvas. Change alignment, scale and a same-size linked image, scroll and switch files."
       ],
       "expected": [
-        "The viewport follows the intended document and an inactive group's minimap hides immediately."
+        "The viewport follows the intended document and an inactive group's minimap hides immediately.",
+        "Both link occurrences and the separate embed are painted at their measured positions. A same-size change updates their pixels, scrolling preserves the canvas and file changes remove old pixels."
       ],
       "timeout_ms": 240000
     },
@@ -10566,14 +10569,20 @@
       "purpose": "implementation",
       "requirements": [
         "R031.3.1",
-        "R031.3.2"
+        "R031.3.2",
+        "R031.3.3"
       ],
-      "design": "docs/reading_media_viewer.md#inline-local-images",
+      "design": "docs/reading_media_viewer.md#linked-image-minimap",
       "implementation": [
         "enhancements/src/reading_native_image_links.ts",
         "enhancements/src/reading_image_mime.ts",
         "enhancements/src/reading_markdown_images.ts",
-        "enhancements/src/workspace_browser.ts"
+        "enhancements/src/workspace_browser.ts",
+        "enhancements/src/reading_image_viewer.ts",
+        "enhancements/src/reading_image_controls.ts",
+        "enhancements/src/reading_image_dimensions.ts",
+        "enhancements/src/reading_media_entry.ts",
+        "enhancements/src/typora_enhancements.ts"
       ],
       "related_modules": [
         "reading",
@@ -10588,11 +10597,13 @@
       ],
       "steps": [
         "Inspect link decoration and editable markup. Change the last target, switch documents with a read pending, enter source mode and dispose the adapter.",
-        "Follow local PNG and SVG links in the native adapter and sample decoded pixels. Replace a valid target with invalid SVG text."
+        "Follow local PNG and SVG links in the native adapter and sample decoded pixels. Replace a valid target with invalid SVG text.",
+        "Expand a link for editing, hover each occurrence of a repeated image target and adjust its display. Open and dismiss the shared viewer."
       ],
       "expected": [
         "Only eligible links display a decoded image. Identical links share a read and object URL, document changes resolve relative paths anew, and cancellation, removal and disposal release owned resources.",
-        "A decoded PNG and SVG display at their own links, and a failed decode leaves the original label accessible."
+        "A decoded PNG and SVG display at their own links, and a failed decode leaves the original label accessible.",
+        "The preview follows the complete link. Hovering its frame reveals controls for that occurrence, the selected scale changes the painted image, and the link markup survives dismissal and disposal."
       ],
       "timeout_ms": 180000
     },
@@ -10604,9 +10615,10 @@
       "requirements": [
         "R031.3",
         "R031.3.1",
-        "R031.3.2"
+        "R031.3.2",
+        "R031.3.3"
       ],
-      "design": "docs/reading_media_viewer.md#inline-local-images",
+      "design": "docs/reading_media_viewer.md#linked-image-minimap",
       "implementation": [
         "enhancements/src/workspace_preview_image.ts",
         "enhancements/src/reading_image_viewer.ts",
@@ -10615,7 +10627,8 @@
         "enhancements/src/reading_native_image_links.ts",
         "enhancements/src/reading_image_mime.ts",
         "enhancements/src/reading_markdown_images.ts",
-        "enhancements/src/workspace_browser.ts"
+        "enhancements/src/workspace_browser.ts",
+        "enhancements/src/reading_media_viewer.css"
       ],
       "related_modules": [
         "preview",
@@ -10633,12 +10646,14 @@
       "steps": [
         "Compare red/blue pixels in actual native screenshots for document and linked local/HTTP images, including full-screen zoom.",
         "Open a Markdown list with an ordinary relative GIF link, a neighboring document link and an embedded PNG. Sample both list rows in native screenshots, edit a separate paragraph, save and switch to the neighboring document.",
-        "Open a document containing a sized HTML PNG and separate relative image links in a real native window. Inspect the painted image and keep the original save/switch and GIF frame checks."
+        "Open a document containing a sized HTML PNG and separate relative image links in a real native window. Inspect the painted image and keep the original save/switch and GIF frame checks.",
+        "Use pointer input in the private desktop to edit a PNG link, hover its actual image, change scale and appearance, and enter and exit full screen. Sample its minimap position. Click the center of the exit button where it overlaps the native title bar."
       ],
       "expected": [
         "Both original frames render without document edits.",
         "The GIF row shows both original colors. The neighboring row remains a plain link and the PNG stays embedded. Saving writes only the paragraph change and switching preserves the next document and original GIF bytes.",
-        "PNG and SVG links appear in their own locations and authored dimensions survive rendering and saving."
+        "PNG and SVG links appear in their own locations and authored dimensions survive rendering and saving.",
+        "The expanded link stays together. The linked PNG has the same controls as the embed, displays the selected settings, opens the original image and appears at its document position in the minimap. Saving preserves the link and image bytes."
       ],
       "timeout_ms": 180000,
       "platform": "win32"

@@ -86,7 +86,66 @@
   web_panel.querySelector('[aria-label="关闭链接预览"]').click();assert(!File.changeCounter.isDocumentEdited()&&fs.readFileSync(source,'utf8')===text&&fs.readFileSync(target).equals(gif),'document and GIF bytes unchanged');
   const workspace=core.app.workspace;
   const markdown_leaves=()=>{const leaves=[];workspace.eachLeaves(leaf=>{if(leaf.viewType==='core.markdown')leaves.push(leaf);});return leaves;};
-  const inline_url=()=>{const link=link_named('Demo');return link&&getComputedStyle(link,'::after').backgroundImage.match(/url\("(blob:[^"]+)"\)/)?.[1];};
+  const image_style=anchor=>[anchor?.closest('.md-link'),anchor].filter(Boolean).map(node=>getComputedStyle(node,'::after')).find(style=>style.backgroundImage.includes('blob:'));
+  let input_id=93000;
+  const native_pointer=async(kind,x,y)=>{
+    const id=++input_id,request=path.join(base,'native_input_request.json'),result=path.join(base,'native_input_result.json');
+    const receipt=()=>{try{return JSON.parse(fs.readFileSync(result,'utf8').replace(/^\uFEFF/,''));}catch{return {}}};
+    fs.writeFileSync(request,JSON.stringify({id,kind,x,y,width:innerWidth,height:innerHeight}));
+    await wait(()=>receipt().id===id,kind+' delivered');
+    if(!receipt().delivered)throw Error('Private desktop rejected '+kind);
+    await pause(120);
+  };
+  function link_label_box(anchor) {
+    const range=document.createRange();
+    range.selectNodeContents(anchor.querySelector('.md-plain')||anchor.firstChild);
+    return range.getBoundingClientRect();
+  }
+  async function point_to_text(node,kind) {
+    const box=()=>link_label_box(node);
+    document.querySelector('content').scrollTop+=box().top-190;
+    await pause(250);
+    const r=box();
+    await native_pointer(kind,r.left+Math.min(8,r.width/2),r.top+r.height/2);
+  }
+  function map_green_area(anchor,color) {
+    const rail=document.querySelector('content>.linux-note-reading-minimap');
+    if(rail?.dataset.ready!=='true'||rail.dataset.updating==='true')return;
+    const canvas=rail.querySelector('canvas'),content=document.querySelector('content'),write=document.querySelector('#write');
+    const owner=anchor.closest('.md-link')||anchor;
+    const block=[...owner.getClientRects()].sort((a,b)=>b.height-a.height)[0];
+    if(!block?.height||!image_style(anchor))return;
+    const sx=canvas.width/write.clientWidth,sy=Math.min(sx,canvas.height/content.scrollHeight);
+    const left=block.left-write.getBoundingClientRect().left;
+    const top=block.top-content.getBoundingClientRect().top+content.scrollTop;
+    const {width,height}=block;
+    const x=Math.round((left+width*.25)*sx),y=Math.round((top+height*.25)*sy);
+    const dx=Math.max(1,Math.floor(width*.45*sx)),dy=Math.max(1,Math.floor(height*.45*sy));
+    const pixels=canvas.getContext('2d').getImageData(x,y,dx,dy).data;
+    let matching=0;
+    for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>245&&color.every((v,j)=>Math.abs(v-pixels[i+j])<4))matching++;
+    return {matching,total:dx*dy,x,y,dx,dy};
+  }
+  async function verify_focused_link(anchor,color,painted_bounds) {
+    const wrapper=anchor.closest('.md-link'),url=wrapper.querySelector('.md-url'),end=wrapper.querySelector('.md-after');
+    const focused=()=>wrapper.classList.contains('md-expand')&&url.getBoundingClientRect().height>0;
+    await point_to_text(anchor,'click');
+    await wait(focused,'host exposes link brackets and URL after native click');
+    const text=link_label_box(anchor),url_box=url.getBoundingClientRect(),close_box=end.getBoundingClientRect();
+    const details=frames.brand.focus={label_y:text.top,url_y:url_box.top,close_y:close_box.top};
+    assert(Math.abs(text.top-url_box.top)<=text.height+2&&Math.abs(text.top-close_box.top)<=text.height+2,'native Markdown label, URL and closing bracket stay on adjacent text lines');
+    const bg={left:anchor.closest('p').getBoundingClientRect().left+1,right:anchor.closest('p').getBoundingClientRect().right-1,top:close_box.bottom+28,bottom:close_box.bottom+50};
+    const pixels=painted_bounds(await screenshot('focused_download_png'),bg,color);
+    assert(pixels.css_width>=30&&pixels.css_height>=16,'focused PNG paints beneath the complete native link');
+    await wait(()=>{const p=map_green_area(anchor,color);return p&&p.matching>p.total*.85;},'visible minimap pixels match the linked PNG at its document position');
+    details.focused_map=map_green_area(anchor,color);
+    await point_to_text(document.querySelector('#write h1'),'click');
+    await wait(()=>!focused()&&!url.getBoundingClientRect().height,'native URL hides again after clicking another heading');
+    await wait(()=>{const p=map_green_area(anchor,color);return p&&p.matching>p.total*.85;},'unfocused PNG stays in the minimap');
+    details.unfocused_map=map_green_area(anchor,color);
+    assert(details.focused_map.matching&&details.unfocused_map.matching,'minimap keeps original PNG pixels across focus and blur');
+  }
+  const inline_url=()=>{const link=link_named('Demo');return image_style(link)?.backgroundImage.match(/url\("(blob:[^"]+)"\)/)?.[1];};
   await files.open_file(list_file);
   for(const leaf of markdown_leaves().filter(leaf=>leaf.state.path!==list_file))await files.close_leaf(leaf);
   await wait(()=>markdown_leaves().length===1 && File.bundle.filePath===list_file && inline_url(),'single native Markdown owner');
@@ -107,6 +166,69 @@
   await files.open_file(list_file);
   await wait(()=>inline_url() && inline_url()!==closed_url,'same document reopens with a new resource');
   assert(markdown_leaves().some(leaf=>leaf.state.path===list_file&&leaf.view.isEditor())&&fs.readFileSync(list_file,'utf8')===list_text.replace('Edit marker.','Edited marker.'),'reopening the same Markdown path recreates the GIF and preserves the saved edit');
+  async function verify_download_controls(anchor,color,painted_bounds) {
+    const label=()=>link_label_box(anchor);
+    const content=document.querySelector('content');
+    content.scrollTop+=label().top-150;
+    await pause(250);
+    const sample_band=async(stage)=>{
+      const row=anchor.closest('p').getBoundingClientRect(),top=Math.min(innerHeight-100,label().bottom+320);
+      const box={left:row.left,right:row.right,top,bottom:top+20};
+      return painted_bounds(await screenshot(stage),box,color);
+    };
+    const initial=await sample_band('large_png_before_controls');
+    assert(initial.css_width>200,'wide linked PNG has a measurable painted body');
+    const linked_bar=()=>[...document.querySelectorAll('.reading-media-entry')].find(node=>node.querySelector('.reading-image-open')?.getAttribute('aria-label')?.includes(anchor.textContent.trim()));
+    await native_pointer('move',18,innerHeight-24);
+    await wait(()=>linked_bar()&&!linked_bar().classList.contains('is-revealed'),'linked controls start hidden away from the image');
+    let trusted=false,completed=false;
+    const on_move=event=>{
+      const entry=linked_bar(),more=entry?.querySelector('.reading-image-more');
+      if(!event.isTrusted||Math.abs(event.clientX-initial.center_x)>3||Math.abs(event.clientY-initial.center_y)>3)return;
+      if(!entry?.classList.contains('is-revealed')||entry.classList.contains('is-offscreen')||!more?.getBoundingClientRect().width)return;
+      trusted=true;
+      // The inactive private desktop immediately emits pointerleave. Only retain focus after verifying native hover.
+      more.focus({preventScroll:true});
+      completed=document.activeElement===more;
+    };
+    document.body.addEventListener('pointermove',on_move);
+    try {
+      await native_pointer('move',initial.center_x,initial.center_y);
+      await wait(()=>trusted&&completed,'trusted hover reveals the target linked PNG toolbar before focus retention');
+    } finally {document.body.removeEventListener('pointermove',on_move);}
+    const bar=linked_bar(),panel=bar.querySelector('.reading-image-panel');
+    assert(trusted&&completed&&!bar.querySelector('.reading-image-open').hidden,'native hover exposes More and full-screen for the target PNG');
+    const click_button=async button=>{
+      const box=button.getBoundingClientRect();
+      if(!box.width||!box.height)throw Error('Invisible image action '+button.getAttribute('aria-label'));
+      await native_pointer('click',box.left+box.width/2,box.top+box.height/2);
+    };
+    await click_button(bar.querySelector('.reading-image-more'));
+    await wait(()=>!panel.hidden,'More opens shared appearance and scale controls for the linked PNG');
+    assert(panel.querySelector('[data-image-align-scope="single"]').disabled,'linked PNG cannot write native single-image alignment');
+    const radius=panel.querySelector('[data-image-appearance="border_radius"]'),old_radius=radius.value;
+    const change_radius=value=>{radius.value=String(value);radius.dispatchEvent(new Event('input'));radius.dispatchEvent(new Event('change'));};
+    change_radius(14);
+    await wait(()=>parseFloat(image_style(anchor).borderTopLeftRadius)===14,'the linked PNG draws the radius set in its own hover panel');
+    change_radius(old_radius);
+    const input=panel.querySelector('.reading-image-scale input'),previous=input.value;
+    const change_scale=value=>{input.value=String(value);input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('change'));};
+    change_scale(55);
+    await wait(()=>core.app.settings.get('reading_images').scale===55,'linked PNG scale setting commits');
+    await pause(200);
+    const scaled=await sample_band('large_png_scale_55');
+    frames.brand.controls={trusted,focus_retained:completed,initial,scaled};
+    assert(scaled.css_width>100&&scaled.css_width<initial.css_width*.75,'the linked PNG visible pixels shrink after changing its scale');
+    change_scale(previous);
+    await click_button(bar.querySelector('.reading-image-open'));
+    const full=()=>document.querySelector('.reading-media-viewer .reading-media-content img');
+    await wait(()=>full()?.naturalWidth===2048,'the linked PNG opens in the full-screen viewer');
+    const actual=Buffer.from(await (await fetch(full().src)).arrayBuffer());
+    assert(actual.equals(fs.readFileSync(path.join(root,'media/brand.png'))),'full-screen viewer receives the original linked PNG bytes');
+    await click_button(document.querySelector('.reading-media-viewer [data-action="close"]'));
+    await wait(()=>!full(),'closing full-screen restores the linked document');
+    assert(!File.changeCounter.isDocumentEdited(),'linked image controls preserve the clean native Markdown');
+  }
   async function check_linked_brand_images() {
     const png_href='media/brand.png', svg_href='media/vector.svg';
     const brand_file=path.join(root,'brand.md');
@@ -142,7 +264,7 @@
           x1=Math.min(x1,x);x2=Math.max(x2,x);y1=Math.min(y1,y);y2=Math.max(y2,y);pixels++;
         }
       }
-      return {pixels,css_width:pixels?(x2-x1+1)/sx:0,css_height:pixels?(y2-y1+1)/sy:0};
+      return {pixels,css_width:pixels?(x2-x1+1)/sx:0,css_height:pixels?(y2-y1+1)/sy:0,center_x:(x1+x2)/(2*sx),center_y:(y1+y2)/(2*sy)};
     }
 
     const rect=image.getBoundingClientRect(),style=getComputedStyle(image);
@@ -159,27 +281,32 @@
     for(const [href,color,stage] of [[png_href,[22,132,137],'linked_png'],[svg_href,[180,47,133],'linked_svg']]) {
       const anchor=document.querySelector('#write a[href="'+href+'"]');
       anchor.scrollIntoView({block:'start'});
-      await wait(()=>getComputedStyle(anchor,'::after').backgroundImage.includes('blob:'),stage+' is decoded in place');
+      await wait(()=>!!image_style(anchor),stage+' is decoded in place');
       anchor.scrollIntoView({block:'start'});
       await pause(200);
       const label=document.createRange();
       label.selectNodeContents(anchor.firstChild);
       const row=anchor.closest('p').getBoundingClientRect(), text=label.getBoundingClientRect();
-      const body={left:row.left+22,right:row.left+62,top:text.bottom+18,bottom:text.bottom+46};
+      const body={left:row.left+1,right:row.right-1,top:text.bottom+28,bottom:text.bottom+50};
       const painted=painted_bounds(await screenshot(stage),body,color);
       frames.brand.linked.push({href,painted});
       assert(painted.css_width>=30&&painted.css_height>=16,stage+' paints the original color immediately beneath its link');
+      if(href===png_href){
+        await verify_focused_link(anchor,color,painted_bounds);
+        await verify_download_controls(anchor,color,painted_bounds);
+      }
     }
     assert(!File.changeCounter.isDocumentEdited()&&fs.readFileSync(brand_file,'utf8')===markdown,'linked previews leave the source clean');
     const note=[...document.querySelectorAll('#write p')].find(p=>p.textContent==='Brand note.');
+    await point_to_text(note,'click');
     const range=document.createRange();
     range.selectNodeContents(note);
     getSelection().removeAllRanges();
     getSelection().addRange(range);
     document.execCommand('insertText',false,'Saved brand note.');
-    await wait(()=>File.changeCounter.isDocumentEdited(),'native brand edit marks the document dirty');
-    await files.save_active();
     const saved=markdown.replace('Brand note.','Saved brand note.');
+    await wait(()=>File.changeCounter.isDocumentEdited()&&File.editor.getMarkdown()===saved,'native model accepts only the intended paragraph edit');
+    await files.save_active();
     await wait(()=>fs.readFileSync(brand_file,'utf8')===saved,'save preserves the author tag and both original links');
     assert(fs.readFileSync(path.join(root,png_href)).equals(png)&&fs.readFileSync(path.join(root,svg_href),'utf8')===svg,'saving retains each linked file byte for byte');
   }

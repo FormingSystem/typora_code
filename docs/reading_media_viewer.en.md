@@ -43,6 +43,8 @@ The user confirmed that a selected 600% image scale accounted for the enlarged i
 
 The same PNG can appear both as an embedded brand mark and as a download link. Hovering over either image reveals the shared More and Full Screen buttons. A linked image follows the current scale, fit, global alignment, frame and padding settings. Changes from its menu take effect in place. Each occurrence positions its own controls while the link label remains editable and navigable. Per-image alignment can be written to native embeds. Exercise both occurrences, change a setting, open and close full screen, and compare the saved Markdown.
 
+The full-screen toolbar accepts pointer input throughout the area where it covers the native title bar. Click the center of its exit button in a native window and verify that the document returns to the same reading position.
+
 ## R031 Entry for Zooming In Images
 
 On 2026-09-13, users requested that images be viewed in a magnified manner similar to the existing Mermaid. The native Markdown document content and Git history reading have already displayed images with a 'Full Screen View' button, shared with the chart viewer. The search preview currently filters images, and this change does not alter its resource loading rules; images that are not loaded or damaged do not provide invalid entries.
