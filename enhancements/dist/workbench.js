@@ -170843,14 +170843,14 @@ https://creativecommons.org/licenses/by/4.0/
     const extension2 = path2.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase();
     return extension2 ? formats.get(extension2) : void 0;
   }
-  function local_gif_link(href) {
+  function local_image_link(href) {
     let path2 = href.trim().split("#", 1)[0];
     if (path2.includes("?")) return false;
     try {
       path2 = decodeURIComponent(path2);
     } catch {
     }
-    return !/^(?:[a-z][a-z\d+.-]*:|[\\/])/iu.test(path2) && reading_image_mime(path2) === "image/gif";
+    return !/^(?:[a-z][a-z\d+.-]*:|[\\/])/iu.test(path2) && reading_image_mime(path2) !== void 0;
   }
 
   // src/workspace_file_operation.ts
@@ -217130,7 +217130,38 @@ https://creativecommons.org/licenses/by/4.0/
     const source = image.currentSrc || image.src;
     return !image.srcset && !image.closest("picture")?.querySelector("source[srcset]") && !/^data:image\/svg\+xml[;,]/i.test(source) && !/\.svgz?(?:[?#]|$)/i.test(source);
   }
+  function reading_image_authored_size(image) {
+    function dimension(name) {
+      const raw = image.getAttribute(name)?.trim();
+      if (!raw || !/^\d+(?:\.\d+)?$/.test(raw)) return void 0;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : void 0;
+    }
+    const width2 = dimension("width"), height = dimension("height");
+    if (width2 !== void 0 && height !== void 0) return { width: width2, height };
+    if (width2 === void 0 && height === void 0 || !image.naturalWidth || !image.naturalHeight) return void 0;
+    const ratio = image.naturalWidth / image.naturalHeight;
+    if (width2 !== void 0) return { width: width2, height: width2 / ratio };
+    if (height !== void 0) return { width: height * ratio, height };
+  }
+  function reading_image_container(image) {
+    let parent = image.parentElement;
+    while (parent && ["inline", "contents"].includes(getComputedStyle(parent).display)) parent = parent.parentElement;
+    return parent;
+  }
+  function reading_image_column_width(parent) {
+    const style = getComputedStyle(parent);
+    return Math.max(0, parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+  }
+  function reading_image_frame(image) {
+    const css = getComputedStyle(image);
+    const horizontal = parseFloat(css.paddingLeft) + parseFloat(css.paddingRight) + parseFloat(css.borderLeftWidth) + parseFloat(css.borderRightWidth);
+    const vertical = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) + parseFloat(css.borderTopWidth) + parseFloat(css.borderBottomWidth);
+    return { horizontal, vertical, border_box: css.boxSizing === "border-box" };
+  }
   function reading_image_natural_width(image) {
+    const authored = reading_image_authored_size(image);
+    if (authored) return authored.width;
     const style = getComputedStyle(image), readable = style.getPropertyValue("--reading-image-natural-width").trim();
     if (readable.endsWith("em")) {
       const width2 = parseFloat(readable) * parseFloat(style.fontSize);
@@ -217149,6 +217180,16 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/reading_image_layout.ts
+  function authored_image_rule(image, size, column_width, settings) {
+    const frame3 = reading_image_frame(image);
+    const zoom = image.style.zoom ? parseFloat(getComputedStyle(image).zoom) || 1 : 1;
+    const available = Math.max(0, column_width / zoom - frame3.horizontal);
+    const scale = image.style.zoom ? 1 : settings.scale / 100;
+    const fit = !image.style.zoom && settings.size_mode === "fit_width";
+    const width2 = fit && size.width > 0 ? available : Math.min(available, Math.min(size.width, available) * scale);
+    const height = size.height * (size.width ? width2 / size.width : scale);
+    return "width:".concat(width2 + (frame3.border_box ? frame3.horizontal : 0), "px!important;height:").concat(height + (frame3.border_box ? frame3.vertical : 0), "px!important;object-fit:fill");
+  }
   function bind_reading_image_layout(root, selector2) {
     const owner3 = root.getRootNode(), style = document.createElement("style");
     const dimensions = document.createElement("style");
@@ -217219,13 +217260,16 @@ https://creativecommons.org/licenses/by/4.0/
         rules.add("".concat(scope, '[src="').concat(CSS.escape(source), '"]{--reading-image-natural-width:').concat(ratio ? ratio + "em" : image.naturalWidth + "px", ";--reading-image-density:").concat(reading_image_uses_screen_pixels(image) ? "var(--reading-image-screen-density)" : "1", ";--reading-image-border:").concat(border, "px}"));
       }
       for (const image of images_current) {
-        if (!image.naturalWidth) continue;
-        let parent = image.parentElement;
-        while (parent && ["inline", "contents"].includes(getComputedStyle(parent).display)) parent = parent.parentElement;
+        const parent = reading_image_container(image);
         if (!parent) continue;
         next_parents.add(parent);
-        if (settings.frame_width !== "column" || image.style.zoom) continue;
-        const parent_style = getComputedStyle(parent), available = Math.max(1, parent.clientWidth - (parseFloat(parent_style.paddingLeft) || 0) - (parseFloat(parent_style.paddingRight) || 0) - settings.padding_x * 2);
+        const authored = reading_image_authored_size(image);
+        if (authored) {
+          rules.add("".concat(scope, ":is(").concat(reading_image_selector(image), "){").concat(authored_image_rule(image, authored, reading_image_column_width(parent), settings), "}"));
+          continue;
+        }
+        if (!image.naturalWidth || settings.frame_width !== "column" || image.style.zoom) continue;
+        const available = Math.max(1, reading_image_column_width(parent) - settings.padding_x * 2);
         const computed = getComputedStyle(image), vertical_border = (parseFloat(computed.borderTopWidth) || 0) + (parseFloat(computed.borderBottomWidth) || 0);
         const content = settings.size_mode === "fit_width" ? available + "px" : "min(calc(var(--reading-image-natural-width) / var(--reading-image-density,1) * ".concat(settings.scale / 100, "),").concat(available * Math.min(1, settings.scale / 100), "px)");
         rules.add("".concat(scope, ":is(").concat(reading_image_selector(image), "){width:100%!important;height:calc(").concat(content, " * ").concat(image.naturalHeight / image.naturalWidth, " + ").concat(settings.padding_y * 2 + vertical_border, "px)!important}"));
@@ -217559,12 +217603,11 @@ https://creativecommons.org/licenses/by/4.0/
 
   // src/reading_image_controls.ts
   function image_scale_limit(image) {
-    let parent = image.parentElement;
-    while (parent && ["inline", "contents"].includes(getComputedStyle(parent).display)) parent = parent.parentElement;
+    const parent = reading_image_container(image);
     if (!parent || !image.naturalWidth) return 100;
-    const style = getComputedStyle(parent), available = parent.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
-    const image_style = getComputedStyle(image), border = image_style.boxSizing === "border-box" ? ["borderLeftWidth", "borderRightWidth", "paddingLeft", "paddingRight"].reduce((sum, key4) => sum + (parseFloat(image_style[key4]) || 0), 0) : 0;
-    const percent = Math.max(100, 100 * (available - border) / reading_image_natural_width(image));
+    const available = reading_image_column_width(parent) - reading_image_frame(image).horizontal;
+    const base = reading_image_natural_width(image);
+    const percent = base > 0 ? Math.max(100, 100 * available / base) : 100;
     return Math.max(20, Math.min(600, Math.floor(percent * 100) / 100));
   }
   function create_reading_image_controls(image) {
@@ -217788,7 +217831,7 @@ https://creativecommons.org/licenses/by/4.0/
     const observer3 = new MutationObserver((changes) => {
       if (changes.some((change) => !(change.target instanceof Element && change.target.closest(".reading-media-entries,.reading-media-viewer")))) schedule();
     });
-    observer3.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "srcset", "class", "style", "hidden"] });
+    observer3.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "srcset", "width", "height", "class", "style", "hidden"] });
     root.addEventListener("load", schedule, { capture: true, signal });
     root.addEventListener("error", schedule, { capture: true, signal });
     root.addEventListener("dblclick", (event) => {
@@ -217844,16 +217887,18 @@ https://creativecommons.org/licenses/by/4.0/
   // src/reading_markdown_images.ts
   var attribute = "data-reading-image-path";
   var selector = "img[" + attribute + "]";
-  var linked_gif = "data-reading-linked-gif";
-  function add_linked_gif_images(root) {
+  var linked_image = "data-reading-linked-image";
+  function add_linked_images(root) {
     const added = [];
     for (const link3 of root.querySelectorAll("a[href], a[data-href]")) {
       const href = link3.getAttribute("href") || link3.getAttribute("data-href") || "";
-      if (!local_gif_link(href) || link3.closest("code, pre, svg, math") || link3.querySelector("img")) continue;
+      if (!local_image_link(href) || link3.closest("code, pre, svg, math") || link3.querySelector("img")) continue;
+      const existing = link3.nextSibling;
+      if (existing instanceof HTMLImageElement && existing.hasAttribute(linked_image) && existing.getAttribute(attribute) === href) continue;
       const image = document.createElement("img");
       image.alt = "";
       image.setAttribute(attribute, href);
-      image.setAttribute(linked_gif, "");
+      image.setAttribute(linked_image, "");
       link3.after(image);
       added.push(image);
     }
@@ -217864,12 +217909,12 @@ https://creativecommons.org/licenses/by/4.0/
       const template = document.createElement("template");
       template.innerHTML = html5;
       for (const image of template.content.querySelectorAll("img")) {
-        image.removeAttribute(linked_gif);
+        image.removeAttribute(linked_image);
         image.setAttribute(attribute, image.getAttribute("src") || "");
         image.removeAttribute("src");
         image.removeAttribute("srcset");
       }
-      add_linked_gif_images(template.content);
+      add_linked_images(template.content);
       html5 = template.innerHTML;
     }
     const forbidden = ["style", "iframe", "object", "embed", "form", "audio", "video", "source"];
@@ -217878,7 +217923,7 @@ https://creativecommons.org/licenses/by/4.0/
       FORBID_TAGS: forbidden,
       FORBID_ATTR: ["src", "srcset", "style", "id", "name", "contenteditable", "autofocus", "background", "poster"],
       ALLOW_DATA_ATTR: false,
-      ADD_ATTR: [attribute, linked_gif]
+      ADD_ATTR: [attribute, linked_image]
     });
   }
   function bind_reading_markdown_images(root, viewer_selector = selector) {
@@ -217898,7 +217943,7 @@ https://creativecommons.org/licenses/by/4.0/
       for (const image of targets ?? root.querySelectorAll(query)) {
         if (signal.aborted) return;
         const href = image.getAttribute(attribute) || "";
-        const linked = image.hasAttribute(linked_gif);
+        const linked = image.hasAttribute(linked_image);
         if (linked) {
           image.style.maxWidth = "100%";
           image.style.height = "auto";
@@ -271277,7 +271322,7 @@ https://creativecommons.org/licenses/by/4.0/
       const reader = String(++next_reader);
       root.dataset.splitReader = reader;
       const images = bind_reading_markdown_images(root, '[data-split-reader="' + reader + '"] img'), copy = bind_reading_code_copy(root, (text4) => files2.copy(text4)), diagrams = create_preview_diagrams();
-      const linked_images = file_path ? add_linked_gif_images(root) : [];
+      const linked_images = file_path ? add_linked_images(root) : [];
       if (linked_images.length) void images.load(workspace_markdown_images(files2, file_path), void 0, linked_images);
       let disposed = false;
       const observer3 = new IntersectionObserver((entries3) => {
@@ -271330,7 +271375,7 @@ https://creativecommons.org/licenses/by/4.0/
     } };
   }
 
-  // src/reading_native_gif_links.ts
+  // src/reading_native_image_links.ts
   var plain_link = "a[href]:not(:has(img,.md-image)):not(:is(pre,code,svg,.md-image,.md-htmlblock) *)";
   var native_content = "content.typ-workspace-binding:not(.typ-deactive)";
   function bind_document_links(root, read3, current2) {
@@ -271375,7 +271420,7 @@ https://creativecommons.org/licenses/by/4.0/
     function update2(anchor) {
       const previous = anchors.get(anchor);
       const raw = anchor.getAttribute("href") || "";
-      const href = local_gif_link(raw) && root.contains(anchor) && anchor.matches(plain_link) ? raw : "";
+      const href = local_image_link(raw) && root.contains(anchor) && anchor.matches(plain_link) ? raw : "";
       if (previous === href) return;
       if (previous) {
         visible3.unobserve(anchor);
@@ -271428,7 +271473,7 @@ https://creativecommons.org/licenses/by/4.0/
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((value) => value !== sheet);
     };
   }
-  function bind_native_gif_links(workspace, files2) {
+  function bind_native_image_links(workspace, files2) {
     const file = () => window.File?.bundle?.filePath || "";
     let owner3 = "", write = null, content = null, clear;
     let source_mode = document.body.classList.contains("typora-sourceview-on");
@@ -271622,6 +271667,17 @@ https://creativecommons.org/licenses/by/4.0/
   var release_default = {
     schema: 1,
     releases: [
+      {
+        sequence: 2026120502,
+        version: "2026.12.05.2",
+        date: "2026-12-05",
+        notes: [
+          "PNG\u3001JPEG\u3001SVG \u7B49\u672C\u5730\u56FE\u7247\u7684\u666E\u901A\u94FE\u63A5\u53EF\u5728\u539F\u4F4D\u663E\u793A\u3002HTML \u5D4C\u56FE\u6309\u4F5C\u8005\u6307\u5B9A\u7684\u5BBD\u9AD8\u663E\u793A\uFF0C\u7A84\u680F\u4E2D\u81EA\u52A8\u7F29\u5C0F\u3002"
+        ],
+        notes_en: [
+          "Ordinary links to local PNG, JPEG, SVG and other supported images display in place. HTML images respect their authored width and height and scale down in narrow columns."
+        ]
+      },
       {
         sequence: 2026120501,
         version: "2026.12.05.1",
@@ -286438,7 +286494,7 @@ https://creativecommons.org/licenses/by/4.0/
       lifetime.own(bind_workspace_colors());
       lifetime.own(bind_workspace_file_tab_icons(core));
       const files2 = lifetime.own(bind_workspace_files(core));
-      lifetime.own(bind_native_gif_links(core.app.workspace, files2));
+      lifetime.own(bind_native_image_links(core.app.workspace, files2));
       lifetime.own(bind_workspace_split_markdown(files2));
       lifetime.own(bind_native_vscode_menu(files2));
       lifetime.own(bind_remote_workspace_media());

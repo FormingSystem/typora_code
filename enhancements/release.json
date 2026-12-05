@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026120502,
+      "version": "2026.12.05.2",
+      "date": "2026-12-05",
+      "notes": [
+        "PNG、JPEG、SVG 等本地图片的普通链接可在原位显示。HTML 嵌图按作者指定的宽高显示，窄栏中自动缩小。"
+      ],
+      "notes_en": [
+        "Ordinary links to local PNG, JPEG, SVG and other supported images display in place. HTML images respect their authored width and height and scale down in narrow columns."
+      ]
+    },
+    {
       "sequence": 2026120501,
       "version": "2026.12.05.1",
       "date": "2026-12-05",
