@@ -170843,6 +170843,15 @@ https://creativecommons.org/licenses/by/4.0/
     const extension2 = path2.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase();
     return extension2 ? formats.get(extension2) : void 0;
   }
+  function local_gif_link(href) {
+    let path2 = href.trim().split("#", 1)[0];
+    if (path2.includes("?")) return false;
+    try {
+      path2 = decodeURIComponent(path2);
+    } catch {
+    }
+    return !/^(?:[a-z][a-z\d+.-]*:|[\\/])/iu.test(path2) && reading_image_mime(path2) === "image/gif";
+  }
 
   // src/workspace_file_operation.ts
   function create_workspace_file_operation(assert_current, epoch2) {
@@ -217835,15 +217844,32 @@ https://creativecommons.org/licenses/by/4.0/
   // src/reading_markdown_images.ts
   var attribute = "data-reading-image-path";
   var selector = "img[" + attribute + "]";
+  var linked_gif = "data-reading-linked-gif";
+  function add_linked_gif_images(root) {
+    const added = [];
+    for (const link3 of root.querySelectorAll("a[href], a[data-href]")) {
+      const href = link3.getAttribute("href") || link3.getAttribute("data-href") || "";
+      if (!local_gif_link(href) || link3.closest("code, pre, svg, math") || link3.querySelector("img")) continue;
+      const image = document.createElement("img");
+      image.alt = "";
+      image.setAttribute(attribute, href);
+      image.setAttribute(linked_gif, "");
+      link3.after(image);
+      added.push(image);
+    }
+    return added;
+  }
   function sanitize_reading_markdown(html5, view) {
-    if (/<img\b/i.test(html5)) {
+    if (/<(?:img|a)\b/i.test(html5)) {
       const template = document.createElement("template");
       template.innerHTML = html5;
       for (const image of template.content.querySelectorAll("img")) {
+        image.removeAttribute(linked_gif);
         image.setAttribute(attribute, image.getAttribute("src") || "");
         image.removeAttribute("src");
         image.removeAttribute("srcset");
       }
+      add_linked_gif_images(template.content);
       html5 = template.innerHTML;
     }
     const forbidden = ["style", "iframe", "object", "embed", "form", "audio", "video", "source"];
@@ -217852,11 +217878,11 @@ https://creativecommons.org/licenses/by/4.0/
       FORBID_TAGS: forbidden,
       FORBID_ATTR: ["src", "srcset", "style", "id", "name", "contenteditable", "autofocus", "background", "poster"],
       ALLOW_DATA_ATTR: false,
-      ADD_ATTR: [attribute]
+      ADD_ATTR: [attribute, linked_gif]
     });
   }
-  function bind_reading_markdown_images(root) {
-    const viewer = bind_reading_images(root, selector);
+  function bind_reading_markdown_images(root, viewer_selector = selector) {
+    const viewer = bind_reading_images(root, viewer_selector);
     let controller = new AbortController();
     const urls = /* @__PURE__ */ new Set();
     function clear() {
@@ -217865,15 +217891,24 @@ https://creativecommons.org/licenses/by/4.0/
       for (const url of urls) URL.revokeObjectURL(url);
       urls.clear();
     }
-    async function load(read3, side) {
+    async function load(read3, side, targets) {
       const { signal } = controller;
       const sources = /* @__PURE__ */ new Map();
       const query = side ? "[data-side=" + side + "] " + selector : selector;
-      for (const image of root.querySelectorAll(query)) {
+      for (const image of targets ?? root.querySelectorAll(query)) {
         if (signal.aborted) return;
         const href = image.getAttribute(attribute) || "";
+        const linked = image.hasAttribute(linked_gif);
+        if (linked) {
+          image.style.maxWidth = "100%";
+          image.style.height = "auto";
+        }
         const fallback2 = (error) => {
           if (signal.aborted) return;
+          if (linked) {
+            image.remove();
+            return;
+          }
           const label = document.createElement("span");
           label.className = "markdown-diff-attachment";
           label.textContent = (image.alt || workspace_text("git_markdown_diff_image")) + " [" + href + "]";
@@ -271237,11 +271272,13 @@ https://creativecommons.org/licenses/by/4.0/
     update_theme();
     let next_reader = 0;
     const sessions = /* @__PURE__ */ new Map();
-    const bind = (root, signal) => {
+    const bind = (root, file_path, signal) => {
       sessions.get(root)?.();
       const reader = String(++next_reader);
       root.dataset.splitReader = reader;
-      const images = bind_reading_images(root, '[data-split-reader="' + reader + '"] img'), copy = bind_reading_code_copy(root, (text4) => files2.copy(text4)), diagrams = create_preview_diagrams();
+      const images = bind_reading_markdown_images(root, '[data-split-reader="' + reader + '"] img'), copy = bind_reading_code_copy(root, (text4) => files2.copy(text4)), diagrams = create_preview_diagrams();
+      const linked_images = file_path ? add_linked_gif_images(root) : [];
+      if (linked_images.length) void images.load(workspace_markdown_images(files2, file_path), void 0, linked_images);
       let disposed = false;
       const observer3 = new IntersectionObserver((entries3) => {
         for (const entry of entries3) if (entry.isIntersecting) {
@@ -271258,6 +271295,7 @@ https://creativecommons.org/licenses/by/4.0/
         disposed = true;
         observer3.disconnect();
         images.dispose();
+        for (const image of linked_images) image.remove();
         copy.dispose();
         diagrams.dispose();
         signal?.removeEventListener("abort", dispose2);
@@ -271269,10 +271307,16 @@ https://creativecommons.org/licenses/by/4.0/
     };
     const rendered = (event) => {
       const detail = event.detail;
-      if (detail?.root instanceof HTMLElement) bind(detail.root, detail.signal);
+      if (detail?.root instanceof HTMLElement) bind(detail.root, detail.file_path, detail.signal);
     };
     document.addEventListener("typora-code:markdown-pane-rendered", rendered);
-    for (const root of document.querySelectorAll(".typ-markdown-preview")) bind(root);
+    for (const root of document.querySelectorAll(".typ-markdown-preview")) {
+      let file_path = "";
+      files2.core.app.workspace.eachLeaves((leaf) => {
+        if (leaf.view.containerEl.contains(root)) file_path = files2.editor_state(leaf).file_path;
+      });
+      bind(root, file_path);
+    }
     const removed = new MutationObserver(() => {
       for (const [root, dispose2] of sessions) if (!root.isConnected || !root.matches(".typ-markdown-preview")) dispose2();
     });
@@ -271284,6 +271328,145 @@ https://creativecommons.org/licenses/by/4.0/
       release_theme3();
       style.remove();
     } };
+  }
+
+  // src/reading_native_gif_links.ts
+  var plain_link = "a[href]:not(:has(img,.md-image)):not(:is(pre,code,svg,.md-image,.md-htmlblock) *)";
+  var native_content = "content.typ-workspace-binding:not(.typ-deactive)";
+  function bind_document_links(root, read3, current2) {
+    const sheet = new CSSStyleSheet({ media: "screen" });
+    const sources = /* @__PURE__ */ new Map();
+    const anchors = /* @__PURE__ */ new Map();
+    document.adoptedStyleSheets.push(sheet);
+    function release(source) {
+      source.controller?.abort();
+      source.decoder?.removeAttribute("src");
+      if (source.rule) sheet.deleteRule(Array.from(sheet.cssRules).indexOf(source.rule));
+      if (source.url) URL.revokeObjectURL(source.url);
+      source.url = void 0;
+      source.rule = void 0;
+    }
+    async function load(href, source) {
+      if (source.controller || !current2()) return;
+      const controller = source.controller = new AbortController();
+      try {
+        const blob = await read3(href, controller.signal);
+        if (controller.signal.aborted || !current2()) return;
+        const image = source.decoder = new Image();
+        image.src = source.url = URL.createObjectURL(blob);
+        await image.decode();
+        if (controller.signal.aborted || !current2()) return;
+        const selector2 = "body:not(.typora-sourceview-on) ".concat(native_content, " > #write ").concat(plain_link, '[href="').concat(CSS.escape(href), '"]::after');
+        const index = sheet.insertRule("".concat(selector2, ' {content:"";display:block;pointer-events:none;width:min(100%,').concat(image.naturalWidth, "px);aspect-ratio:").concat(image.naturalWidth, "/").concat(image.naturalHeight, ';background:url("').concat(source.url, '") left top / contain no-repeat;}'));
+        source.rule = sheet.cssRules[index];
+      } catch {
+        if (!controller.signal.aborted) release(source);
+      } finally {
+        source.decoder = void 0;
+      }
+    }
+    const visible3 = new IntersectionObserver((entries3) => {
+      for (const entry of entries3) {
+        if (!entry.isIntersecting) continue;
+        const href = anchors.get(entry.target), source = href && sources.get(href);
+        if (href && source) void load(href, source);
+      }
+    });
+    function update2(anchor) {
+      const previous = anchors.get(anchor);
+      const raw = anchor.getAttribute("href") || "";
+      const href = local_gif_link(raw) && root.contains(anchor) && anchor.matches(plain_link) ? raw : "";
+      if (previous === href) return;
+      if (previous) {
+        visible3.unobserve(anchor);
+        anchors.delete(anchor);
+        const source2 = sources.get(previous);
+        source2.links.delete(anchor);
+      }
+      if (!href) return;
+      const source = sources.get(href) || { links: /* @__PURE__ */ new Set() };
+      source.links.add(anchor);
+      sources.set(href, source);
+      anchors.set(anchor, href);
+      visible3.observe(anchor);
+    }
+    function collect(node, links) {
+      if (!(node instanceof Element)) return;
+      if (node instanceof HTMLAnchorElement) links.add(node);
+      if (node.firstElementChild) for (const link3 of node.querySelectorAll("a[href]")) links.add(link3);
+    }
+    const mutations = new MutationObserver((records) => {
+      const links = /* @__PURE__ */ new Set();
+      for (const record of records) {
+        const parent = record.target.closest("a");
+        if (parent) links.add(parent);
+        for (const node of record.removedNodes) collect(node, links);
+        for (const node of record.addedNodes) collect(node, links);
+      }
+      const previous_sources = /* @__PURE__ */ new Set();
+      for (const link3 of links) {
+        const previous = anchors.get(link3);
+        if (previous) previous_sources.add(previous);
+        update2(link3);
+      }
+      for (const href of previous_sources) {
+        const source = sources.get(href);
+        if (!source.links.size) {
+          release(source);
+          sources.delete(href);
+        }
+      }
+    });
+    mutations.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["href"] });
+    for (const link3 of root.querySelectorAll("a[href]")) update2(link3);
+    return () => {
+      mutations.disconnect();
+      visible3.disconnect();
+      for (const source of sources.values()) release(source);
+      sources.clear();
+      anchors.clear();
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((value) => value !== sheet);
+    };
+  }
+  function bind_native_gif_links(workspace, files2) {
+    const file = () => window.File?.bundle?.filePath || "";
+    let owner3 = "", write = null, content = null, clear;
+    let source_mode = document.body.classList.contains("typora-sourceview-on");
+    const owner_changes = new MutationObserver(synchronize);
+    function synchronize() {
+      const host = document.querySelector("content > #write"), parent = host?.parentElement || null;
+      if (parent !== content) {
+        owner_changes.disconnect();
+        content = parent;
+        if (content) owner_changes.observe(content, { attributes: true, attributeFilter: ["class"] });
+      }
+      const path2 = !source_mode && content?.matches(native_content) ? file() : "";
+      const root = path2 ? host : null;
+      if (path2 === owner3 && root === write) return;
+      clear?.();
+      clear = void 0;
+      owner3 = path2;
+      write = root;
+      if (root) clear = bind_document_links(root, workspace_markdown_images(files2, path2), () => root.isConnected && !!content?.matches(native_content) && file() === path2 && !source_mode);
+    }
+    const mode_changes = new MutationObserver(() => {
+      const mode = document.body.classList.contains("typora-sourceview-on");
+      if (mode !== source_mode) {
+        source_mode = mode;
+        synchronize();
+      }
+    });
+    mode_changes.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    const stop_open = workspace.on("file:open", synchronize);
+    const stop_active = workspace.on("active-leaf:change", synchronize);
+    synchronize();
+    return () => {
+      stop_open();
+      stop_active();
+      mode_changes.disconnect();
+      owner_changes.disconnect();
+      clear?.();
+    };
   }
 
   // src/workspace_onboarding.css
@@ -271439,6 +271622,17 @@ https://creativecommons.org/licenses/by/4.0/
   var release_default = {
     schema: 1,
     releases: [
+      {
+        sequence: 2026120501,
+        version: "2026.12.05.1",
+        date: "2026-12-05",
+        notes: [
+          "Markdown \u4E2D\u6307\u5411\u672C\u5730 GIF \u7684\u666E\u901A\u94FE\u63A5\u73B0\u5728\u53EF\u4EE5\u5728\u539F\u6587\u4F4D\u7F6E\u76F4\u63A5\u64AD\u653E\u52A8\u56FE\uFF0C\u4FDD\u7559\u94FE\u63A5\u6587\u5B57\u548C\u539F\u59CB Markdown\u3002"
+        ],
+        notes_en: [
+          "Local GIF links now play in place in Markdown while preserving the link label and the original Markdown."
+        ]
+      },
       {
         sequence: 2026113002,
         version: "2026.11.30.2",
@@ -286244,6 +286438,7 @@ https://creativecommons.org/licenses/by/4.0/
       lifetime.own(bind_workspace_colors());
       lifetime.own(bind_workspace_file_tab_icons(core));
       const files2 = lifetime.own(bind_workspace_files(core));
+      lifetime.own(bind_native_gif_links(core.app.workspace, files2));
       lifetime.own(bind_workspace_split_markdown(files2));
       lifetime.own(bind_native_vscode_menu(files2));
       lifetime.own(bind_remote_workspace_media());

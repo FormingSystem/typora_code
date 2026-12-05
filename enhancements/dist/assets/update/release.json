@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026120501,
+      "version": "2026.12.05.1",
+      "date": "2026-12-05",
+      "notes": [
+        "Markdown 中指向本地 GIF 的普通链接现在可以在原文位置直接播放动图，保留链接文字和原始 Markdown。"
+      ],
+      "notes_en": [
+        "Local GIF links now play in place in Markdown while preserving the link label and the original Markdown."
+      ]
+    },
+    {
       "sequence": 2026113002,
       "version": "2026.11.30.2",
       "date": "2026-11-30",
