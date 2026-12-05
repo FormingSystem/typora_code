@@ -1,5 +1,6 @@
 """Check selection, missing coverage and the limits of baseline comparisons."""
 import sys
+import json
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -47,6 +48,66 @@ class RegressionPlanTest(unittest.TestCase):
         self.assertEqual(result["unmapped_implementation"], ["enhancements/src/new.ts"])
         with self.assertRaises(ValueError):
             self.plan(requested=["missing"])
+
+    def test_git_rename_keeps_both_owners_and_a_real_deletion(self):
+        old = "enhancements/src/旧 reader.ts"
+        new = "enhancements/src/new reader.ts"
+        removed = "enhancements/src/remove.ts"
+        catalog = "enhancements/tests/test_catalog.json"
+        cache = Path(__file__).resolve().parents[1] / ".cache"
+        cache.mkdir(exist_ok=True)
+        with TemporaryDirectory(dir=cache) as directory, patch.object(run_regression, "ROOT", Path(directory)):
+            repo = Path(directory)
+            git = run_regression.git
+            git("init", "--quiet")
+            (repo / old).parent.mkdir(parents=True)
+            (repo / old).write_text("reader\n" * 50, encoding="utf-8")
+            (repo / removed).write_text("unrelated old entry\n", encoding="utf-8")
+            baseline = [suite("prior-owner", "prior.py", old, "system"),
+                        suite("deleted-owner", "deleted.py", removed, "system"),
+                        suite("retired", "retired.py", old, "system")]
+            (repo / catalog).parent.mkdir(parents=True)
+            (repo / catalog).write_text(json.dumps({"suites": baseline}), encoding="utf-8")
+            git("add", "--all")
+            commit = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgSign=false",
+                      "-c", "core.hooksPath=.git/no-hooks", "commit", "--quiet", "-m")
+            git(*commit, "baseline")
+            base = git("rev-parse", "HEAD").decode().strip()
+            (repo / old).rename(repo / new)
+            (repo / removed).unlink()
+            pending = run_regression.repository_changes(base)
+            self.assertEqual(pending["renames"], {})
+            self.assertEqual(set(pending["deleted"]), {old, removed})
+            self.assertIn(new, pending["changed"])
+            git("add", "--all")
+            staged = run_regression.repository_changes(base)
+            git(*commit, "rename and delete")
+            self.assertEqual(run_regression.repository_changes(base), staged)
+            self.assertEqual(staged["renames"], {old: new})
+            self.assertEqual(staged["deleted"], [removed])
+            self.assertEqual(set(staged["changed"]), {old, new, removed})
+            previous = run_regression.previous_case_inputs(base, staged)
+
+        current = self.cases + [suite("new-owner", "new.py", new, "system"),
+                                suite("prior-owner", "prior.py", "moved-consumer.ts", "system"),
+                                suite("deleted-owner", "deleted.py", "replacement.ts", "system")]
+        plan = regression_plan(current, staged["changed"], [], [], set(), set(),
+                               renames=staged["renames"], previous_inputs=previous)
+        reasons = {case["id"]: case["reasons"] for case in plan["cases"]}
+        self.assertEqual(reasons["new-owner"], ["changed " + new])
+        self.assertEqual(reasons["prior-owner"], ["base mapping " + old])
+        self.assertEqual(reasons["deleted-owner"], ["base mapping " + removed])
+        self.assertNotIn("retired", reasons)
+        self.assertEqual(plan["base_only_case_inputs"], {"retired": [old]})
+        self.assertEqual(plan["unmapped_implementation"], [removed])
+
+    def test_a_rename_without_a_mapped_destination_keeps_its_gap(self):
+        old, new = "enhancements/src/old.ts", "enhancements/src/new.ts"
+        cases = self.cases + [suite("old-owner", "owner.py", old, "system")]
+        plan = regression_plan(cases, [old, new], [], [], set(), set(), renames={old: new})
+        self.assertEqual(plan["unmapped_implementation"], [new])
+        selected = next(case for case in plan["cases"] if case["id"] == "old-owner")
+        self.assertIn("changed " + old, selected["reasons"])
 
     def test_nested_core_scripts_are_counted_and_cycles_are_rejected(self):
         scripts = {"check:core": "node scripts/one.mjs && npm run extra", "extra": "python -X utf8 scripts/two.py"}

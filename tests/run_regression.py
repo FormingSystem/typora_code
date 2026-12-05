@@ -12,7 +12,7 @@ import sys
 import uuid
 
 sys.dont_write_bytecode = True
-from regression_plan import core_scripts, failure_review, regression_plan
+from regression_plan import case_inputs, core_scripts, failure_review, regression_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "enhancements"
@@ -36,10 +36,31 @@ def git(*args):
     return subprocess.check_output(["git", "-c", "core.safecrlf=false", "-C", str(ROOT), *args])
 
 
-def changed_paths(commit):
-    listed = git("diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", commit, "--")
-    listed += git("ls-files", "--others", "--exclude-standard", "-z")
-    return sorted({os.fsdecode(item) for item in listed.split(b"\0") if item})
+def repository_changes(commit):
+    raw = git("diff", "--no-ext-diff", "--find-renames", "--name-status", "-z", commit, "--")
+    fields = iter(os.fsdecode(raw).split("\0")[:-1])
+    paths, renames, deleted = set(), {}, set()
+    for status in fields:
+        path = next(fields)
+        if status.startswith("R"):
+            target = next(fields)
+            renames[path] = target
+            paths.add(target)
+        elif status == "D":
+            deleted.add(path)
+        paths.add(path)
+    untracked = git("ls-files", "--others", "--exclude-standard", "-z")
+    paths.update(os.fsdecode(untracked).split("\0")[:-1])
+    return {"changed": sorted(paths), "renames": renames, "deleted": sorted(deleted)}
+
+
+def previous_case_inputs(commit, changes):
+    old_paths = set(changes["deleted"]).union(changes["renames"])
+    catalog = "enhancements/tests/test_catalog.json"
+    if not old_paths or not git("ls-tree", "--name-only", commit, "--", catalog):
+        return {}
+    cases = json.loads(git("show", f"{commit}:{catalog}"))["suites"]
+    return {case["id"]: sorted(matches) for case in cases if (matches := old_paths & case_inputs(case))}
 
 
 def fingerprint(path):
@@ -58,7 +79,7 @@ def candidate():
         if digest is not None:
             files[name] = digest
     identity = hashlib.sha256(json.dumps(files, sort_keys=True).encode("utf-8")).hexdigest()
-    return {"revision": head, "changed_files": {name: files.get(name) for name in changed_paths(head)},
+    return {"revision": head, "changed_files": {name: files.get(name) for name in repository_changes(head)["changed"]},
             "input_sha256": identity, "asset_manifest": files.get("enhancements/dist/SHA256SUMS")}
 
 
@@ -185,15 +206,16 @@ def main():
     args = parser.parse_args()
 
     base = git("rev-parse", "--verify", "--end-of-options", args.base + "^{commit}").decode().strip()
-    changes = changed_paths(base)
+    changes = repository_changes(base)
     subprocess.run(["node", "scripts/check_test_catalog.mjs"], cwd=PACKAGE, check=True, stdout=sys.stderr)
     cases = read_json(CATALOG)["suites"]
     names = json.loads(subprocess.check_output(["node", UI, "--list-json"], cwd=PACKAGE))
     ui = {"enhancements/scripts/" + name for name in names}
-    plan = regression_plan(cases, changes, args.requirement, args.cases,
-                           core_scripts(read_json(PACKAGE / "package.json")["scripts"]), ui, args.full_catalog)
+    plan = regression_plan(cases, changes["changed"], args.requirement, args.cases,
+                           core_scripts(read_json(PACKAGE / "package.json")["scripts"]), ui, args.full_catalog,
+                           renames=changes["renames"], previous_inputs=previous_case_inputs(base, changes))
     if args.plan:
-        print(json.dumps({"base": base, "changed": changes, "ui_scripts": len(ui), **plan}, ensure_ascii=False, indent=2))
+        print(json.dumps({"base": base, **changes, "ui_scripts": len(ui), **plan}, ensure_ascii=False, indent=2))
         return 1 if plan["unmapped_requirements"] or plan["unmapped_implementation"] else 0
 
     previous = read_json(args.compare) if args.compare else None
@@ -207,7 +229,7 @@ def main():
               "environment": {"platform": platform.platform(), "python": platform.python_version(),
                               "node": subprocess.check_output(["node", "--version"], text=True).strip(),
                               "electron": read_json(PACKAGE / "node_modules/electron/package.json")["version"]},
-              "changed": changes, "selection": plan, "results": {}, "prior_report": str(args.compare.resolve()) if args.compare else None}
+              **changes, "selection": plan, "results": {}, "prior_report": str(args.compare.resolve()) if args.compare else None}
 
     def record(row):
         report["results"][row["key"]] = row

@@ -13,6 +13,8 @@ The first command lists case IDs, selection reasons and coverage gaps. The secon
 
 By default the runner compares the working tree, including untracked source, with HEAD. Use `--base <pre-change-commit>` to include committed changes. Repeat `--requirement` to select several requirements. The catalog maps changed implementation files, test scripts, native fixtures and wrappers to cases. Trace indirect consumers of shared services and add `--case <case-id>` as needed. Reports identify unmapped product files and requested requirements.
 
+When Git detects a rename, the report records the old and new paths in `renames` and uses both to select cases. Cases that the base catalog associated with the old path are selected if they still exist, with a `base mapping` reason. A current mapping for the destination covers both names of the rename. Standalone deletions appear in `deleted`. Deleted implementation paths and new implementation paths without a current mapping remain coverage gaps. The `base_only_case_inputs` field lists retired cases so reviewers can check replacement coverage. An untracked destination appears as an addition alongside the deletion until Git can compare the contents. Stage both paths or run with `--base` after committing to check rename detection.
+
 ## Test levels
 
 | Level | Observation | Example |

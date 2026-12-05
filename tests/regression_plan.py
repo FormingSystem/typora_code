@@ -34,16 +34,20 @@ def case_inputs(case):
     return set(files)
 
 
-def regression_plan(cases, changed, requirements, requested, core, ui, full_catalog=False):
+def regression_plan(cases, changed, requirements, requested, core, ui, full_catalog=False, *,
+                    renames=None, previous_inputs=None):
     known = {case["id"] for case in cases}
     unknown = (set(NATIVE_BASELINE) | set(requested)) - known
     if unknown:
         raise ValueError(f"Unknown test IDs: {sorted(unknown)}")
     requirements = set(requirements)
     covered = set()
+    mapped_inputs = set()
+    previous_inputs = previous_inputs or {}
     plan = []
     for case in cases:
         inputs = case_inputs(case)
+        mapped_inputs.update(inputs)
         matches = sorted(inputs.intersection(changed))
         matched_requirements = sorted(requirements.intersection(case["requirements"]))
         covered.update(matched_requirements)
@@ -58,6 +62,7 @@ def regression_plan(cases, changed, requirements, requested, core, ui, full_cata
             reasons.append("explicit test")
         reasons.extend("requirement " + item for item in matched_requirements)
         reasons.extend("changed " + item for item in matches)
+        reasons.extend("base mapping " + item for item in previous_inputs.get(case["id"], []) if item not in matches)
         entry = case["script"]
         if entry in ui and not case.get("fixture"):
             phase = "ui"
@@ -73,10 +78,13 @@ def regression_plan(cases, changed, requirements, requested, core, ui, full_cata
                      "expected": case.get("expected", []),
                      "reasons": reasons or [phase + " baseline"]})
     unmapped = sorted(requirements - covered)
+    mapped_renames = {old for old, new in (renames or {}).items() if new in mapped_inputs}
     unmapped_inputs = sorted(path for path in changed
                              if path.startswith(("enhancements/src/", "enhancements/vendor/"))
-                             and not any(path in case_inputs(case) for case in cases))
-    return {"cases": plan, "unmapped_requirements": unmapped, "unmapped_implementation": unmapped_inputs}
+                             and path not in mapped_inputs and path not in mapped_renames)
+    retired = {case_id: paths for case_id, paths in previous_inputs.items() if case_id not in known}
+    return {"cases": plan, "unmapped_requirements": unmapped, "unmapped_implementation": unmapped_inputs,
+            "base_only_case_inputs": retired}
 
 
 def comparable(before, after, field):

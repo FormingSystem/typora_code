@@ -168,6 +168,8 @@ Run file and Git service checks in temporary directories, activate production co
 <a id="r0391"></a>
 ## R039.1 Regression review for feature changes
 
+For renames identified by Git, retain both paths and select affected tests from the baseline and current catalogs when their current test entries exist. A direct mapping for the destination covers the old path of the confirmed move. Deleted implementations, unconfirmed moves and destinations without coverage still require review.
+
 Start in the repository root tests/ directory. Reuse the requirements, levels, entry points and environment declarations in enhancements/tests/test_catalog.json. Each feature delivery checks all unit and functional cases, the existing core and Electron suites, the native regression baseline and system cases affected by requirements or source changes. Exercise isolated files, repositories, host copies and user profiles. Confirm changed acceptance criteria before changing assertions.
 
 Reports distinguish failures, missing prerequisites, unexecuted cases and passes. Shared requirement IDs and paths provide leads during diagnosis. Preserve the first failure, expected and actual observations, candidate and baseline versions, environment and related modules. Leave causality open until a comparable run supports it. Link subsequent passing runs to the original evidence.
