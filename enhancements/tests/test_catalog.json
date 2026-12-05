@@ -10513,15 +10513,22 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
-        "R031.3"
+        "R031.3",
+        "R031.3.1"
       ],
-      "design": "docs/reading_media_viewer.md",
+      "design": "docs/reading_media_viewer.md#inline-local-gif",
       "implementation": [
         "enhancements/src/workspace_preview_image.ts",
         "enhancements/src/workspace_link_preview.ts",
         "enhancements/src/reading_image_viewer.ts",
         "enhancements/src/reading_media_viewer.ts",
-        "enhancements/src/workspace_link_selection.ts"
+        "enhancements/src/workspace_link_selection.ts",
+        "enhancements/src/reading_image_mime.ts",
+        "enhancements/src/reading_markdown_images.ts",
+        "enhancements/src/workspace_lookup_preview.ts",
+        "enhancements/src/git_revision_reader.ts",
+        "enhancements/src/git_markdown_diff.ts",
+        "enhancements/src/workspace_split_markdown.ts"
       ],
       "related_modules": [
         "preview",
@@ -10536,10 +10543,46 @@
         "Deterministic red/blue animated GIF"
       ],
       "steps": [
-        "Sample rendered pixels across time in document, full-screen and two previews; invalid, stale and repeated lifecycle checks."
+        "Sample rendered pixels across time in document, full-screen and two previews; invalid, stale and repeated lifecycle checks.",
+        "Open a matching search result with local GIF, missing, corrupt, external and embedded links. Open the revision and compare two versions of the same linked GIF. Render the inactive split and cancel a read while replacing its document."
       ],
       "expected": [
-        "Both red and blue frames are rendered; original bytes remain unchanged and object URLs are released."
+        "Both red and blue frames are rendered; original bytes remain unchanged and object URLs are released.",
+        "The search hit and revision render both original frames by their labels, keep link navigation and ignore unavailable targets. Each comparison side resolves its own version. The inactive split plays the linked GIF, releases the URL on disposal, and rejects late reads from the previous document."
+      ],
+      "timeout_ms": 180000
+    },
+    {
+      "id": "TC-reading-native-gif-links-001",
+      "domain": "reading",
+      "level": "functional",
+      "purpose": "implementation",
+      "requirements": [
+        "R031.3.1"
+      ],
+      "design": "docs/reading_media_viewer.md#inline-local-gif",
+      "implementation": [
+        "enhancements/src/reading_native_gif_links.ts",
+        "enhancements/src/reading_image_mime.ts",
+        "enhancements/src/reading_markdown_images.ts",
+        "enhancements/src/workspace_browser.ts"
+      ],
+      "related_modules": [
+        "reading",
+        "media"
+      ],
+      "script": "enhancements/scripts/test_reading_native_gif_links.cjs",
+      "environment": [
+        "Isolated Electron renderer with the native document adapter and a controlled image reader"
+      ],
+      "preconditions": [
+        "A visible editable document with two links to the same GIF and embedded, regular, remote and broken links"
+      ],
+      "steps": [
+        "Inspect link decoration and editable markup. Change the last target, switch documents with a read pending, enter source mode and dispose the adapter."
+      ],
+      "expected": [
+        "Only eligible links display a decoded GIF. Identical links share a read and object URL, document changes resolve relative paths anew, and cancellation, removal and disposal release owned resources."
       ],
       "timeout_ms": 180000
     },
@@ -10549,14 +10592,19 @@
       "level": "system",
       "purpose": "implementation",
       "requirements": [
-        "R031.3"
+        "R031.3",
+        "R031.3.1"
       ],
-      "design": "docs/reading_media_viewer.md",
+      "design": "docs/reading_media_viewer.md#inline-local-gif",
       "implementation": [
         "enhancements/src/workspace_preview_image.ts",
         "enhancements/src/reading_image_viewer.ts",
         "enhancements/src/reading_media_viewer.ts",
-        "enhancements/src/workspace_link_selection.ts"
+        "enhancements/src/workspace_link_selection.ts",
+        "enhancements/src/reading_native_gif_links.ts",
+        "enhancements/src/reading_image_mime.ts",
+        "enhancements/src/reading_markdown_images.ts",
+        "enhancements/src/workspace_browser.ts"
       ],
       "related_modules": [
         "preview",
@@ -10566,16 +10614,18 @@
       "script": "enhancements/fixtures/animated_images_native.js",
       "runner": "enhancements/scripts/test_stability_native.ps1",
       "environment": [
-        "Original Typora 1.14.10 on private desktop"
+        "Original Typora 1.14.10 or 1.14.18 in a private Windows desktop"
       ],
       "preconditions": [
         "Final candidate and original animated GIF fixture"
       ],
       "steps": [
-        "Compare red/blue pixels in actual native screenshots for document and linked local/HTTP images, including full-screen zoom."
+        "Compare red/blue pixels in actual native screenshots for document and linked local/HTTP images, including full-screen zoom.",
+        "Open a Markdown list with an ordinary relative GIF link, a neighboring document link and an embedded PNG. Sample both list rows in native screenshots, edit a separate paragraph, save and switch to the neighboring document."
       ],
       "expected": [
-        "Both original frames render without document edits."
+        "Both original frames render without document edits.",
+        "The GIF row shows both original colors. The neighboring row remains a plain link and the PNG stays embedded. Saving writes only the paragraph change and switching preserves the next document and original GIF bytes."
       ],
       "timeout_ms": 180000,
       "platform": "win32"

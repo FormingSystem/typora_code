@@ -16,7 +16,7 @@ CACHED_SOURCE = {
 HOSTS = {
     '1.14.18': ('8da24c608eaf1075e0a96cfa3393901d7206796ca4c5d9b67ae25551ec426ab4', {
         'git_interactions_native.js', 'reading_preview_media_native.js', 'explorer_drag_native.js',
-        'search_preview_native.js', 'git_images_native.js'}),
+        'search_preview_native.js', 'git_images_native.js', 'animated_images_native.js'}),
     '1.14.15': ('3fa8667e560dd55a6d98cf2991e3cb5a5137dfa78e99cd5366afe32d30848822', {
         'diagram_controls_native.js', 'git_images_native.js', 'explorer_stable_native.js',
         'image_layout_native.js', 'visual_code_native.js', 'github_reading_native.js', 'preview_find_native.js'}),

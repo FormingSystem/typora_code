@@ -12,18 +12,69 @@
   const text='# Animation\n\n![Local](动图%20space.gif)\n\n![Remote]('+remote+')\n\n[Local link](动图%20space.gif)\n\n[Web link]('+remote+')\n';fs.writeFileSync(source,text);
   const core=window[Symbol.for('typora-code:workspace')],files=core.app[Symbol.for('linux-note.workspace-files@v1')].host;
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')),'window prepared');await files.open_file(source);await wait(()=>document.querySelectorAll('#write img').length===2&&[...document.querySelectorAll('#write img')].every(image=>image.complete&&image.naturalWidth===32),'native document GIFs');await pause(400);
-  const capture=async(stage,element)=>{
-   const rect=element.getBoundingClientRect(),x=(rect.left+rect.width/2)/innerWidth,y=(rect.top+rect.height/2)/innerHeight;
+  const screenshot=async stage=>{
    fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage}));await wait(()=>{try{return JSON.parse(fs.readFileSync(path.join(base,'capture_done.json'),'utf8').replace(/^\uFEFF/,'' )).stage===stage;}catch{return false;}},'capture '+stage,600);
    const name=fs.readdirSync(base).find(name=>name.startsWith('stage_'+stage+'_')&&name.endsWith('.png'));if(!name)throw Error('Missing screenshot '+stage);
-   const image=reqnode('electron').nativeImage.createFromPath(path.join(base,name)),size=image.getSize(),bitmap=image.toBitmap(),offset=(Math.floor(y*size.height)*size.width+Math.floor(x*size.width))*4;
+   const image=reqnode('electron').nativeImage.createFromPath(path.join(base,name));
+   return {size:image.getSize(),bitmap:image.toBitmap()};
+  };
+  const capture=async(stage,element)=>{
+   const rect=element.getBoundingClientRect(),x=(rect.left+rect.width/2)/innerWidth,y=(rect.top+rect.height/2)/innerHeight;
+   const {size,bitmap}=await screenshot(stage),offset=(Math.floor(y*size.height)*size.width+Math.floor(x*size.width))*4;
    return [...bitmap.subarray(offset,offset+3)];
   };
+  function solid_frame(row,shot){
+   const box=row.getBoundingClientRect(),{size,bitmap}=shot;
+   const scale_x=size.width/innerWidth,scale_y=size.height/innerHeight;
+   const x1=Math.max(0,Math.ceil(box.left*scale_x)),x2=Math.min(size.width,Math.floor(box.right*scale_x));
+   const y1=Math.max(0,Math.ceil(box.top*scale_y)),y2=Math.min(size.height,Math.floor(box.bottom*scale_y));
+   const color=(x,y)=>{const i=(y*size.width+x)*4,b=bitmap[i],g=bitmap[i+1],r=bitmap[i+2];return g<30&&r>220&&b<30?'red':g<30&&b>220&&r<30?'blue':'';};
+   // A uniform square excludes isolated colored letter strokes in a normal link.
+   for(let y=y1;y+8<y2;y+=3)for(let x=x1;x+8<x2;x+=3){
+    const value=color(x,y);
+    if(value&&[0,4,8].every(dy=>[0,4,8].every(dx=>color(x+dx,y+dy)===value)))return {value,x,y};
+   }
+   return null;
+  }
   const animated=async(label,element)=>{
    const colors=[];frames[label]=colors;
    for(let i=0;i<12;i++){await pause(85);colors.push(await capture(label+'_'+i,element));if(colors.some(([b,g,r])=>r>220&&b<30&&g<30)&&colors.some(([b,g,r])=>b>220&&r<30&&g<30))break;}
    assert(colors.some(([b,g,r])=>r>220&&b<30&&g<30)&&colors.some(([b,g,r])=>b>220&&r<30&&g<30),label+' renders both original frames');
   };
+  const media=path.join(root,'media'),list_file=path.join(root,'gif_list.md'),neighbor_file=path.join(root,'other.md');
+  fs.mkdirSync(media);fs.writeFileSync(path.join(media,'demo.gif'),gif);
+  fs.writeFileSync(path.join(media,'static.png'),Buffer.from(JSON.parse(fs.readFileSync(path.join(base,'animated_image.json'),'utf8')).png_base64,'base64'));
+  const list_text='# Media list\n\n- [Demo](media/demo.gif)\n- [Other](other.md)\n\n![Static](media/static.png)\n\nEdit marker.\n';
+  const other_text='# Other\n\n- [Note](gif_list.md)\n';
+  fs.writeFileSync(list_file,list_text);fs.writeFileSync(neighbor_file,other_text);await files.open_file(list_file);
+  const link_named=name=>[...document.querySelectorAll('#write li a')].find(node=>node.textContent.trim()===name);
+  await wait(()=>link_named('Demo')&&link_named('Other')&&document.querySelector('#write img')?.complete,'list links and original embedded image');
+  const demo=link_named('Demo'),neighbor=link_named('Other');
+  assert(demo.getAttribute('href')==='media/demo.gif'&&neighbor.getAttribute('href')==='other.md','both original list links retain their destinations');
+  const demo_row=demo.closest('li'),other_row=neighbor.closest('li'),samples=[];frames.inline_list=samples;
+  demo_row.scrollIntoView({block:'center'});await pause(400);
+  for(let index=0;index<12;index++){
+   const shot=await screenshot('inline_list_'+index),sample=solid_frame(demo_row,shot);
+   samples.push({frame:sample,adjacent:solid_frame(other_row,shot)});
+   if(samples.some(s=>s.frame?.value==='red')&&samples.some(s=>s.frame?.value==='blue'))break;
+   await pause(85);
+  }
+  assert(samples.some(s=>s.frame?.value==='red')&&samples.some(s=>s.frame?.value==='blue'),'ordinary relative link shows both original GIF frames in its list item without interaction');
+  assert(samples.every(s=>!s.adjacent)&&!other_row.querySelector('img'),'neighbor stays an ordinary link');
+  assert(document.querySelectorAll('#write .md-image img').length===1&&document.querySelector('#write .md-image img').naturalWidth>0,'original embedded image remains intact');
+  assert(!File.changeCounter.isDocumentEdited()&&fs.readFileSync(list_file,'utf8')===list_text,'inline playback preserves clean Markdown on disk');
+  const original_markdown=File.editor.getMarkdown();
+  const paragraph=[...document.querySelectorAll('#write p')].find(node=>node.textContent.trim()==='Edit marker.');
+  const range=document.createRange();range.selectNodeContents(paragraph);getSelection().removeAllRanges();getSelection().addRange(range);
+  document.execCommand('insertText',false,'Edited marker.');
+  const expected=original_markdown.replace('Edit marker.','Edited marker.');
+  await wait(()=>File.changeCounter.isDocumentEdited()&&File.editor.getMarkdown()===expected,'only the native paragraph edit changes the document');
+  await files.save_active();await wait(()=>fs.readFileSync(list_file,'utf8')===list_text.replace('Edit marker.','Edited marker.'),'saved Markdown contains only the paragraph edit');
+  await files.open_file(neighbor_file);await wait(()=>link_named('Note'),'next document opens');
+  const next_shot=await screenshot('inline_next_document');
+  assert(!solid_frame(link_named('Note').closest('li'),next_shot)&&!File.changeCounter.isDocumentEdited()&&fs.readFileSync(neighbor_file,'utf8')===other_text,'switch leaves the next document clean without a stale GIF');
+  assert(fs.readFileSync(path.join(media,'demo.gif')).equals(gif),'original GIF bytes survive edit, save and switch');
+  await files.open_file(source);await wait(()=>document.querySelectorAll('#write img').length===2&&[...document.querySelectorAll('#write img')].every(image=>image.complete&&image.naturalWidth===32),'restore original document GIFs');
   await animated('document_local',document.querySelectorAll('#write img')[0]);await animated('document_http',document.querySelectorAll('#write img')[1]);
   document.querySelector('#write img').dispatchEvent(new MouseEvent('dblclick',{bubbles:true,button:0}));await wait(()=>document.querySelector('.reading-media-content img')?.naturalWidth===32,'full-screen ready');await animated('document_fullscreen',document.querySelector('.reading-media-content img'));document.querySelector('.reading-media-viewer [data-action="close"]').click();
   const pick=index=>{const link=[...document.querySelectorAll('#write a[href]')].filter(link=>!link.querySelector('img'))[index];link.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true,button:0}));const range=document.createRange();range.selectNodeContents(link);getSelection().removeAllRanges();getSelection().addRange(range);document.dispatchEvent(new Event('selectionchange'));};
@@ -33,6 +84,29 @@
   assert(panel.querySelector('[data-preview-find-open]').disabled,'image search is disabled');panel.querySelector('.workspace-preview-image img').dispatchEvent(new MouseEvent('dblclick',{bubbles:true,button:0}));await wait(()=>document.querySelector('.reading-media-content img')?.naturalWidth===32,'linked full-screen');await animated('linked_fullscreen',document.querySelector('.reading-media-content img'));document.querySelector('.reading-media-viewer [data-action="zoom-in"]').click();await animated('linked_zoom',document.querySelector('.reading-media-content img'));document.querySelector('.reading-media-viewer [data-action="close"]').click();
   pick(1);await wait(()=>visible_panel()?.querySelector('webview')?.dataset.loadState==='loaded','HTTP image guest');const web_panel=visible_panel();await animated('linked_http',web_panel.querySelector('webview'));
   web_panel.querySelector('[aria-label="关闭链接预览"]').click();assert(!File.changeCounter.isDocumentEdited()&&fs.readFileSync(source,'utf8')===text&&fs.readFileSync(target).equals(gif),'document and GIF bytes unchanged');
+  const workspace=core.app.workspace;
+  const markdown_leaves=()=>{const leaves=[];workspace.eachLeaves(leaf=>{if(leaf.viewType==='core.markdown')leaves.push(leaf);});return leaves;};
+  const inline_url=()=>{const link=link_named('Demo');return link&&getComputedStyle(link,'::after').backgroundImage.match(/url\("(blob:[^"]+)"\)/)?.[1];};
+  await files.open_file(list_file);
+  for(const leaf of markdown_leaves().filter(leaf=>leaf.state.path!==list_file))await files.close_leaf(leaf);
+  await wait(()=>markdown_leaves().length===1 && File.bundle.filePath===list_file && inline_url(),'single native Markdown owner');
+  const last=markdown_leaves()[0],sibling_path=path.join(root,'sibling.txt'),before_split=inline_url();
+  fs.writeFileSync(sibling_path,'Source split\n');await files.open_file(sibling_path,{source:true},'right');
+  const sibling=workspace.activeLeaf;
+  await wait(()=>sibling.parent!==last.parent && files.editor_state(sibling).file_path===sibling_path && inline_url()===before_split,'GIF still visible across split focus');
+  assert(last.view.isEditor()&&link_named('Demo').getBoundingClientRect().width>0,'focusing the source split preserves the native Markdown GIF and its URL');
+  await files.close_leaf(sibling);
+  await wait(()=>File.bundle.filePath===list_file && inline_url(),'native owner after closing the source split');
+  const closed_url=inline_url(),revoked=[],revoke=URL.revokeObjectURL;
+  URL.revokeObjectURL=function(url){revoked.push(url);return revoke.call(this,url);};
+  try {
+   assert(await files.close_leaf(last),'close the last native Markdown tab');
+   await wait(()=>!markdown_leaves().length && !inline_url() && revoked.includes(closed_url),'last native tab releases its inline GIF');
+   assert(revoked.includes(closed_url),'closed Markdown releases the URL (host retains path: '+(File.bundle.filePath===list_file)+')');
+  } finally {URL.revokeObjectURL=revoke;}
+  await files.open_file(list_file);
+  await wait(()=>inline_url() && inline_url()!==closed_url,'same document reopens with a new resource');
+  assert(markdown_leaves().some(leaf=>leaf.state.path===list_file&&leaf.view.isEditor())&&fs.readFileSync(list_file,'utf8')===list_text.replace('Edit marker.','Edited marker.'),'reopening the same Markdown path recreates the GIF and preserves the saved edit');
   fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,frames,scope:'Original Typora, native PrintWindow screenshots; DOM gestures, not physical OS pointer input'},null,2));
  }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',error:String(error.stack),checks,frames,links:[...document.querySelectorAll('#write a[href]')].map(link=>link.outerHTML),preview:document.querySelector('.workspace-link-dock')?.outerHTML,selection:getSelection().toString()},null,2));}
  finally{for(const socket of sockets)socket.destroy();server?.close();}

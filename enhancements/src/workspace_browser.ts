@@ -1,6 +1,7 @@
 import {bind_workspace_go_line} from './workspace_go_line';
 import {workspace_text} from "./workspace_i18n";
 import {bind_workspace_split_markdown} from './workspace_split_markdown';
+import {bind_native_gif_links} from './reading_native_gif_links';
 import {bind_workspace_onboarding} from './workspace_onboarding';
 import {bind_native_vscode_menu,vscode_resource_entry} from "./workspace_open_vscode";
 import {workspace_context_switching} from "./workspace_context";
@@ -45,6 +46,7 @@ export function bind_workspace_browser() {
   lifetime.own(bind_workspace_colors());
   lifetime.own(bind_workspace_file_tab_icons(core));
   const files=lifetime.own(bind_workspace_files(core));
+  lifetime.own(bind_native_gif_links(core.app.workspace,files));
   lifetime.own(bind_workspace_split_markdown(files));
   lifetime.own(bind_native_vscode_menu(files));
   lifetime.own(bind_remote_workspace_media());

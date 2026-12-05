@@ -15,6 +15,15 @@ Follow fixed VS Code 6807068 extensions/media-preview/media/imagePreview.js and 
 
 Compare actual screenshots across time for deterministic multi-frame GIFs in documents, full-screen and floating/split previews, local and HTTP. Cover PNG, Unicode/spaces, corrupt/missing files, reopening and stale results. Separate native-host and Chromium evidence; load/naturalWidth alone cannot prove animation. Record theme, narrow layout, zoom, installation/uninstallation and untested format/platform boundaries.
 
+<a id="inline-local-gif"></a>
+## R031.3.1 Play a linked local GIF in place
+
+Authors can link a label such as “Demo” to a recording at `media/demo.gif`. Opening the document displays the animation at that link in its paragraph or list item. The label still supports link navigation. Images shrink proportionally to fit the reading column. Existing Markdown image embeds retain their original placement.
+
+The native adapter owns the editable view. Saving, undo and source mode use the original Markdown link. Split panes and read-only Markdown resolve images through their own document source, including the selected version in Git comparisons. A changed link, document switch or view disposal releases obsolete resources. Only a resolvable local GIF qualifies for automatic display. If it cannot be read, its link text remains available.
+
+Exercise a relative GIF link in a list, observe two different rendered frames at the original location and check adjacent links and embedded images. Edit, save and switch documents, verify the Markdown on disk, then check resource resolution and disposal in read-only previews.
+
 <a id="section_9ed308d486be"></a>
 ## R031 Entry for Zooming In Images
 
