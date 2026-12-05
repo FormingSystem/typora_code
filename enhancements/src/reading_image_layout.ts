@@ -1,9 +1,20 @@
 import {reading_image_selector} from './reading_image_selector';
 import {linked_svg_text_width} from './reading_vector_size';
 import {observe_reading_image_settings,read_reading_image_settings} from "./reading_image_settings";
-import {reading_image_screen_density,reading_image_uses_screen_pixels} from './reading_image_dimensions';
+import {reading_image_authored_size,reading_image_column_width,reading_image_container,reading_image_frame,reading_image_screen_density,reading_image_uses_screen_pixels} from './reading_image_dimensions';
 import {reading_image_decoration} from './reading_image_decoration';
 import {observe_workspace_theme,workspace_theme_mode} from './workspace_theme';
+
+function authored_image_rule(image:HTMLImageElement, size:{width:number;height:number}, column_width:number, settings:ReturnType<typeof read_reading_image_settings>) {
+  const frame=reading_image_frame(image);
+  const zoom=image.style.zoom ? parseFloat(getComputedStyle(image).zoom)||1 : 1;
+  const available=Math.max(0,column_width/zoom-frame.horizontal);
+  const scale=image.style.zoom ? 1 : settings.scale/100;
+  const fit=!image.style.zoom && settings.size_mode==='fit_width';
+  const width=fit && size.width>0 ? available : Math.min(available,Math.min(size.width,available)*scale);
+  const height=size.height*(size.width ? width/size.width : scale);
+  return `width:${width+(frame.border_box?frame.horizontal:0)}px!important;height:${height+(frame.border_box?frame.vertical:0)}px!important;object-fit:fill`;
+}
 
 /** Presentation belongs to the reader stylesheet, never to image attributes serialized into Markdown. */
 export function bind_reading_image_layout(root:HTMLElement,selector:string){
@@ -45,11 +56,15 @@ export function bind_reading_image_layout(root:HTMLElement,selector:string){
       rules.add(`${scope}[src="${CSS.escape(source)}"]{--reading-image-natural-width:${ratio?ratio+'em':image.naturalWidth+'px'};--reading-image-density:${reading_image_uses_screen_pixels(image)?'var(--reading-image-screen-density)':'1'};--reading-image-border:${border}px}`);
     }
     for(const image of images_current){
-      if(!image.naturalWidth)continue;
-      let parent=image.parentElement;while(parent&&['inline','contents'].includes(getComputedStyle(parent).display))parent=parent.parentElement;
+      const parent=reading_image_container(image);
       if(!parent)continue;next_parents.add(parent);
-      if(settings.frame_width!=='column'||image.style.zoom)continue;
-      const parent_style=getComputedStyle(parent),available=Math.max(1,parent.clientWidth-(parseFloat(parent_style.paddingLeft)||0)-(parseFloat(parent_style.paddingRight)||0)-settings.padding_x*2);
+      const authored=reading_image_authored_size(image);
+      if(authored){
+        rules.add(`${scope}:is(${reading_image_selector(image)}){${authored_image_rule(image,authored,reading_image_column_width(parent),settings)}}`);
+        continue;
+      }
+      if(!image.naturalWidth||settings.frame_width!=='column'||image.style.zoom)continue;
+      const available=Math.max(1,reading_image_column_width(parent)-settings.padding_x*2);
       const computed=getComputedStyle(image),vertical_border=(parseFloat(computed.borderTopWidth)||0)+(parseFloat(computed.borderBottomWidth)||0);
       const content=settings.size_mode==='fit_width'?available+'px':`min(calc(var(--reading-image-natural-width) / var(--reading-image-density,1) * ${settings.scale/100}),${available*Math.min(1,settings.scale/100)}px)`;
       rules.add(`${scope}:is(${reading_image_selector(image)}){width:100%!important;height:calc(${content} * ${image.naturalHeight/image.naturalWidth} + ${settings.padding_y*2+vertical_border}px)!important}`);

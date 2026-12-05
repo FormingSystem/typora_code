@@ -8,6 +8,52 @@ app.whenReady().then(async()=>{
  await win.loadURL('data:text/html,<style>article{width:400px}img{width:100%}</style><article></article>');
  const built=await require('esbuild').build({plugins:require('./editor_bundle.cjs').editor_plugins(),stdin:{contents:`export * from './src/reading_vector_size';export * from './src/reading_image_settings';export * from './src/reading_image_viewer';export * from './src/reading_image_controls';`,resolveDir:path.join(__dirname,'..')},bundle:true,write:false,format:'iife',globalName:'qa',loader:{'.css':'text'}});
  await win.webContents.executeJavaScript(built.outputFiles[0].text);
+ const authored_checks=await win.webContents.executeJavaScript(`(async()=>{
+  const checks=[],pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const settings={};window[Symbol.for('typora-code:workspace')]={app:{settings:{get:key=>settings[key],set_and_save(key,value){settings[key]=value;}}}};
+  const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=1024;
+  const source=canvas.toDataURL(),host=document.createElement('div');document.body.append(host);
+  for(const shadow of [false,true]){
+    const root=shadow?host.attachShadow({mode:'open'}):host;
+    const reader=document.createElement('article');reader.style.width='400px';root.append(reader);
+    reader.innerHTML='<p style="margin:0"><span class="md-image" style="display:inline-block;width:100%"><img width="64" height="64" alt="brand"></span></p><img width="80"><img height="48"><a>Download original</a><img>';
+    const [brand,wide,tall,original]=reader.querySelectorAll('img');
+    for(const image of [brand,wide,tall,original]){image.src=source;image.style.border='2px solid';}
+    await Promise.all([...reader.querySelectorAll('img')].map(image=>image.decode()));
+    const markup=reader.innerHTML,layout=qa.bind_reading_images(reader);
+    const content=(image,name,width,height)=>{
+      const css=getComputedStyle(image),zoom=Number(css.zoom)||1,rect=image.getBoundingClientRect();
+      const box=[rect.width-(parseFloat(css.paddingLeft)+parseFloat(css.paddingRight)+parseFloat(css.borderLeftWidth)+parseFloat(css.borderRightWidth))*zoom,
+        rect.height-(parseFloat(css.paddingTop)+parseFloat(css.paddingBottom)+parseFloat(css.borderTopWidth)+parseFloat(css.borderBottomWidth))*zoom];
+      const label=(shadow?'shadow ':'body ')+name;
+      if(Math.abs(box[0]-width)>1||Math.abs(box[1]-height)>1)throw Error(label+' expected '+[width,height]+' observed '+box);
+      checks.push(label);
+    };
+    await pause(120);
+    content(brand,'explicit HTML dimensions override column frame',64,64);
+    content(wide,'width alone preserves intrinsic aspect ratio',80,40);
+    content(tall,'height alone preserves intrinsic aspect ratio',96,48);
+    if(original.getBoundingClientRect().width!==400)throw Error('same source download must use its own column width');
+    if(getComputedStyle(brand).objectFit!=='fill')throw Error('two HTML dimensions must render into the authored frame');
+    const field=root.querySelector('.reading-image-scale input')||document.querySelector('.reading-image-scale input');
+    if(Number(field.max)!==593.75)throw Error('scale limit must use authored CSS pixel width: '+field.max);
+    qa.write_reading_image_setting('scale',150);content(brand,'user scale starts at declared dimensions',96,96);
+    brand.style.zoom='2';await pause(80);content(brand,'author zoom retains precedence',128,128);
+    brand.style.removeProperty('zoom');qa.write_reading_image_setting('size_mode','fit_width');await pause(80);
+    content(brand,'intentional fit uses author aspect ratio',380,380);
+    qa.write_reading_image_setting('scale',100);reader.style.width='52px';await pause(80);
+    content(wide,'narrow column subtracts padding and borders',32,16);
+    wide.style.zoom='2';await pause(80);content(wide,'zoomed image fits narrow column including scaled frame',12,6);
+    wide.style.removeProperty('zoom');
+    reader.style.width='400px';wide.setAttribute('width','56');await pause(80);
+    content(wide,'live width edit is remeasured',56,28);
+    wide.setAttribute('width','80');qa.write_reading_image_setting('frame_width','content');await pause(80);
+    content(brand,'content frame respects both authored dimensions',64,64);
+    if(reader.innerHTML!==markup)throw Error('image presentation changed serialized markup');
+    layout.dispose();reader.remove();qa.write_reading_image_setting('frame_width','column');
+  }
+  host.remove();return checks;
+ })()`);
  const result=await win.webContents.executeJavaScript(`(async()=>{
   const checks=[],assert=(v,m)=>{if(!v)throw Error(m);checks.push(m)},pause=ms=>new Promise(r=>setTimeout(r,ms));
   const values=new Map();let writes=0,failed=false;window[Symbol.for('typora-code:workspace')]={app:{settings:{get:k=>values.get(k),set_and_save(k,v){if(failed)throw Error('disk');values.set(k,v);writes++;}}}};
@@ -117,6 +163,7 @@ app.whenReady().then(async()=>{
   assert(!document.querySelector('style[data-reading-image-layout]'),'layout stylesheet ownership cleaned');
   return {status:'PASS',checks,loads};
  })().catch(error=>{console.error(error.stack||String(error));throw error;})`);
+ result.checks.push(...authored_checks);
  await win.webContents.executeJavaScript(`(async()=>{const article=document.querySelector('article');article.style.width='1200px';article.replaceChildren();const image=new Image();image.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="400"/>');article.append(image);await image.decode();qa.write_reading_image_setting('alignment','center');qa.write_reading_image_setting('scale',100);window.motion_binding=qa.bind_reading_images(article);})()`);
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));await pause(120);
  const point=await win.webContents.executeJavaScript(`(()=>{const r=document.querySelector('article img').getBoundingClientRect();return{x:Math.round(r.left+20),y:Math.round(r.top+20)}})()`);
@@ -174,6 +221,7 @@ app.whenReady().then(async()=>{
   const article=document.querySelector('article');article.style.cssText='width:1000px';article.replaceChildren();
   for(const width of [64,894,3840]){const canvas=document.createElement('canvas');canvas.width=width;canvas.height=80;const image=new Image();image.alt='raster '+width;image.src=canvas.toDataURL('image/png');article.append(image);await image.decode();}
   const vector=new Image();vector.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="40"/>');article.append(vector);await vector.decode();
+  const authored=article.querySelectorAll('img')[1].cloneNode();authored.width=64;authored.height=48;article.append(authored);await authored.decode();
   window.raster_html=article.innerHTML;qa.write_reading_image_setting('scale',100);window.raster_binding=qa.bind_reading_images(article);
  })().catch(error=>{console.error(error.stack||String(error));throw error;})`);
  win.webContents.debugger.attach('1.3');
@@ -181,10 +229,11 @@ app.whenReady().then(async()=>{
  for(const density of [1,1.25,1.75,2])for(const zoom of [1,1.2,1.5]){
   await win.webContents.debugger.sendCommand('Emulation.setDeviceMetricsOverride',{width:1400,height:900,deviceScaleFactor:density,mobile:false});
   win.webContents.setZoomFactor(zoom);await pause(130);
-  const sample=await win.webContents.executeJavaScript(`(()=>{const article=document.querySelector('article'),images=[...article.querySelectorAll('img')];return{dpr:devicePixelRatio,available:article.clientWidth,widths:images.map(image=>({natural:image.naturalWidth,css:image.getBoundingClientRect().width})),unchanged:article.innerHTML===raster_html}})()`);
+  const sample=await win.webContents.executeJavaScript(`(()=>{const article=document.querySelector('article'),images=[...article.querySelectorAll('img')];return{dpr:devicePixelRatio,available:article.clientWidth,widths:images.map(image=>({natural:image.naturalWidth,css:image.getBoundingClientRect().width})),authored_height:images[4].getBoundingClientRect().height,unchanged:article.innerHTML===raster_html}})()`);
   density_samples.push({density,zoom,...sample});
   for(const image of sample.widths.slice(0,3))if(Math.abs(image.css-Math.min(image.natural/sample.dpr,sample.available))>1)throw Error('bitmap must not be enlarged by display scaling '+JSON.stringify({density,zoom,sample}));
   if(Math.abs(sample.widths[3].css-64)>1||!sample.unchanged)throw Error('vector or source changed');
+  if(Math.abs(sample.widths[4].css-64)>1||Math.abs(sample.authored_height-48)>1)throw Error('authored bitmap size must be in CSS pixels '+JSON.stringify(sample));
  }
  await win.webContents.executeJavaScript(`document.querySelector('article').style.width='200px'`);await pause(100);
  const density_checks=await win.webContents.executeJavaScript(`(async()=>{

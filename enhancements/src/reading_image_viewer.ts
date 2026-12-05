@@ -43,7 +43,7 @@ export function bind_reading_images(root:HTMLElement,selector="img"){
   const observer=new MutationObserver(changes=>{
     if(changes.some(change=>!(change.target instanceof Element&&change.target.closest(".reading-media-entries,.reading-media-viewer"))))schedule();
   });
-  observer.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:["src","srcset","class","style","hidden"]});
+  observer.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:["src","srcset","width","height","class","style","hidden"]});
   root.addEventListener("load",schedule,{capture:true,signal});root.addEventListener("error",schedule,{capture:true,signal});
   // Clicking the original image still passes it to the host for selection; it only takes over the left-click double-click without the modifier key.
   root.addEventListener("dblclick",event=>{
