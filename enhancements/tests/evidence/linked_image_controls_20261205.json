@@ -1,0 +1,763 @@
+{
+  "requirement": "R031.3.3",
+  "version": "2026.12.05.3",
+  "commits": [
+    "1351714",
+    "117b4b1",
+    "bace750",
+    "6d7bb26"
+  ],
+  "asset_manifest_sha256": "4e53e759258de9db5c9ba8f01f0992c26c70636a97a1917e3b24072b8a46af56",
+  "native": {
+    "requirement": "R031.3.3",
+    "date": "2026-12-05",
+    "candidate_version": "2026.12.05.3",
+    "suite": "TC-animated-images-native-001",
+    "platform": "Windows x64, isolated native Typora private desktops",
+    "input_method": "A Win32 mouse move addressed only the private window. The test observed the correct toolbar reveal during the trusted event, then retained keyboard focus because the inactive desktop immediately emits pointerleave. Win32 clicks opened More, full-screen and closed the viewer at the center of the button. Radius and scale used the shared form controls. Edits returned focus to the native paragraph before saving.",
+    "baseline": {
+      "version": "2026.12.05.2",
+      "asset_manifest_sha256": "084a04b3b973f1549c43b2a1fbb95cbe893d246f9c4aa28a9c61ac15d4047cf3",
+      "english_run": "bcc4925a2f6849ceab68d342e4a20a7b",
+      "focused_png_link": {
+        "label_y_css_px": 199.88,
+        "url_y_css_px": 756.96,
+        "map_opaque_pixels": 0,
+        "map_sampled_pixels": 2450
+      },
+      "chinese_run": "0c7cbdd89d964dd8949b324fd10ea27e",
+      "same_png_hover": {
+        "embedded": true,
+        "linked": false
+      }
+    },
+    "asset_manifest_sha256": "4e53e759258de9db5c9ba8f01f0992c26c70636a97a1917e3b24072b8a46af56",
+    "native_runs": [
+      {
+        "host": "1.14.10",
+        "app_asar_sha256": "4dbee896f9d5a7f393c69611f57bd877a6b9da895f3884028215c2da7894fb53",
+        "run": "35bcef22ce75418aa41079dc5090a624",
+        "checks": 37,
+        "checks_sha256": "a835a5a2f3d1c12d00f79b71bb3b8ec691766af9d1ef0eb205d1df79af805956",
+        "report_sha256": "af53cf57156b6347834fc4b558b05792d5d00042ae5e7b1dabff133a9d8a9ab8"
+      },
+      {
+        "host": "1.14.18",
+        "app_asar_sha256": "8da24c608eaf1075e0a96cfa3393901d7206796ca4c5d9b67ae25551ec426ab4",
+        "run": "6b017c88859243b3988de7cc4429fbc9",
+        "checks": 37,
+        "checks_sha256": "a653c257337c1aba9b47e4be62b22bd7b9834293babc80ae8ced51cbb8c8155e",
+        "report_sha256": "499853bfd8d901488773a9ab382adcbf11603a73a7bce909efec6d34131c622c"
+      }
+    ],
+    "fixture_sha256": "2926643149ac8c8688d7b496e3983ca13864415a0d1800e0f495d917a700ba80",
+    "shared_native_checks": {
+      "focused_minimap_pixels": [
+        4225,
+        4225
+      ],
+      "unfocused_minimap_pixels": [
+        4225,
+        4225
+      ],
+      "measured_painted_widths_css_px": [
+        948.47,
+        401.88
+      ],
+      "requested_scale_percent": 55,
+      "scope": "Confirmed original GIF frames, authored 64px PNG pixels, linked PNG and SVG painting, native label and URL geometry, toolbar appearance and scale, exact full-screen bytes, center-click close and an exact one-paragraph edit on disk."
+    },
+    "english_example": {
+      "run": "4477243acb0340c990cf15fa7db44479",
+      "checks_sha256": "0346a689551c5080effef043754ab5eab48ba47e5ded32b34ee861fe9290de67",
+      "source_revision": "2970bb6fc86e00df1b8b01564b97b33ec5bea010",
+      "source_sha256_before_and_after": {
+        "README.en.md": "3d004e2ba79284c77fbccdebf60da7c433d8d9247c580d6e678d8ce67bb4a41c",
+        "design/review/installed/adaptive-board-0.5.15.png": "0650d649a9e423bbda61db069d8c3e250868183a3f0cab7de989a617b543d7df"
+      },
+      "screenshot_sha256": {
+        "hover_linked.png": "abb4f6c845fd37c8d95a4330de9c763835fec5c1f4c72e481be8c89e5a59c4d9",
+        "linked_menu.png": "7f2abf6bb7e3a90f8dc86d227e6392f1a100b6955a8b0df02ac7113f4ab36084",
+        "linked_fullscreen.png": "025142e81df78993d7ebf0b2149e79ec1cfff1e1fc72ce46c49a5ed2479784b1"
+      },
+      "line": 24,
+      "href": "design/review/installed/adaptive-board-0.5.15.png",
+      "focused_png_link": {
+        "label_y_css_px": 200.03,
+        "url_y_css_px": 200.03,
+        "map_opaque_pixels": 2520,
+        "map_sampled_pixels": 2520
+      },
+      "focused_screenshot_sha256": "d6cc3abc16f041f3a6c6c94cb6413886ecaf7197d157add5bb5d989355e2a5fd",
+      "blur_hides_path": true
+    },
+    "chinese_example": {
+      "run": "f942e1587b334397875403e342b3c321",
+      "checks_sha256": "aff9f1557a8c4dd733ca04b1d725836ee45c382233b889fe28cd2e4f6820aa7a",
+      "source_revision": "2970bb6fc86e00df1b8b01564b97b33ec5bea010",
+      "source_sha256_before_and_after": {
+        "README.md": "68c63b2df4ff061adf9e1f29a1012c389375892ffc53744794feb57a4d4c389d",
+        "design/marketplace-icon.png": "5831f9620dfa45c6b0327ecd93ae23533a0bdd07aced1ae45b4856527841c3e6"
+      },
+      "screenshot_sha256": {
+        "hover_linked.png": "27cd8659d758ffe268c3b3cde7ca4e15ceaca8745cf024becff1cc6f357965f2",
+        "linked_menu.png": "8da87761953b8dd647271b316ad5e7613c14722a0411470f8ce80f861ad0edfd",
+        "linked_fullscreen.png": "b4e6b63c7341bec648ab490c2e8cc45b94f919fd62e73cc62fa202b19eb9576d"
+      },
+      "authored_image_line": 40,
+      "download_link_line": 42,
+      "shared_href": "design/marketplace-icon.png",
+      "download_label": "下载 2048 × 2048 PNG",
+      "natural_png_size": [
+        2048,
+        2048
+      ],
+      "authored_css_size": [
+        64,
+        64
+      ],
+      "same_png_hover": {
+        "embedded": true,
+        "linked": true
+      },
+      "embedded_screenshot_sha256": "327f23ac5c77f627ce792bf7c307bbaa73c9ee382adf0f432b9a58186bc100a9"
+    },
+    "diagnostics": [
+      {
+        "candidate": "e5c67577ba3dac8df1ce0a478e55b282157bf8cde632be80f9ed056fdc921642",
+        "run": "3001a3e0e4094e5181dfa81a20fbb979",
+        "result": "The correct linked and embedded buttons both revealed on native pointermove; automatic pointerleave on the inactive desktop cleared each within 1 ms. The delayed visibility assertion was a test artifact."
+      },
+      {
+        "candidate": "23d98ba710199ed1e797ff1a8d0fdff182c58cf0614b668ba7b586e495c9e00b",
+        "run": "df7886257348441ca2e16d7f6c901fa9",
+        "result": "At x=771.69 the native drag strip intercepted the close-button center at y=33. Its lower half at y=47 closed the viewer. Applying no-drag to the private header allowed the original center click to close it.",
+        "close_results": {
+          "original_center": false,
+          "original_lower": true,
+          "no_drag_center": true
+        }
+      },
+      {
+        "candidate": "4e53e759258de9db5c9ba8f01f0992c26c70636a97a1917e3b24072b8a46af56",
+        "failed_fixture_run": "fb1cbfd41bc044739f119b9b3c0a5241",
+        "baseline_control": "f0c83db756cd4bcda93b32017cb088cb",
+        "candidate_control": "73d4738191bb41d0a3b77aaf102b1408",
+        "result": "A scripted paragraph edit without first focusing the editor changed the DOM before the Typora model accepted it. On both versions a native click in the paragraph followed by waiting for the model preserved the exact authored tag, links, source files and intended saved edit."
+      },
+      {
+        "run": "87f298577a7d44f6bf74e9f1ec434494",
+        "result": "The temporary debugging-port experiment opened no document window and produced no functional evidence. Its configuration was removed."
+      }
+    ],
+    "cleanup": {
+      "native_runs_cleaned": 25,
+      "owning_test_runs_cleaned": 25,
+      "retained": "Only receipts, selected screenshots and logs are retained. Ownership markers report cleaned for every audited native run. No private host, profile, workspace or outer runtime copy remains in the audited runs."
+    }
+  },
+  "electron": {
+    "version": "43.2.0",
+    "document_projection": {
+      "duplicate_links": 2,
+      "file_reads_for_both": 1,
+      "compositor_samples": 7,
+      "pixel_tolerance_css_px": 2,
+      "scale_percent_from_more": 75,
+      "painted_box_after_scaling_css_px": [
+        24,
+        24
+      ],
+      "appearance_checks": [
+        "wide and naturally wrapped active links",
+        "two independent hover targets and an outside hit",
+        "150% with right alignment, padding 12 by 6 and 7px corner radius",
+        "full screen and Escape",
+        "editing and occurrence disposal"
+      ],
+      "lifecycle_blob_urls": {
+        "created": 9,
+        "revoked": 9
+      }
+    },
+    "minimap": {
+      "sample_bounds_left_top_right_bottom_px": {
+        "first": [
+          37,
+          25,
+          60,
+          35
+        ],
+        "second": [
+          37,
+          42,
+          60,
+          51
+        ],
+        "brand": [
+          3,
+          5,
+          14,
+          16
+        ],
+        "expanded": [
+          37,
+          33,
+          60,
+          43
+        ],
+        "replacement": [
+          37,
+          25,
+          60,
+          35
+        ],
+        "scaled": [
+          51,
+          25,
+          84,
+          40
+        ]
+      },
+      "maximum_edge_error_px": 0.68,
+      "tolerance_px": 2,
+      "frame": {
+        "padding": "8px",
+        "border": "2px",
+        "frame": 425,
+        "column": 425
+      },
+      "file_reads": 3,
+      "pure_scroll_canvas_commits": 0,
+      "replacement": "Matched the original geometry after replacing the PNG with another color at unchanged height. Closing the document cleared the old colors."
+    },
+    "final_suites": [
+      {
+        "script": "test_reading_media_viewer.cjs",
+        "passed": true,
+        "evidence_run": "0dd24fdf73a84c9c980c4338dd2949ae"
+      },
+      {
+        "script": "test_reading_native_gif_links.cjs",
+        "passed": true,
+        "evidence_run": "ed83c2d292ef4a9eae18c4aca2c5b7f1"
+      },
+      {
+        "script": "test_reading_minimap.cjs",
+        "passed": true,
+        "evidence_run": "73c6168cb2744993ab64a2516070427d"
+      },
+      {
+        "script": "test_reading_image_layout.cjs",
+        "passed": true,
+        "evidence_run": "f753e71371a8449c91d6ebc626e354c5"
+      }
+    ]
+  },
+  "installation": {
+    "checks": {
+      "scope": "Public install/check/restore-uninstall/reinstall/check/detach-uninstall/reinstall/check; document/settings/storage/backups preserved",
+      "status": "PASS",
+      "manifest": "4e53e759258de9db5c9ba8f01f0992c26c70636a97a1917e3b24072b8a46af56"
+    },
+    "installer_checks": 3,
+    "uninstall_assertions": 65,
+    "protected_files": 9,
+    "assets": 216,
+    "runtime": 24,
+    "themes": 5,
+    "artifacts": {
+      "cycle": {
+        "id": "7424d3939c1b4e02884e7d067af86942",
+        "reclaimed_bytes": 566782176,
+        "state": "cleaned",
+        "status": "passed"
+      },
+      "uninstall_regression": {
+        "id": "8e5b84f25a90420c92dfc44f87cf37a8",
+        "reclaimed_bytes": 131197017,
+        "state": "cleaned",
+        "status": "passed"
+      },
+      "outer": {
+        "id": "cec5be11e01c4b34ba71e4322f01051b",
+        "reclaimed_bytes": 131081754,
+        "state": "cleaned",
+        "status": "passed"
+      }
+    },
+    "local": {
+      "installed_version": "2026.12.05.3",
+      "assets_verified": 216,
+      "runtime_files_verified": 24,
+      "themes_verified": 5,
+      "protected_files_unchanged": 9,
+      "post_install_check": "passed",
+      "read_only_uninstall_preflight": "passed",
+      "activation": "Manual restart required for previously open windows."
+    }
+  },
+  "regression": {
+    "run": "20261205T124914Z_e7365cba05",
+    "raw_status": "needs_review",
+    "candidate_unchanged": true,
+    "asset_manifest_sha256": "4e53e759258de9db5c9ba8f01f0992c26c70636a97a1917e3b24072b8a46af56",
+    "compared_with": "regression_20261205T112419Z_248d137059",
+    "selected": {
+      "functional": 159,
+      "unit": 44,
+      "system": 30
+    },
+    "build": "passed",
+    "core": "passed",
+    "electron_scripts_passed": 114,
+    "additional_passed": 47,
+    "additional_total": 52,
+    "failed_additional": [
+      "TC-navigation-history-native",
+      "TC-language-servers-real",
+      "TC-navigation-links-native",
+      "TC-code-fold-state-native",
+      "TC-git-interactions-native-001"
+    ],
+    "native_image_case": {
+      "id": "TC-animated-images-native-001",
+      "status": "passed"
+    },
+    "report_sha256": "8fe5f68fafd5878214b51ccd71e899f99f68ef6694d10b8fdb101b5ac9fb338d",
+    "review": {
+      "TC-navigation-history-native": {
+        "receipt_sha256": "c75da311c70ad403c94e541048013082d4aa6365c27a48e9a0eaafc84fcbf1d5",
+        "fixture_sha256": "c2462805ccce22afd3c3fde545229963cbad73486fb5910aed2fb9fbe3c14b74",
+        "candidate_independent_reruns": [
+          {
+            "native_run_id": "2a2f5aa570ff4922b6ecd1fd1b59e996",
+            "asset_manifest_sha256": "4e53e759258de9db5c9ba8f01f0992c26c70636a97a1917e3b24072b8a46af56",
+            "checks_sha256": "c815ea433aeb140a3ff62cca014e9d0d4416a5fd230fe6e92e731661627728e6",
+            "passed_assertions": 9,
+            "failure": "Error: 后退恢复链接来源光标",
+            "source_top": 0,
+            "source_caret": "n2",
+            "target_top": 1062.2857666015625,
+            "target_caret": "n38",
+            "at_failure_top": 0,
+            "at_failure_caret": "n38",
+            "cleanup": "cleaned",
+            "report_sha256": "cf1cba9499329134de64c5742ca39b7aee90e4295d9ee5811fe3645d28dca933",
+            "outer_run_id": "13d51ee3cb8d4f7c878d31f83200d8d9",
+            "outer_cleanup": "cleaned"
+          },
+          {
+            "native_run_id": "f5b8ecef323e4124aba51df6b0b33544",
+            "asset_manifest_sha256": "4e53e759258de9db5c9ba8f01f0992c26c70636a97a1917e3b24072b8a46af56",
+            "checks_sha256": "05e480829123748b6b1184e5e04d06230350298186e1adec46551f0fa80ecdf9",
+            "passed_assertions": 10,
+            "failure": "Error: 前进恢复标题滚动",
+            "source_top": 0,
+            "source_caret": "n2",
+            "target_top": 1062.2857666015625,
+            "target_caret": "n38",
+            "at_failure_top": 204.57142639160156,
+            "at_failure_caret": "n38",
+            "cleanup": "cleaned",
+            "report_sha256": "606fb91915fec1740096a2937bd490d8490ce276f93f4f6eeec800858d114f88",
+            "outer_run_id": "71160199bbe0406abb1ec3b5c771db3f",
+            "outer_cleanup": "cleaned"
+          }
+        ],
+        "previous_2026_11_30_same_fixture": [
+          {
+            "native_run_id": "1ceda72173ac4511b3e58cec857ac098",
+            "asset_manifest_sha256": "c742df8dee2915a3b016d32520829989c5a0f3a3fabc97f008a8d735394ad7ef",
+            "checks_sha256": "e1fdad7bffbb5af7a688bc13acca449974f6a7f8bc72cd3cd7aadf333ff104c4",
+            "passed_assertions": 9,
+            "failure": "Error: 后退恢复链接来源光标",
+            "source_top": 0,
+            "source_caret": "n2",
+            "target_top": 1062.2857666015625,
+            "target_caret": "n38",
+            "at_failure_top": 0,
+            "at_failure_caret": "n38",
+            "cleanup": "cleaned"
+          },
+          {
+            "native_run_id": "26bba84a23604c2a89083ab25f7baee3",
+            "asset_manifest_sha256": "8930b30bd17f469d7d1d6ba42789b86c1bfb336638b420dc10b575564448f3cd",
+            "checks_sha256": "37c1c96fda1a061bee5e33917073e64c5695024b0597abefe007b3ed08f362c4",
+            "passed_assertions": 9,
+            "failure": "Error: 后退恢复链接来源光标",
+            "source_top": 0,
+            "source_caret": "n2",
+            "target_top": 1062.2857666015625,
+            "target_caret": "n38",
+            "at_failure_top": 0,
+            "at_failure_caret": "n38",
+            "cleanup": "cleaned"
+          },
+          {
+            "native_run_id": "e63f658bc19a4fe28214cfa2235d14b6",
+            "asset_manifest_sha256": "bfd9e13eba8de526e5530af7deccc5c2308e37b7b1916c5624f7071d3fa544e6",
+            "checks_sha256": "c9748ed07e49769eb647e8f3206cb99639013f34efa3e290e4888f97ae9a1344",
+            "passed_assertions": 13,
+            "failure": "Error: 跨文前进恢复标题位置",
+            "source_top": 0,
+            "source_caret": "n2",
+            "target_top": 1062.2857666015625,
+            "target_caret": "n38",
+            "at_failure_top": 204.57142639160156,
+            "at_failure_caret": null,
+            "cleanup": "cleaned"
+          }
+        ],
+        "conclusion": "The final candidate has both failure modes in three official runs including the gate. Back left the caret on the heading in two runs, while Forward restored the wrong scroll offset in one. Both Back failures match two 30 November receipts from the identical host and fixture, including the exact caret IDs and scroll coordinates. The previous 5 December release reproduced the Forward failure in two runs. The issue predates the current image change. Its precise internal cause is unresolved.",
+        "image_relationship": "The only authored targets are a local heading and a Markdown document heading. Neither is a supported image path. The diagnostic recorded no image nodes, projected images, projection rules or image-change events, and the native editor retained focus throughout both history commands. No evidence ties the failures to linked-image hover or minimap rendering. During the observed Forward failure, scroll remained wrong at the original assertion and 2.3 seconds after dispatch."
+      },
+      "TC-navigation-links-native": {
+        "receipt_sha256": "858dae7872c326d7c54585bd4f0f8369db577c21b8241ae8a8dc7367774eeec2",
+        "fixture_sha256": "e4e66195d1445e73b4812dc29242045bb3b133ecd760c2c6673ddf931dfc3d47",
+        "default_wait_ms": 60000,
+        "candidate_gate": {
+          "native_run_id": "b6e0b031ea274b13a569bb4f96e7bde6",
+          "manifest_sha256": "4e53e759258de9db5c9ba8f01f0992c26c70636a97a1917e3b24072b8a46af56",
+          "elapsed_ms": 66264,
+          "result_sha256": "3d80493b011c582ce32a33aa24583c4888c7210970b899bbddf4a9cf471d7369",
+          "native_cleanup": "cleaned",
+          "checks_sha256": null,
+          "passed_assertions": null,
+          "outcome": "timeout without terminal checks.json",
+          "active_native_caption": [
+            "d.md - Typora"
+          ],
+          "final_input": {
+            "id": "151749fe-c41c-420d-b791-196923ab8d2b",
+            "kind": "click",
+            "x": 53,
+            "y": 17.21428680419922,
+            "win32_posted": true
+          },
+          "outer_run_id": "fb0a07b45e68497e900ffef89aa47440",
+          "outer_cleanup": "cleaned"
+        },
+        "candidate_pointer_observation": {
+          "native_run_id": "14ee1aa48a484fca94b979777d25329f",
+          "manifest_sha256": "4e53e759258de9db5c9ba8f01f0992c26c70636a97a1917e3b24072b8a46af56",
+          "elapsed_ms": 66628,
+          "result_sha256": "af23010b8d0d4034549c170b267fb573435cfaf60928cbe39dc64f93a0d0fab3",
+          "native_cleanup": "cleaned",
+          "checks_sha256": null,
+          "passed_assertions": null,
+          "outcome": "timeout without terminal checks.json",
+          "active_native_caption": [
+            "b.md - Typora"
+          ],
+          "final_input": {
+            "id": "900edf06-bc36-40a8-ba40-d762d8c14168",
+            "kind": "click",
+            "x": 53,
+            "y": 17.21428680419922,
+            "win32_posted": true
+          },
+          "outer_run_id": "c39e43c252664b4a8cf376cc9b106563",
+          "outer_cleanup": "cleaned",
+          "unchanged_fixture": true,
+          "passive_observer": "Added DOM capture listeners only in the dedicated host copy. Observed DOM delivery without changing the fixture, product bytes, timeout, click routing, coordinates or native desktop.",
+          "observer_receipt_sha256": "da4e5c86987ef212d66901e2018fef96a168573002b3e1c7c4f46e3e61f93d64",
+          "event_types": [
+            "pointerdown",
+            "mousedown",
+            "pointerup",
+            "mouseup",
+            "click"
+          ],
+          "all_trusted": true,
+          "label": "文件",
+          "click_css_xy": [
+            53,
+            17
+          ],
+          "viewer_count_at_each_event": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "media_header_count_at_each_event": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "after_click_documents": [
+            {
+              "since_click_ms": 63,
+              "file": "c.md"
+            },
+            {
+              "since_click_ms": 1121,
+              "file": "d.md"
+            },
+            {
+              "since_click_ms": 1415,
+              "file": "c.md"
+            },
+            {
+              "since_click_ms": 1505,
+              "file": "b.md"
+            },
+            {
+              "since_click_ms": 1604,
+              "file": "a.md"
+            },
+            {
+              "since_click_ms": 1863,
+              "file": "b.md"
+            },
+            {
+              "since_click_ms": 1959,
+              "file": "c.md"
+            },
+            {
+              "since_click_ms": 2010,
+              "file": "b.md"
+            }
+          ]
+        },
+        "previous_release_2026_12_05_2": [
+          {
+            "native_run_id": "4f812e1b03c642d19b53341be992fa91",
+            "manifest_sha256": "084a04b3b973f1549c43b2a1fbb95cbe893d246f9c4aa28a9c61ac15d4047cf3",
+            "elapsed_ms": 10431,
+            "result_sha256": "d45f8e2957c3a533c63190b77ab67bcdff8cacfcbcdfcf82e89f540191aa97f5",
+            "native_cleanup": "cleaned",
+            "checks_sha256": "a50ca5bf56f7f9781ebeeec48aa2bc3713d6bf71d18a0b9fff071bebba8eb95b",
+            "passed_assertions": 0,
+            "outcome": "Error: 连续链接 1",
+            "active_native_caption": [
+              "a.md - Typora"
+            ],
+            "outer_run_id": "8aaca0d736594ddbbf5df2f9d49ca0e3",
+            "outer_cleanup": "cleaned"
+          },
+          {
+            "native_run_id": "a65e1788514a4a12a83b77bfec2f5ece",
+            "manifest_sha256": "084a04b3b973f1549c43b2a1fbb95cbe893d246f9c4aa28a9c61ac15d4047cf3",
+            "elapsed_ms": 12836,
+            "result_sha256": "2ac64e55ab66b0c5df3ec7da143a88fc837a225322ebf1ee58aaeec95f4f45b1",
+            "native_cleanup": "cleaned",
+            "checks_sha256": "5e6fb4d15bfe71c76b44354d71f59525d4a4fe9b2df76f6338a33821956bdf97",
+            "passed_assertions": 2,
+            "outcome": "Error: 连续链接 3",
+            "active_native_caption": [
+              "c.md - Typora"
+            ],
+            "outer_run_id": "81ad7e2716514a138c7b49150cdf45dc",
+            "outer_cleanup": "cleaned"
+          }
+        ],
+        "earlier_timeout_2026_11_30": [
+          {
+            "native_run_id": "433b05cd165c4d1ba640504c5bb9853f",
+            "manifest_sha256": "8930b30bd17f469d7d1d6ba42789b86c1bfb336638b420dc10b575564448f3cd",
+            "elapsed_ms": 66697,
+            "result_sha256": "09eed541915a8bd178d600071eb1dd8eeaef47e6250249abfe53234e4f888dfc",
+            "native_cleanup": "cleaned",
+            "checks_sha256": null,
+            "passed_assertions": null,
+            "outcome": "timeout without terminal checks.json",
+            "active_native_caption": [
+              "b.md - Typora"
+            ],
+            "final_input": {
+              "id": "f81c3d33-d7d3-4788-b304-61a01ce92be7",
+              "kind": "click",
+              "x": 53,
+              "y": 17.21428680419922,
+              "win32_posted": true
+            }
+          },
+          {
+            "native_run_id": "51194543dc3b4b8ba3146dcc7e18558c",
+            "manifest_sha256": "c742df8dee2915a3b016d32520829989c5a0f3a3fabc97f008a8d735394ad7ef",
+            "elapsed_ms": 66518,
+            "result_sha256": "8712139fac3f4ead3aaa7a00da1aa8493a740a6ac818dccefcb8d1ce819c5bc3",
+            "native_cleanup": "cleaned",
+            "checks_sha256": null,
+            "passed_assertions": null,
+            "outcome": "timeout without terminal checks.json",
+            "active_native_caption": [
+              "b.md - Typora"
+            ],
+            "final_input": {
+              "id": "aeef0eed-f73b-43fb-9a0f-db3fe52f59cf",
+              "kind": "click",
+              "x": 53,
+              "y": 17.21428680419922,
+              "win32_posted": true
+            }
+          },
+          {
+            "native_run_id": "54865850ae6641cf9e239b85846456d6",
+            "manifest_sha256": "8930b30bd17f469d7d1d6ba42789b86c1bfb336638b420dc10b575564448f3cd",
+            "elapsed_ms": 66944,
+            "result_sha256": "0ac9bba16f7c96284599039a7efcb8cb432e69f2cf40388dbd46cfc94fbbacd7",
+            "native_cleanup": "cleaned",
+            "checks_sha256": null,
+            "passed_assertions": null,
+            "outcome": "timeout without terminal checks.json",
+            "active_native_caption": [
+              "b.md - Typora"
+            ],
+            "final_input": {
+              "id": "45e00f50-182a-4b26-9222-85c74adac0ad",
+              "kind": "click",
+              "x": 53,
+              "y": 17.21428680419922,
+              "win32_posted": true
+            }
+          }
+        ],
+        "conclusion": "The file-menu click reached the final-candidate renderer. It was followed by successful file transitions. The full-screen media header and viewer were absent when the click arrived, so its no-drag rule did not apply there. The unchanged historical case timed out at the same last coordinate on 30 November, and a longer historical run proceeded past that trusted click to a later failed navigation assertion. The two December 5 previous-release runs stopped earlier, at the first and third ordinary document links. They do not reproduce the same timeout. No terminal assertion was written in the candidate gate or its observed rerun; the raw gate alone does not identify the final failed step."
+      },
+      "TC-code-fold-state-native": {
+        "receipt_sha256": "ffdc00df7fc63b1e64a16386512823f2c87e6cc8ea7857df755069efc3418faf",
+        "previous_release_2026_12_05_2": {
+          "run": "a77ebc20d7b1419bbcfd23985451aa80",
+          "manifest_sha256": "084a04b3b973f1549c43b2a1fbb95cbe893d246f9c4aa28a9c61ac15d4047cf3",
+          "host": "1.14.10",
+          "asar_sha256": "4dbee896f9d5a7f393c69611f57bd877a6b9da895f3884028215c2da7894fb53",
+          "fixture_sha256": "f2e5008efd88fa512bcab8986efbd2dd37fc2e0be1d9f0f8a9e76ed69a90afae",
+          "checks_sha256": "aebdd749206a6ce3b590190564eab963a5f38f246b62fd0c1046f9eaf4413690",
+          "status": "ERROR",
+          "assertions_passed": 0,
+          "error": [
+            "Error: explicitly expanded first fence"
+          ],
+          "toggle_pointer_samples": [],
+          "input_receipt": {
+            "id": 1,
+            "delivered": true
+          },
+          "native_payload_state": "cleaned",
+          "native_payload_bytes": 457322801,
+          "input_request": {
+            "kind": "click",
+            "x": 991.3527336120605,
+            "y": 397.9107370376587,
+            "height": 737,
+            "width": 1187
+          },
+          "first_fence_expanded_at_assertion": false
+        },
+        "candidate_2026_12_05_3": {
+          "run": "82b028a7bb304e8886cbac774c5c9edf",
+          "manifest_sha256": "4e53e759258de9db5c9ba8f01f0992c26c70636a97a1917e3b24072b8a46af56",
+          "host": "1.14.10",
+          "asar_sha256": "4dbee896f9d5a7f393c69611f57bd877a6b9da895f3884028215c2da7894fb53",
+          "fixture_sha256": "f2e5008efd88fa512bcab8986efbd2dd37fc2e0be1d9f0f8a9e76ed69a90afae",
+          "checks_sha256": "452bc7a7dd35934e2f88451a4f6f8f17dc61a2747733f1a43d34c7eeecf8fe49",
+          "status": "ERROR",
+          "assertions_passed": 0,
+          "error": [
+            "Error: explicitly expanded first fence"
+          ],
+          "toggle_pointer_samples": [],
+          "input_receipt": {
+            "id": 1,
+            "delivered": true
+          },
+          "native_payload_state": "cleaned",
+          "native_payload_bytes": 556119726,
+          "input_request": {
+            "kind": "click",
+            "x": 991.3527336120605,
+            "y": 397.9107370376587,
+            "height": 737,
+            "width": 1187
+          },
+          "first_fence_expanded_at_assertion": false
+        },
+        "corpus": "a.md contains two identical 65-line echo fences separated by a heading. b.md contains plain text. Neither contains a PNG, an image embed or an image link.",
+        "comparison": "The same first-fence assertion failed on both releases.",
+        "observation_limit": "The failed assertion records the first fence as unexpanded at inspection. The HWND delivery receipt does not identify the DOM click target. Neither run has a trusted next-frame sample from the toggle in its error receipt; the underlying cause remains unresolved."
+      },
+      "TC-language-servers-real": {
+        "receipt_sha256": "9ede40df443d67a327a7422e86e4d5345cd4bcd3b80f28a330446cd226c37fb3",
+        "languages": [
+          {
+            "language": "cpp",
+            "status": "PASS",
+            "elapsed_ms": 63,
+            "processes_released": true
+          },
+          {
+            "language": "cmake",
+            "status": "FAIL",
+            "elapsed_ms": 20031,
+            "processes_released": true
+          },
+          {
+            "language": "shell",
+            "status": "PASS",
+            "elapsed_ms": 1188,
+            "processes_released": true
+          },
+          {
+            "language": "makefile",
+            "status": "FAIL",
+            "elapsed_ms": 30714,
+            "processes_released": true
+          },
+          {
+            "language": "powershell",
+            "status": "PASS",
+            "elapsed_ms": 1235,
+            "processes_released": true
+          }
+        ],
+        "raw_sha256": "2ebd68247e252d12bbeecfdc54f4bb11b2983aaf1d6241c09bade90f3396bb07",
+        "relation": "Both failures reproduced on 2026.12.05.2 as well as the current candidate. The cases perform source-language analysis without loading local image links.",
+        "cleanup": {
+          "id": "aa297af032ab432f96d3b4d101c45052",
+          "state": "cleaned",
+          "result": "needs_review",
+          "payload_bytes": 7952,
+          "all_service_processes_released": true,
+          "owned_work_removed": true
+        }
+      },
+      "TC-git-interactions-native-001": {
+        "receipt_sha256": "7b4d1c2db7972685f0caae7b412611665c34d4ec0526132c934ba08e3b53acd0",
+        "gate_run": "44e704584bc549b49cc245569af61cb0",
+        "reruns": [
+          {
+            "version": "baseline",
+            "status": "passed",
+            "checks": 148,
+            "fixture_sha256": "026f3abb8580be2a67187fef7e77695fe82c394db1e016e1830438250b99ad4a"
+          },
+          {
+            "version": "candidate",
+            "status": "passed",
+            "checks": 148,
+            "fixture_sha256": "026f3abb8580be2a67187fef7e77695fe82c394db1e016e1830438250b99ad4a"
+          },
+          {
+            "version": "candidate",
+            "status": "passed",
+            "checks": 148,
+            "fixture_sha256": "026f3abb8580be2a67187fef7e77695fe82c394db1e016e1830438250b99ad4a"
+          },
+          {
+            "version": "baseline",
+            "status": "passed",
+            "checks": 148,
+            "fixture_sha256": "026f3abb8580be2a67187fef7e77695fe82c394db1e016e1830438250b99ad4a"
+          }
+        ],
+        "finding": "Disk restoration succeeded in the gate, but the active native Markdown model timed out. The untouched fixture passed all 148 checks on two independent runs per release. The instrumented text-only document had no image projections. The failed run did not capture enough native model state to identify the cause."
+      }
+    }
+  }
+}

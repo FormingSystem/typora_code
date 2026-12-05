@@ -682,3 +682,9 @@ Categories: preview/input and explorer/state. Capturing pointerdown dismissed th
 ## Reader styles overrode HTML image dimensions (2026-12-05)
 
 The default column frame and intrinsic sizing rules overrode HTML `width` and `height`. The reader now uses each element’s authored dimensions for its content box and its manual zoom baseline. A plain link and a 64 × 64 embed that reference the same file can render at different sizes. Tests measured the brand-colored pixels in a native window and normalized the read-only preview’s geometry by its page zoom. [R031.3.2 measurements](../enhancements/tests/evidence/image_links_and_dimensions_20261205.json)
+
+## Hover targets for image links and full-screen header input (2026-12-05)
+
+Ordinary image links were painted by a stylesheet while the toolbar only discovered image elements in the document. R031.3.3 exposes each painted occurrence and its decoded image to the toolbar and minimap. The native title bar also intercepted center clicks on the full-screen exit button. Both host versions now accept those clicks at the original coordinates. [Reproduction and regression record](../enhancements/tests/evidence/linked_image_controls_20261205.json)
+
+Four areas remain under investigation. Same-document navigation can restore an incorrect caret or scroll offset, and a multi-document link loop exceeded its native time budget. The first-fence test did not record a toggle pointer sample on either release. The real CMake and Makefile cases retain the prerequisites described in the earlier language-server record. In one Git restoration run the disk content was restored while the active Markdown model still showed the old working copy. Independent reruns passed on both releases. Follow up on navigation timing, the native folding hit target and the editor model state during restoration while preserving unsaved edits.

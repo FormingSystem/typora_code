@@ -1553,6 +1553,14 @@ Version 2026.12.05.2 was installed locally. In an isolated copy of the original 
 
 Typora 1.14.10 and 1.14.18 each passed 28 native checks. The 165 layout checks include single and paired dimensions, constrained columns, manual zoom and 12 combinations of screen density and page zoom. Pixel checks covered static image formats and animation frames from GIF and APNG. The complete core and 114 Electron suites passed, as did 32 of 33 additional cases. In the real language-server case, C++, Bash and PowerShell passed. The CMake fixture omitted the file watcher, and the Makefile server did not advertise the document symbols required by the fixture. Both issues reproduced the previous release’s observations and remain tracked with the language-server case. Both isolated uninstall and reinstall paths, 65 uninstall checks and independent local install verification passed. Save, quit all Typora windows normally, and reopen the document to load the release. [Regression and installation record](../enhancements/tests/evidence/image_links_and_dimensions_20261205.json)
 
+## R031.3.3 Settings, full screen and minimap for linked images (2026-12-05)
+
+The Chinese Zephyr View README uses the same PNG for its 64-pixel brand mark and its 2048 × 2048 download link. Only the embed had a toolbar on the previous release. Version 2026.12.05.3 places More and Full Screen controls on both occurrences and applies the current scale, alignment and appearance. In the English README, the screenshot follows the entire link while editing and appears in the minimap. Clicking the center of the full-screen exit button works where it overlaps the native title bar.
+
+Typora 1.14.10 and 1.14.18 each passed 37 native checks, including pointer hover, painted size after scaling, full-screen image bytes, center-button clicks and saving after returning focus to the document. Both original READMEs and their assets retained their digests. The full core and 114 Electron scripts passed. Of 52 additional cases, 47 passed. Two navigation cases, code folding, real language servers and Git restoration failed in the gate. Git restored the on-disk Markdown but timed out waiting for the active model to update. Two independent runs per release passed all 148 Git restoration checks. The [test record](../enhancements/tests/evidence/linked_image_controls_20261205.json) preserves the original outcomes, comparison runs and outstanding questions.
+
+Local installation checks verified 216 workbench files, 24 terminal files and five themes. Nine protected files retained their prior digests. Isolated uninstall and reinstall cycles and 65 uninstall checks passed. Save documents, quit all Typora windows normally and reopen to load the release.
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)
