@@ -43,7 +43,7 @@ async function check_links(root) {
   const decoration=node=>getComputedStyle(node,'::after');
   const shown=node=>decoration(node).backgroundImage.includes('blob:');
   File.bundle={filePath:path.join(root,'a','doc.md')};
-  const dispose=qa.bind_native_gif_links(workspace,files);
+  const dispose=qa.bind_native_image_links(workspace,files);
   await wait(()=>shown(first)&&shown(second)&&revoked.length===1,'shared GIF and broken file decoding');
   assert.equal(reads.filter(read=>read.file.endsWith('same.gif')).length,1);
   assert.equal(decoration(first).height,'32px');
@@ -96,20 +96,61 @@ async function check_links(root) {
   await wait(()=>delayed.has(last_path),'pending disposal sample');dispose();
   const last_count=urls.length;delayed.get(last_path)();await pause(50);
   assert.equal(events.size,0);assert.equal(urls.length,last_count);assert.equal(revoked.length,urls.length);
+  URL.createObjectURL=create;URL.revokeObjectURL=revoke;
   return {reads:reads.length,created:urls.length,revoked:revoked.length};
 }
 
+async function check_static_images(root) {
+  const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs/promises');
+  const write=document.querySelector('#write'), reads=[];
+  write.innerHTML='<p><a href="green%20sample.PNG">Raster</a> and <a href="chart.svg">Vector</a></p>'+
+    '<p><a href="broken.svg">Invalid image</a> <a href="notes.html">Ordinary link</a></p>'+
+    '<p><a href="chart.svg"><img alt="existing image"></a></p>';
+  const [raster,vector,broken,ordinary,embedded]=write.querySelectorAll('a');
+  const markup=write.innerHTML;
+  const url=node=>getComputedStyle(node,'::after').backgroundImage.match(/^url\("(blob:[^"]+)"\)$/)?.[1];
+  const files={path_api:path,context_root:()=>root,fs:{promises:{realpath:fs.realpath,stat:fs.stat,
+    readFile(file,options){reads.push(path.basename(file));return fs.readFile(file,options);}
+  }}};
+  File.bundle={filePath:path.join(root,'a','doc.md')};
+  const dispose=qa.bind_native_image_links({on(){return ()=>{};}},files);
+  try {
+    for(let attempt=0;attempt<200 && !(url(raster)&&url(vector)&&reads.includes('broken.svg'));attempt++)
+      await new Promise(resolve=>setTimeout(resolve,15));
+    async function verify_pixels(node,mime,width,height,rgba){
+      const resource=url(node);assert.ok(resource,node.textContent+' has no inline image');
+      assert.equal((await fetch(resource)).headers.get('content-type'),mime);
+      const image=new Image();image.src=resource;await image.decode();
+      assert.deepEqual([image.naturalWidth,image.naturalHeight],[width,height]);
+      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+      assert.deepEqual(Array.from(ctx.getImageData(1,1,1,1).data),rgba);
+    }
+    await verify_pixels(raster,'image/png',32,32,[0,255,0,255]);
+    await verify_pixels(vector,'image/svg+xml',19,11,[0,170,34,255]);
+    assert.deepEqual(reads.sort(),['broken.svg','chart.svg','green sample.PNG']);
+    assert.ok([broken,ordinary,embedded].every(node=>!url(node)));
+    assert.equal(write.querySelector('svg, object, iframe, #vector-shape'),null);
+    assert.equal(write.innerHTML,markup);
+    return {decoded:['PNG','SVG'],reads};
+  } finally {dispose();}
+}
+
 app.whenReady().then(async()=>{
-  const bytes=Buffer.from(require('../fixtures/animated_image.json').base64,'base64');
+  const fixture=require('../fixtures/animated_image.json'),bytes=Buffer.from(fixture.base64,'base64');
   for(const dir of ['a','b']){
     const folder=path.join(run_root,dir);fs.mkdirSync(folder);
     for(const file of ['same.gif','late.gif','below.gif'])fs.writeFileSync(path.join(folder,file),bytes);
     fs.writeFileSync(path.join(folder,'broken.gif'),'invalid GIF');
   }
+  const media=path.join(run_root,'a');
+  fs.writeFileSync(path.join(media,'green sample.PNG'),Buffer.from(fixture.png_base64,'base64'));
+  fs.writeFileSync(path.join(media,'chart.svg'),'<svg xmlns="http://www.w3.org/2000/svg" width="19" height="11"><rect id="vector-shape" width="19" height="11" fill="#00aa22"/></svg>');
+  fs.writeFileSync(path.join(media,'broken.svg'),'<html><p>This is a text document.</p></html>');
   const win=new BrowserWindow({show:false,webPreferences:{offscreen:true,backgroundThrottling:false,contextIsolation:false,nodeIntegration:true}});
   await win.loadURL('data:text/html,<style>content{display:block}</style><content class="typ-workspace-binding"><div id="write" contenteditable></div></content>');
-  const bundle=await build({plugins:require('./editor_bundle.cjs').editor_plugins(),entryPoints:[path.join(__dirname,'../src/reading_native_gif_links.ts')],bundle:true,write:false,format:'iife',globalName:'qa',loader:{'.css':'text'}});
+  const bundle=await build({plugins:require('./editor_bundle.cjs').editor_plugins(),entryPoints:[path.join(__dirname,'../src/reading_native_image_links.ts')],bundle:true,write:false,format:'iife',globalName:'qa',loader:{'.css':'text'}});
   await win.webContents.executeJavaScript(bundle.outputFiles[0].text);
   const result=await win.webContents.executeJavaScript(`(${check_links})(${JSON.stringify(run_root)})`);
-  assert.ok(result.created>0);console.log(result);win.destroy();app.exit(0);
+  const static_result=await win.webContents.executeJavaScript(`(${check_static_images})(${JSON.stringify(run_root)})`);
+  assert.ok(result.created>0);console.log(result,static_result);win.destroy();app.exit(0);
 }).catch(error=>{console.error(error);app.exit(1);});

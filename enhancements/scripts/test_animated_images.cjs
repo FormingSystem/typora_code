@@ -6,6 +6,54 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'typora_animated_images_'));
 const gif=Buffer.from(require('../fixtures/animated_image.json').base64,'base64'),checks=[],frames={};
 let win,server;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function check_linked_image_formats(evaluate, wait, check, animated, workspace, note) {
+  const formats = require('../fixtures/linked_image_formats.json');
+  const extensions = ['apng', 'png', 'jpg', 'jpeg', 'webp', 'bmp', 'avif', 'svg', 'ico'];
+  const links = extensions.map(ext => '- [' + ext + '](../media/sample.' + ext + ')');
+  const markup = '<img src="../media/sample.png" alt="Brand mark" width="64" height="64">';
+  const markdown = links.join('\n') + '\n\n' + markup;
+  for (const ext of extensions) {
+    const bytes = formats[ext === 'jpeg' ? 'jpg' : ext];
+    fs.writeFileSync(path.join(workspace, 'media', 'sample.' + ext), Buffer.from(bytes, 'base64'));
+  }
+  const document_path = path.join(path.dirname(note), 'formats.md');
+  fs.writeFileSync(document_path, markdown);
+  await evaluate(`
+    window.format_reader=qa.create_link_preview(files);
+    document.querySelector('#mount').replaceChildren(format_reader.container);
+    await format_reader.show({source:file.file_path,href:'formats.md'});
+    window.format_root=format_reader.container.querySelector('.workspace-lookup-markdown').shadowRoot;
+  `);
+  const image_selector = 'img[data-reading-linked-image]';
+  await wait(`format_root.querySelectorAll('${image_selector}').length===${extensions.length} &&
+    [...format_root.querySelectorAll('${image_selector}')].every(image=>image.naturalWidth===16 && image.naturalHeight===16)`);
+  for (const ext of extensions.filter(ext => ext !== 'apng')) {
+    await check('local ' + ext + ' label owns its decoded green image', `(()=>{
+      const label=[...format_root.querySelectorAll('li a')].find(a=>a.textContent==='${ext}');
+      const image=label.nextElementSibling;
+      const context=document.createElement('canvas').getContext('2d');
+      context.drawImage(image,0,0);
+      const [red,green,blue,alpha]=context.getImageData(8,8,1,1).data;
+      return image.matches('${image_selector}') && red<10 && green>185 && blue<10 && alpha===255;
+    })()`);
+  }
+  await wait(`(() => {
+    const image=format_root.querySelector('img[alt="Brand mark"]');
+    if (image?.naturalWidth!==16) return false;
+    const css=getComputedStyle(image), box=image.getBoundingClientRect();
+    // The link reader scales its whole page; the HTML attributes use pre-zoom CSS pixels.
+    const width=box.width/image.currentCSSZoom-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-parseFloat(css.borderLeftWidth)-parseFloat(css.borderRightWidth);
+    const height=box.height/image.currentCSSZoom-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom)-parseFloat(css.borderTopWidth)-parseFloat(css.borderBottomWidth);
+    return Math.abs(width-64)<0.1 && Math.abs(height-64)<0.1;
+  })()`);
+  checks.push('a linked Markdown page preserves the authored 64 by 64 HTML image box beside an ordinary link to the same PNG');
+  const apng = 'img[data-reading-image-path$=".apng"]';
+  await evaluate(`format_root.querySelector('${apng}').scrollIntoView({block:'center'})`);
+  await animated(apng,'relative APNG plays both frames','format_root');
+  await evaluate('format_reader.dispose();format_reader.container.remove()');
+  await check('disposing the format list releases all decoded images','urls.size===0');
+  assert.equal(fs.readFileSync(document_path,'utf8'),markdown);
+}
 async function check_inline_links(execute, wait, check, animated) {
   const evaluate = code => execute('(async()=>{' + code + '})()');
   const workspace = path.join(root, 'linked');
@@ -23,10 +71,10 @@ async function check_inline_links(execute, wait, check, animated) {
     '- [![Embedded](../media/demo%20space.GIF)](../media/demo%20space.GIF)',
   ].join('\n');
   fs.writeFileSync(note, markdown);
-  await check('only relative GIF pathnames qualify for inline playback', `
-    ['dir/a%2EGiF#frame','../a space.gif','名字.gif'].every(qa.local_gif_link) &&
+  await check('only supported local image paths qualify for inline rendering', `
+    ['dir/a%2EGiF#frame','../a space.gif','名字.gif','Logo.PNG','d/p.JpEg','a.WEBP','art.svg#mark','a.avif','a.ico','a.BMP','a.APNG'].every(qa.local_image_link) &&
     ['', '#a.gif', 'https://host/a.gif', 'file:///x.gif', 'data:image/gif', '//host/a.gif',
-     '%2F%2Fhost/a.gif', '/x.gif', 'C:/a.gif','icon.png','site.png?name=a.gif'].every(href=>!qa.local_gif_link(href))`);
+     '%2F%2Fhost/a.gif', '/x.gif', 'C:/a.gif','notes.md','archive.zip','site.png?name=a.gif'].every(href=>!qa.local_image_link(href))`);
   await evaluate(`
     window.files.context_root=()=>${JSON.stringify(workspace)};
     window.lookup=qa.create_lookup_preview(files);
@@ -35,7 +83,7 @@ async function check_inline_links(execute, wait, check, animated) {
     window.file={file_path:${JSON.stringify(note)}, relative_path:'notes/reader.md',matches:[match]};
     await lookup.show(file,match);
     window.read_root=lookup.container.querySelector('.workspace-lookup-markdown').shadowRoot; void 0`);
-  const linked = 'img[data-reading-linked-gif]';
+  const linked = 'img[data-reading-linked-image]';
   await wait(`read_root.querySelectorAll('${linked}').length===1 && read_root.querySelector('${linked}').naturalWidth===32`);
   await check('lookup preserves match highlighting and original embedded GIF and skips unavailable targets',
     `read_root.querySelector('li a mark')?.textContent==='Recording' && read_root.querySelectorAll('img').length===2 &&
@@ -56,6 +104,7 @@ async function check_inline_links(execute, wait, check, animated) {
   await check('link label opens its GIF in the same link preview',"link_session.container.dataset.state==='ready'");
   await evaluate('link_session.dispose();link_session.container.remove()');
   await check('link preview releases the Markdown and navigated GIF URLs','urls.size===0');
+  await check_linked_image_formats(evaluate, wait, check, animated, workspace, note);
 
   const history = '[Recording](media/old.gif)';
   await evaluate(`
@@ -127,7 +176,7 @@ app.whenReady().then(async()=>{
   const html=path.join(root,'index.html');fs.writeFileSync(html,'<style>body{margin:0;background:white}#write{position:absolute;left:0;top:0;width:250px;height:400px}#write img{width:128px;height:128px}#mount{position:absolute;left:260px;top:0;width:400px;height:450px}#second{position:absolute;left:670px;top:0;width:300px;height:450px}</style><article id="write"><img id="local"><img id="remote"></article><section id="mount"></section><section id="second"></section>');
   win=new BrowserWindow({show:false,width:1000,height:700,webPreferences:{nodeIntegration:true,contextIsolation:false,backgroundThrottling:false,offscreen:true}});await win.loadFile(html);
   const evaluate=async code=>{try{return await win.webContents.executeJavaScript(code,true);}catch(error){throw new Error(code,{cause:error});}};
-  const bundle=await build({plugins:editor_plugins(),stdin:{contents:'export {create_link_preview} from "./src/workspace_link_preview";export {bind_reading_images} from "./src/reading_image_viewer";export {local_gif_link} from "./src/reading_image_mime";export {create_lookup_preview} from "./src/workspace_lookup_preview";export {create_git_revision_reader} from "./src/git_revision_reader";export {create_git_markdown_diff} from "./src/git_markdown_diff";export {bind_workspace_split_markdown} from "./src/workspace_split_markdown";export {bind_workspace_link_selection} from "./src/workspace_link_selection";',resolveDir:path.join(__dirname,'..')},bundle:true,write:false,format:'iife',globalName:'qa',loader:{'.css':'text'}});await evaluate(bundle.outputFiles[0].text+';void 0;');
+  const bundle=await build({plugins:editor_plugins(),stdin:{contents:'export {create_link_preview} from "./src/workspace_link_preview";export {bind_reading_images} from "./src/reading_image_viewer";export {local_image_link} from "./src/reading_image_mime";export {create_lookup_preview} from "./src/workspace_lookup_preview";export {create_git_revision_reader} from "./src/git_revision_reader";export {create_git_markdown_diff} from "./src/git_markdown_diff";export {bind_workspace_split_markdown} from "./src/workspace_split_markdown";export {bind_workspace_link_selection} from "./src/workspace_link_selection";',resolveDir:path.join(__dirname,'..')},bundle:true,write:false,format:'iife',globalName:'qa',loader:{'.css':'text'}});await evaluate(bundle.outputFiles[0].text+';void 0;');
   await evaluate(`window.reqnode=require;window.urls=new Set();const create=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);URL.createObjectURL=value=>{const url=create(value);urls.add(url);return url};URL.revokeObjectURL=url=>{urls.delete(url);revoke(url)};window.files={fs:require('fs'),path_api:require('path'),copy(){},open_file:async()=>{},current_file:()=>${JSON.stringify(path.join(root,'note.md'))}};window.preview=qa.create_link_preview(files);document.querySelector('#mount').append(preview.container);window.show=name=>preview.show({source:files.current_file(),href:name});local.src=${JSON.stringify(require('node:url').pathToFileURL(filename).href)};remote.src=${JSON.stringify(remote)};window.binding=qa.bind_reading_images(document.body,'#write img');void 0;`);
   const wait=async(code)=>{for(let i=0;i<100;i++){if(await evaluate(code))return;await pause(30);}throw Error('Timeout: '+code);};
   const check=async(label,code)=>{assert(await evaluate(code),label);checks.push(label);};

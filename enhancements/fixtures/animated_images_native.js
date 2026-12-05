@@ -107,6 +107,84 @@
   await files.open_file(list_file);
   await wait(()=>inline_url() && inline_url()!==closed_url,'same document reopens with a new resource');
   assert(markdown_leaves().some(leaf=>leaf.state.path===list_file&&leaf.view.isEditor())&&fs.readFileSync(list_file,'utf8')===list_text.replace('Edit marker.','Edited marker.'),'reopening the same Markdown path recreates the GIF and preserves the saved edit');
+  async function check_linked_brand_images() {
+    const png_href='media/brand.png', svg_href='media/vector.svg';
+    const brand_file=path.join(root,'brand.md');
+    const canvas=document.createElement('canvas');
+    canvas.width=2048;
+    canvas.height=2048;
+    const context=canvas.getContext('2d');
+    context.fillStyle='#168489';
+    context.fillRect(0,0,canvas.width,canvas.height);
+    const png=Buffer.from(canvas.toDataURL('image/png').split(',')[1],'base64');
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="160" height="80"><rect width="160" height="80" fill="#b42f85"/></svg>';
+    fs.writeFileSync(path.join(root,png_href),png);
+    fs.writeFileSync(path.join(root,svg_href),svg);
+    const html='<img src="'+png_href+'" alt="Brand mark" width="64" height="64">';
+    const markdown='# Brand mark\n\n'+html+'\n\n[Download PNG]('+png_href+') · [Download vector]('+svg_href+')\n\nBrand note.\n';
+    fs.writeFileSync(brand_file,markdown);
+    await files.open_file(brand_file);
+    const mark=()=>document.querySelector('#write img[alt="Brand mark"]');
+    await wait(()=>mark()?.naturalWidth===2048,'authored 2048px PNG loads');
+    const image=mark();
+    image.scrollIntoView({block:'center'});
+    await pause(250);
+
+    function painted_bounds(shot,area,rgb) {
+      const sx=shot.size.width/innerWidth,sy=shot.size.height/innerHeight;
+      const left=Math.max(0,Math.floor(area.left*sx)),right=Math.min(shot.size.width,Math.ceil(area.right*sx));
+      const top=Math.max(0,Math.floor(area.top*sy)),bottom=Math.min(shot.size.height,Math.ceil(area.bottom*sy));
+      let x1=right,y1=bottom,x2=-1,y2=-1,pixels=0;
+      for(let y=top;y<bottom;y++) {
+        for(let x=left;x<right;x++) {
+          const offset=(y*shot.size.width+x)*4;
+          if(!rgb.every((v,i)=>Math.abs(shot.bitmap[offset+2-i]-v)<=3))continue;
+          x1=Math.min(x1,x);x2=Math.max(x2,x);y1=Math.min(y1,y);y2=Math.max(y2,y);pixels++;
+        }
+      }
+      return {pixels,css_width:pixels?(x2-x1+1)/sx:0,css_height:pixels?(y2-y1+1)/sy:0};
+    }
+
+    const rect=image.getBoundingClientRect(),style=getComputedStyle(image);
+    const content_dimension=(length,edges)=>edges.reduce((value,edge)=>value-(parseFloat(style.getPropertyValue(edge))||0),length);
+    const width=content_dimension(rect.width,['padding-left','padding-right','border-left-width','border-right-width']);
+    const height=content_dimension(rect.height,['padding-top','padding-bottom','border-top-width','border-bottom-width']);
+    const area={left:rect.left-15,right:rect.right+15,top:rect.top-15,bottom:rect.bottom+15};
+    const paint=painted_bounds(await screenshot('authored_brand'),area,[22,132,137]);
+    frames.brand={content_box:[width,height],paint,linked:[]};
+    assert(image.getAttribute('width')==='64'&&image.getAttribute('height')==='64','authored width and height remain on the native image');
+    assert(Math.abs(width-64)<2&&Math.abs(height-64)<2,'the native image content box honors the authored 64 by 64 size');
+    assert(Math.abs(paint.css_width-64)<2&&Math.abs(paint.css_height-64)<2,'the painted PNG occupies 64 by 64 CSS pixels inside its decoration');
+
+    for(const [href,color,stage] of [[png_href,[22,132,137],'linked_png'],[svg_href,[180,47,133],'linked_svg']]) {
+      const anchor=document.querySelector('#write a[href="'+href+'"]');
+      anchor.scrollIntoView({block:'start'});
+      await wait(()=>getComputedStyle(anchor,'::after').backgroundImage.includes('blob:'),stage+' is decoded in place');
+      anchor.scrollIntoView({block:'start'});
+      await pause(200);
+      const label=document.createRange();
+      label.selectNodeContents(anchor.firstChild);
+      const row=anchor.closest('p').getBoundingClientRect(), text=label.getBoundingClientRect();
+      const body={left:row.left+22,right:row.left+62,top:text.bottom+18,bottom:text.bottom+46};
+      const painted=painted_bounds(await screenshot(stage),body,color);
+      frames.brand.linked.push({href,painted});
+      assert(painted.css_width>=30&&painted.css_height>=16,stage+' paints the original color immediately beneath its link');
+    }
+    assert(!File.changeCounter.isDocumentEdited()&&fs.readFileSync(brand_file,'utf8')===markdown,'linked previews leave the source clean');
+    const note=[...document.querySelectorAll('#write p')].find(p=>p.textContent==='Brand note.');
+    const range=document.createRange();
+    range.selectNodeContents(note);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    document.execCommand('insertText',false,'Saved brand note.');
+    await wait(()=>File.changeCounter.isDocumentEdited(),'native brand edit marks the document dirty');
+    await files.save_active();
+    const saved=markdown.replace('Brand note.','Saved brand note.');
+    await wait(()=>fs.readFileSync(brand_file,'utf8')===saved,'save preserves the author tag and both original links');
+    assert(fs.readFileSync(path.join(root,png_href)).equals(png)&&fs.readFileSync(path.join(root,svg_href),'utf8')===svg,'saving retains each linked file byte for byte');
+  }
+
+  await check_linked_brand_images();
   fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,frames,scope:'Original Typora, native PrintWindow screenshots; DOM gestures, not physical OS pointer input'},null,2));
  }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',error:String(error.stack),checks,frames,links:[...document.querySelectorAll('#write a[href]')].map(link=>link.outerHTML),preview:document.querySelector('.workspace-link-dock')?.outerHTML,selection:getSelection().toString()},null,2));}
  finally{for(const socket of sockets)socket.destroy();server?.close();}

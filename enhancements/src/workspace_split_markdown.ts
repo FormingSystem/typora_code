@@ -1,7 +1,7 @@
 import {visual_code_format,visual_code_language} from './visual_code_formats';
 import {markdown_scoped_theme_rules,observe_markdown_theme} from './workspace_markdown_theme';
 import {highlight_preview_code,create_preview_diagrams} from './workspace_markdown_preview_render';
-import {add_linked_gif_images,bind_reading_markdown_images,workspace_markdown_images} from './reading_markdown_images';
+import {add_linked_images,bind_reading_markdown_images,workspace_markdown_images} from './reading_markdown_images';
 import {bind_reading_code_copy} from './reading_code_copy';
 import type {workspace_file_host} from './workspace_files';
 
@@ -16,7 +16,7 @@ export function bind_workspace_split_markdown(files:workspace_file_host){
     sessions.get(root)?.();
     const reader=String(++next_reader);root.dataset.splitReader=reader;
     const images=bind_reading_markdown_images(root,'[data-split-reader="'+reader+'"] img'),copy=bind_reading_code_copy(root,text=>files.copy(text)),diagrams=create_preview_diagrams();
-    const linked_images=file_path?add_linked_gif_images(root):[];
+    const linked_images=file_path?add_linked_images(root):[];
     if(linked_images.length)void images.load(workspace_markdown_images(files,file_path),undefined,linked_images);
     let disposed=false;
     const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);const code=entry.target as HTMLElement;if(visual_code_format(visual_code_language(code)))void diagrams.render(code,root.clientWidth,false,()=>!disposed);else void highlight_preview_code(code).catch(()=>{});}}, {root:root.parentElement});

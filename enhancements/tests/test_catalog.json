@@ -9506,9 +9506,10 @@
         "R087.8",
         "R031.5",
         "R031.6",
-        "R031.7"
+        "R031.7",
+        "R031.3.2"
       ],
-      "design": "docs/reading_media_viewer.md#r0312-图片原始尺寸与全局对齐2026-10-02",
+      "design": "docs/reading_media_viewer.md#inline-local-images",
       "implementation": [
         "enhancements/src/reading_image_layout.ts",
         "enhancements/src/reading_image_settings.ts",
@@ -9531,12 +9532,14 @@
       "steps": [
         "Run shared sizing/settings ownership, fixed-coordinate repeated clicks, focus anchoring, wheel release, pane bounds, hidden/disposal cleanup and 20/100/1000 image lifecycle checks.",
         "2026-10-25 R031.2: real Chromium display-density/page-zoom matrix and 894px PNG; pixel-for-pixel baseline, narrow content, unchanged source, shared numeric limits and lifecycle.",
-        "2026-10-27: verify compact hover disclosure, grouped bounds, numeric-draft dismissal and source/disposal cleanup; see docs/reading_media_viewer.md#r0314-image-disclosure."
+        "2026-10-27: verify compact hover disclosure, grouped bounds, numeric-draft dismissal and source/disposal cleanup; see docs/reading_media_viewer.md#r0314-image-disclosure.",
+        "Measure authored width-only, height-only and two-dimension HTML images, unconstrained siblings, scaling and a narrow text column."
       ],
       "expected": [
         "All assertions pass; source changes only for individual alignment; failed writes and cancellation preserve settings.",
         "Configurable image width, independent theme colors, adaptive shadows, selection precedence and default reset preserve image dimensions and saved content.",
-        "Floating appearance controls, rounded corners, column framing and transient padding/opacity drags preserve the full image and source content."
+        "Floating appearance controls, rounded corners, column framing and transient padding/opacity drags preserve the full image and source content.",
+        "Declared dimensions determine the initial content size, including a 64 by 64 image, with proportional narrowing and preserved source attributes."
       ],
       "timeout_ms": 240000
     },
@@ -10514,9 +10517,10 @@
       "purpose": "implementation",
       "requirements": [
         "R031.3",
-        "R031.3.1"
+        "R031.3.1",
+        "R031.3.2"
       ],
-      "design": "docs/reading_media_viewer.md#inline-local-gif",
+      "design": "docs/reading_media_viewer.md#inline-local-images",
       "implementation": [
         "enhancements/src/workspace_preview_image.ts",
         "enhancements/src/workspace_link_preview.ts",
@@ -10540,15 +10544,18 @@
         "Isolated Electron with real local files and loopback HTTP"
       ],
       "preconditions": [
-        "Deterministic red/blue animated GIF"
+        "Deterministic red/blue animated GIF",
+        "The linked image format fixtures contain green 16 by 16 squares and a red and blue APNG."
       ],
       "steps": [
         "Sample rendered pixels across time in document, full-screen and two previews; invalid, stale and repeated lifecycle checks.",
-        "Open a matching search result with local GIF, missing, corrupt, external and embedded links. Open the revision and compare two versions of the same linked GIF. Render the inactive split and cancel a read while replacing its document."
+        "Open a matching search result with local GIF, missing, corrupt, external and embedded links. Open the revision and compare two versions of the same linked GIF. Render the inactive split and cancel a read while replacing its document.",
+        "Open a Markdown page that links to each supported image format and inspect the decoded center pixel. Sample the APNG in the rendered page over time."
       ],
       "expected": [
         "Both red and blue frames are rendered; original bytes remain unchanged and object URLs are released.",
-        "The search hit and revision render both original frames by their labels, keep link navigation and ignore unavailable targets. Each comparison side resolves its own version. The inactive split plays the linked GIF, releases the URL on disposal, and rejects late reads from the previous document."
+        "The search hit and revision render both original frames by their labels, keep link navigation and ignore unavailable targets. Each comparison side resolves its own version. The inactive split plays the linked GIF, releases the URL on disposal, and rejects late reads from the previous document.",
+        "All nine static and animated filename extensions, including both JPEG spellings, resolve beside their author labels. The static images contain the fixture color and both APNG frames are visible."
       ],
       "timeout_ms": 180000
     },
@@ -10558,11 +10565,12 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
-        "R031.3.1"
+        "R031.3.1",
+        "R031.3.2"
       ],
-      "design": "docs/reading_media_viewer.md#inline-local-gif",
+      "design": "docs/reading_media_viewer.md#inline-local-images",
       "implementation": [
-        "enhancements/src/reading_native_gif_links.ts",
+        "enhancements/src/reading_native_image_links.ts",
         "enhancements/src/reading_image_mime.ts",
         "enhancements/src/reading_markdown_images.ts",
         "enhancements/src/workspace_browser.ts"
@@ -10579,10 +10587,12 @@
         "A visible editable document with two links to the same GIF and embedded, regular, remote and broken links"
       ],
       "steps": [
-        "Inspect link decoration and editable markup. Change the last target, switch documents with a read pending, enter source mode and dispose the adapter."
+        "Inspect link decoration and editable markup. Change the last target, switch documents with a read pending, enter source mode and dispose the adapter.",
+        "Follow local PNG and SVG links in the native adapter and sample decoded pixels. Replace a valid target with invalid SVG text."
       ],
       "expected": [
-        "Only eligible links display a decoded GIF. Identical links share a read and object URL, document changes resolve relative paths anew, and cancellation, removal and disposal release owned resources."
+        "Only eligible links display a decoded image. Identical links share a read and object URL, document changes resolve relative paths anew, and cancellation, removal and disposal release owned resources.",
+        "A decoded PNG and SVG display at their own links, and a failed decode leaves the original label accessible."
       ],
       "timeout_ms": 180000
     },
@@ -10593,15 +10603,16 @@
       "purpose": "implementation",
       "requirements": [
         "R031.3",
-        "R031.3.1"
+        "R031.3.1",
+        "R031.3.2"
       ],
-      "design": "docs/reading_media_viewer.md#inline-local-gif",
+      "design": "docs/reading_media_viewer.md#inline-local-images",
       "implementation": [
         "enhancements/src/workspace_preview_image.ts",
         "enhancements/src/reading_image_viewer.ts",
         "enhancements/src/reading_media_viewer.ts",
         "enhancements/src/workspace_link_selection.ts",
-        "enhancements/src/reading_native_gif_links.ts",
+        "enhancements/src/reading_native_image_links.ts",
         "enhancements/src/reading_image_mime.ts",
         "enhancements/src/reading_markdown_images.ts",
         "enhancements/src/workspace_browser.ts"
@@ -10621,11 +10632,13 @@
       ],
       "steps": [
         "Compare red/blue pixels in actual native screenshots for document and linked local/HTTP images, including full-screen zoom.",
-        "Open a Markdown list with an ordinary relative GIF link, a neighboring document link and an embedded PNG. Sample both list rows in native screenshots, edit a separate paragraph, save and switch to the neighboring document."
+        "Open a Markdown list with an ordinary relative GIF link, a neighboring document link and an embedded PNG. Sample both list rows in native screenshots, edit a separate paragraph, save and switch to the neighboring document.",
+        "Open a document containing a sized HTML PNG and separate relative image links in a real native window. Inspect the painted image and keep the original save/switch and GIF frame checks."
       ],
       "expected": [
         "Both original frames render without document edits.",
-        "The GIF row shows both original colors. The neighboring row remains a plain link and the PNG stays embedded. Saving writes only the paragraph change and switching preserves the next document and original GIF bytes."
+        "The GIF row shows both original colors. The neighboring row remains a plain link and the PNG stays embedded. Saving writes only the paragraph change and switching preserves the next document and original GIF bytes.",
+        "PNG and SVG links appear in their own locations and authored dimensions survive rendering and saving."
       ],
       "timeout_ms": 180000,
       "platform": "win32"

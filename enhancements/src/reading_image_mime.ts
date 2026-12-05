@@ -9,10 +9,10 @@ export function reading_image_mime(path:string):string|undefined {
   return extension ? formats.get(extension) : undefined;
 }
 
-/** A relative GIF reference can be read by its document owner after that owner checks the resolved path. */
-export function local_gif_link(href:string):boolean {
+/** A relative image reference can be read by its document owner after that owner checks the resolved path. */
+export function local_image_link(href:string):boolean {
   let path = href.trim().split('#', 1)[0];
   if (path.includes('?')) return false;
   try { path = decodeURIComponent(path); } catch { /* Retain literal percent signs in local filenames. */ }
-  return !/^(?:[a-z][a-z\d+.-]*:|[\\/])/iu.test(path) && reading_image_mime(path) === 'image/gif';
+  return !/^(?:[a-z][a-z\d+.-]*:|[\\/])/iu.test(path) && reading_image_mime(path) !== undefined;
 }

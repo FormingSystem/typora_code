@@ -139,6 +139,7 @@
 | R031.8 | 独立图片阅读 | [设计](reading_media_viewer.md#r0318-独立图片阅读) | 资源管理器及 Git 版本，普通滚轮阅读、Ctrl+滚轮按栏缩放 |
 | R031.3 | 正文与图片链接动图 | [设计](reading_media_viewer.md#r0313-正文与图片链接动图2026-10-15) | 原始动图播放、图片预览适配、清理及实际多帧验证 |
 | R031.3.1 | 普通本地 GIF 链接在原位播放 | [设计](reading_media_viewer.md#inline-local-gif) | 链接原位播放、正文保存与视图清理 |
+| R031.3.2 | PNG 等本地图片链接原位显示 | [设计](reading_media_viewer.md#inline-local-images) | 正文、分栏与只读视图的格式、来源和资源释放 |
 | R032 | Esc逐层退出并恢复原操作 | [设计](workspace_interaction.md#r032-esc退出与原操作恢复) | 共同焦点与选区恢复、按下释放配对、来源身份及取消边界 |
 | R033 | 弹窗外部关闭 | [设计](workspace_interaction.md#r033-弹窗外部关闭与焦点转移) | 外部点击与焦点离开取消，Esc恢复；2026-09-27补充顶栏原生拖动区交接与手势结束恢复 |
 | R034 | 文件标签与编辑器顶部 | [设计](editor_header.md) | [导航与正文分界线](editor_header.md#r034-面包屑与正文分界线)、普通MD文件图标与名称、紧凑标签及[标题／函数面包屑](editor_header.md#r034-标题与函数面包屑)、[Git 比较编辑器动作](editor_header.md#r034-git比较编辑器动作)、[普通文件顶端功能栏](editor_header.md#r034-普通文件顶端功能栏)、分组定位及集中配置 |

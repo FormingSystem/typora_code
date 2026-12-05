@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify';
 import {bind_reading_images} from './reading_image_viewer';
-import {local_gif_link, reading_image_mime} from './reading_image_mime';
+import {local_image_link, reading_image_mime} from './reading_image_mime';
 import {resolve_preview_link} from './workspace_link_target';
 import {format_file_path} from './file_paths';
 import type {workspace_file_host} from './workspace_files';
@@ -9,18 +9,20 @@ import {workspace_text} from './workspace_i18n';
 export type markdown_image_reader = (href:string, signal:AbortSignal)=>Promise<Blob>;
 const attribute = 'data-reading-image-path';
 const selector = 'img[' + attribute + ']';
-const linked_gif = 'data-reading-linked-gif';
+const linked_image = 'data-reading-linked-image';
 
-/** Preserve the anchor as the navigation target and keep its animation in the same reading block. */
-export function add_linked_gif_images(root:ParentNode) {
+/** Preserve the anchor as the navigation target and keep its image in the same reading block. */
+export function add_linked_images(root:ParentNode) {
   const added:HTMLImageElement[] = [];
   for (const link of root.querySelectorAll('a[href], a[data-href]')) {
     const href = link.getAttribute('href') || link.getAttribute('data-href') || '';
-    if (!local_gif_link(href) || link.closest('code, pre, svg, math') || link.querySelector('img')) continue;
+    if (!local_image_link(href) || link.closest('code, pre, svg, math') || link.querySelector('img')) continue;
+    const existing = link.nextSibling;
+    if (existing instanceof HTMLImageElement && existing.hasAttribute(linked_image) && existing.getAttribute(attribute) === href) continue;
     const image = document.createElement('img');
     image.alt = '';
     image.setAttribute(attribute, href);
-    image.setAttribute(linked_gif, '');
+    image.setAttribute(linked_image, '');
     link.after(image);
     added.push(image);
   }
@@ -33,12 +35,12 @@ export function sanitize_reading_markdown(html:string, view:'revision'|'diff'|'p
     const template = document.createElement('template');
     template.innerHTML = html;
     for (const image of template.content.querySelectorAll('img')) {
-      image.removeAttribute(linked_gif);
+      image.removeAttribute(linked_image);
       image.setAttribute(attribute, image.getAttribute('src') || '');
       image.removeAttribute('src');
       image.removeAttribute('srcset');
     }
-    add_linked_gif_images(template.content);
+    add_linked_images(template.content);
     html = template.innerHTML;
   }
   const forbidden = ['style','iframe','object','embed','form','audio','video','source'];
@@ -46,7 +48,7 @@ export function sanitize_reading_markdown(html:string, view:'revision'|'diff'|'p
   return DOMPurify.sanitize(html, {
     FORBID_TAGS:forbidden,
     FORBID_ATTR:['src','srcset','style','id','name','contenteditable','autofocus','background','poster'],
-    ALLOW_DATA_ATTR:false, ADD_ATTR:[attribute, linked_gif]
+    ALLOW_DATA_ATTR:false, ADD_ATTR:[attribute, linked_image]
   });
 }
 
@@ -68,7 +70,7 @@ export function bind_reading_markdown_images(root:HTMLElement, viewer_selector =
     for (const image of targets ?? root.querySelectorAll<HTMLImageElement>(query)) {
       if (signal.aborted) return;
       const href = image.getAttribute(attribute) || '';
-      const linked = image.hasAttribute(linked_gif);
+      const linked = image.hasAttribute(linked_image);
       if (linked) {
         image.style.maxWidth = '100%';
         image.style.height = 'auto';

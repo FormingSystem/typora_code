@@ -25,6 +25,15 @@ The native adapter owns the editable view. Saving, undo and source mode use the 
 Exercise a relative GIF link in a list, observe two different rendered frames at the original location and check adjacent links and embedded images. Edit, save and switch documents, verify the Markdown on disk, then check resource resolution and disposal in read-only previews.
 
 <a id="section_9ed308d486be"></a>
+<a id="inline-local-images"></a>
+## R031.3.2 Display linked local images in place
+
+PNG, APNG, GIF, JPEG (.jpg and .jpeg), WebP, BMP, AVIF, SVG and ICO share the existing reader format table. Opening a document shows a relative image link in its paragraph or list item. Images fit the text column, animations retain their frames and readers can still edit or open the link label.
+
+The native editor draws the image alongside the source link. Split, search and link readers resolve the asset from the displayed document. Git history and comparisons read each revision independently. Existing image embeds retain their rendering. Missing, undecodable or out-of-scope targets keep the original link. Switching and closing documents release resources. Regression tests check decoded pixels, animated frames, revision ownership, ordinary document links and saved Markdown.
+
+Authored HTML `img` width and height set the initial image content size in CSS pixels. A 64 × 64 brand mark stays 64 × 64 in a wide column. A single dimension preserves the intrinsic aspect ratio. Two dimensions define the authored box, which scales down proportionately when the column narrows. Images without dimensions use the existing natural size policy and user-selected zoom still applies. Measure the rendered image in the native editor, splits and read-only views, and verify the saved source.
+
 ## R031 Entry for Zooming In Images
 
 On 2026-09-13, users requested that images be viewed in a magnified manner similar to the existing Mermaid. The native Markdown document content and Git history reading have already displayed images with a 'Full Screen View' button, shared with the chart viewer. The search preview currently filters images, and this change does not alter its resource loading rules; images that are not loaded or damaged do not provide invalid entries.
@@ -84,7 +93,7 @@ Images default to 100% natural size, capped at the available editor width. Setti
 
 The latest clarification supersedes global-only alignment: provide both a global default and an individual override. Settings manage the global left/center/right preference. Context and hover menus separate This image alignment and Global image alignment; Follow global removes the individual override. Use verified Typora 1.14.10 imgEdit.addStyle(wrapper,"margin",value) for native undo and save. The first override converts Markdown image syntax to HTML while retaining relative URLs, alt text and other styles. Individual editing is disabled in read-only historical readers; stale nodes/documents are rejected. Global settings do not edit document source.
 
-Original Typora 1.14.10 base.css only sets max-width:100% and centers standalone images. Pinned VS Code6807068 extensions/markdown-language-features/media/markdown.css:306 also constrains maximum dimensions. The native baseline keeps a plain64x40 image small but stretches an HTML image with explicit width:100%; the full-width wrapper alone is not a sizing defect. The global presentation policy overrides width/height without changing image files or source attributes; existing native per-image zoom retains priority.
+Original Typora 1.14.10 base.css only sets max-width:100% and centers standalone images. Pinned VS Code6807068 extensions/markdown-language-features/media/markdown.css:306 also constrains maximum dimensions. The native baseline keeps a plain64x40 image small but stretches an HTML image with explicit width:100%; the full-width wrapper alone is not a sizing defect. On 2026-12-05, R031.3.2 updated the global presentation policy so authored HTML width and height attributes determine the default image size; existing native per-image zoom retains priority.
 
 reading_image_settings owns persistence and temporary scaling; reading_image_layout applies reader-owned external styles; reading_image_native adapts individual editing. Menus, settings and hover controls use these owners. The shared outside overlay retains32px buttons,16px icons and the common4px interaction radius; the slider uses the existing92px search-preview width and media-viewer scale bounds. Narrow toolbars wrap. While the image remains visible, its controls can stay at the reading viewport edge, superseding the earlier no-pinning rule for images; Mermaid and code copy retain their layout. Disposal releases styles, controls, gestures and menus.
 

@@ -1,12 +1,12 @@
 import type {graph_core} from './git_graph_host';
-import {local_gif_link} from './reading_image_mime';
+import {local_image_link} from './reading_image_mime';
 import {workspace_markdown_images, type markdown_image_reader} from './reading_markdown_images';
 import type {workspace_file_host} from './workspace_files';
 
 const plain_link = 'a[href]:not(:has(img,.md-image)):not(:is(pre,code,svg,.md-image,.md-htmlblock) *)';
 const native_content = 'content.typ-workspace-binding:not(.typ-deactive)';
 
-type gif_source = {
+type image_source = {
   links:Set<HTMLAnchorElement>;
   controller?:AbortController;
   url?:string;
@@ -17,11 +17,11 @@ type gif_source = {
 /** Generated content stays outside Typora's editable tree, including its selection and serializer. */
 function bind_document_links(root:HTMLElement, read:markdown_image_reader, current:()=>boolean) {
   const sheet = new CSSStyleSheet({media:'screen'});
-  const sources = new Map<string,gif_source>();
+  const sources = new Map<string,image_source>();
   const anchors = new Map<HTMLAnchorElement,string>();
   document.adoptedStyleSheets.push(sheet);
 
-  function release(source:gif_source) {
+  function release(source:image_source) {
     source.controller?.abort();
     source.decoder?.removeAttribute('src');
     if(source.rule) sheet.deleteRule(Array.from(sheet.cssRules).indexOf(source.rule));
@@ -30,7 +30,7 @@ function bind_document_links(root:HTMLElement, read:markdown_image_reader, curre
     source.rule=undefined;
   }
 
-  async function load(href:string, source:gif_source) {
+  async function load(href:string, source:image_source) {
     if(source.controller || !current())return;
     const controller=source.controller=new AbortController();
     try {
@@ -60,7 +60,7 @@ function bind_document_links(root:HTMLElement, read:markdown_image_reader, curre
   function update(anchor:HTMLAnchorElement) {
     const previous=anchors.get(anchor);
     const raw=anchor.getAttribute('href')||'';
-    const href=local_gif_link(raw) && root.contains(anchor) && anchor.matches(plain_link) ? raw : '';
+    const href=local_image_link(raw) && root.contains(anchor) && anchor.matches(plain_link) ? raw : '';
     if(previous===href)return;
     if(previous){
       visible.unobserve(anchor);
@@ -111,7 +111,7 @@ function bind_document_links(root:HTMLElement, read:markdown_image_reader, curre
   };
 }
 
-export function bind_native_gif_links(workspace:Pick<graph_core['app']['workspace'],'on'>, files:workspace_file_host) {
+export function bind_native_image_links(workspace:Pick<graph_core['app']['workspace'],'on'>, files:workspace_file_host) {
   const file=()=> (window as unknown as {File?:{bundle?:{filePath?:string}}}).File?.bundle?.filePath || '';
   let owner='',write:HTMLElement|null=null,content:HTMLElement|null=null,clear:(()=>void)|undefined;
   let source_mode=document.body.classList.contains('typora-sourceview-on');
