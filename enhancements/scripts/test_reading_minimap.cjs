@@ -12,6 +12,112 @@ let test_window;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const evaluate = source => test_window.webContents.executeJavaScript(source);
 const wait = async source => { for (let index = 0; index < 150; index += 1) { if (await evaluate(source)) return; await delay(40); } throw new Error('Timed out: ' + source); };
+
+async function prepare_linked_images(directory) {
+  const fs=require('node:fs/promises'),path=require('node:path');
+  const write=document.querySelector('#write'), scroller=write.parentElement;
+  const first_path='design/review/installed/an-example-with-a-long-build-path-that-wraps-in-the-editor/narrow-panel/first.png';
+  const swatches={'first.png':'#e604b8','same-height.png':'#eb7613','second.png':'#0bce38','brand.png':'#19a6d3'};
+  for(const [file,color] of Object.entries(swatches)){
+    const image=document.createElement('canvas');image.width=128;image.height=56;
+    const ctx=image.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,128,56);
+    const target=path.join(directory,file==='first.png'?first_path:file);
+    await fs.mkdir(path.dirname(target),{recursive:true});
+    await fs.writeFile(target,Buffer.from(image.toDataURL().split(',')[1],'base64'));
+  }
+  const events=new Map(),workspace={on(name,fn){events.set(name,fn);return ()=>events.delete(name);},eachLeaves(){}};
+  const reads=[];window.minimap_reads=reads;
+  const files={path_api:path,context_root:()=>directory,fs:{promises:{realpath:fs.realpath,stat:fs.stat,async readFile(file,options){
+    reads.push(path.basename(file));return fs.readFile(file,options);
+  }}}};
+  const {pathToFileURL}=require('node:url');
+  write.innerHTML='<p><img width="64" height="64"></p><ul><li><span md-inline="link" class="md-link"><span class="md-meta">[</span><a href="'+first_path+'">First download</a><span class="md-meta">](</span><span class="md-url">'+first_path+'</span><span class="md-meta">)</span></span> and <a href="second.png">Second download</a></li></ul>';
+  const brand=write.querySelector('img');brand.src=pathToFileURL(path.join(directory,'brand.png')).href;await brand.decode();
+  const values=new Map();
+  window[Symbol.for('typora-code:workspace')]={app:{workspace,settings:{get:key=>values.get(key),set_and_save:(key,value)=>values.set(key,value)}}};
+  File.bundle={filePath:path.join(directory,'readme.md')};
+  window.dispose_map=minimap_qa.bind_reading_minimap();
+  window.start_links=()=>minimap_qa.bind_native_image_links(workspace,files);
+  window.clear_file=()=>{File.bundle.filePath='';events.get('file:open')();};
+  window.geometry=()=>{
+    const rail=scroller.querySelector('.linux-note-reading-minimap'),canvas=rail.querySelector('canvas'),viewport=scroller.getBoundingClientRect();
+    const width=Math.round(rail.getBoundingClientRect().left-write.getBoundingClientRect().left);
+    return {crop:{x:Math.round(write.getBoundingClientRect().left),y:Math.round(viewport.top),width,height:scroller.clientHeight},
+      scale_x:canvas.width/write.clientWidth,scale_y:Math.min(88/write.clientWidth,rail.clientHeight/scroller.scrollHeight)*canvas.height/rail.clientHeight,
+      commits:Number(rail.dataset.commitCount),height:scroller.scrollHeight,scroll:scroller.scrollTop};
+  };
+  window.map_pixels=()=>{
+    const canvas=scroller.querySelector('canvas'),data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
+    return {width:data.width,pixels:Array.from(data.data)};
+  };
+}
+
+function color_bounds(pixels,width,color,bgra=false) {
+  let left=width,top=Infinity,right=-1,bottom=-1;
+  for(let index=0;index<pixels.length;index+=4){
+    if(pixels[index+3]<200 || color.some((channel,i)=>Math.abs(pixels[index+(bgra?2-i:i)]-channel)>3))continue;
+    const x=(index/4)%width,y=Math.floor(index/4/width);
+    left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+  }
+  return right<0 ? null : {left,top,right:right+1,bottom:bottom+1};
+}
+
+async function check_link_minimap(bundle) {
+  const win=new BrowserWindow({show:false,width:720,height:640,webPreferences:{offscreen:true,contextIsolation:false,nodeIntegration:true,backgroundThrottling:false}});
+  const exec=code=>win.webContents.executeJavaScript(code);
+  const until=async check=>{for(let i=0;i<100;i++){if(await check())return;await delay(30);}throw Error('Linked image minimap timed out');};
+  const swatches={first:[230,4,184],next:[235,118,19],second:[11,206,56],brand:[25,166,211]};
+  try{
+    const filename=path.join(root,'links.html');
+    fs.writeFileSync(filename,'<!doctype html><style>body{margin:0;font:16px/24px sans-serif}content{display:block;position:absolute;left:16px;top:18px;width:620px;height:460px;overflow:auto}#write{box-sizing:border-box;height:1800px;padding:12px 16px}li{margin-left:12px}.md-link:not(.md-expand)>:is(.md-meta,.md-url){display:none}.md-url{overflow-wrap:anywhere}</style><content class="typ-workspace-binding"><div id="write" contenteditable></div></content>');
+    await win.loadFile(filename);await exec(bundle);await exec('('+prepare_linked_images+')('+JSON.stringify(root)+')');
+    await until(()=>exec('!!document.querySelector(".linux-note-reading-minimap[data-ready=true]")'));
+    const initial=await exec('geometry()');
+    await exec('window.stop_links=start_links();void 0');
+    await until(()=>exec('geometry().commits>'+initial.commits+' && minimap_reads.length===2'));
+    async function compare(name){
+      const geometry=await exec('geometry()'), map=await exec('map_pixels()');
+      const shot=await win.webContents.capturePage(geometry.crop),size=shot.getSize(),pixels=shot.toBitmap();
+      const actual=color_bounds(map.pixels,map.width,swatches[name]);
+      const displayed=color_bounds(pixels,size.width,swatches[name],true);
+      assert.ok(actual&&displayed,'minimap and document must both contain '+name);
+      const expected={};
+      for(const key of ['left','right','top','bottom']){
+        const horizontal=key==='left'||key==='right';
+        expected[key]=horizontal?displayed[key]*geometry.crop.width/size.width*geometry.scale_x
+          :(displayed[key]*geometry.crop.height/size.height+geometry.scroll)*geometry.scale_y;
+        assert.ok(Math.abs(actual[key]-expected[key])<=2,name+' '+key+' expected '+expected[key]+' got '+actual[key]);
+      }
+      return {actual,expected};
+    }
+    const first=await compare('first'),second=await compare('second'),brand=await compare('brand');
+    assert(second.actual.top>=first.actual.bottom,'each link keeps its own document coordinates');
+    const frame=await exec(`(()=>{const owner=document.querySelector('.md-link'),css=getComputedStyle(owner,'::after');return {padding:css.paddingTop,border:css.outlineWidth,frame:parseFloat(css.width),column:owner.closest('li').clientWidth};})()`);
+    assert.equal(frame.padding,'8px');assert(parseFloat(frame.border)>0);assert(Math.abs(frame.frame-frame.column)<1,'default frame fills the column');
+    async function change_display(code){
+      const before=await exec('geometry().commits');await exec(code);
+      await until(()=>exec('geometry().commits>'+before));
+    }
+    await change_display("document.querySelector('.md-link').classList.add('md-expand')");
+    const expanded=await compare('first');assert(expanded.actual.top>first.actual.top+2,'exposed native link path moves the image and thumbnail together');
+    await change_display("document.querySelector('.md-link').classList.remove('md-expand')");
+    await exec("document.querySelector('a').setAttribute('href','same-height.png')");
+    await until(async()=>{const map=await exec('map_pixels()');return !!color_bounds(map.pixels,map.width,swatches.next);});
+    const next=await compare('next');assert.deepEqual(next.actual,first.actual);
+    assert.equal((await exec('geometry()')).height,initial.height,'same-height decode must refresh without a layout resize');
+    const replacements=await exec('map_pixels()');assert.equal(color_bounds(replacements.pixels,replacements.width,swatches.first),null);
+    await change_display("minimap_qa.write_reading_image_setting('alignment','right');minimap_qa.write_reading_image_setting('scale',150)");
+    const scaled=await compare('next');
+    assert(scaled.actual.right>next.actual.right && scaled.actual.right-scaled.actual.left>next.actual.right-next.actual.left,'right alignment and user scale move the actual image');
+    const stable=await exec('geometry().commits');await exec("document.querySelector('content').scrollTop=80");await delay(400);
+    assert.equal(await exec('geometry().commits'),stable,'pure scrolling must not repaint decoded links');
+    assert.deepEqual((await exec('minimap_reads')).sort(),['first.png','same-height.png','second.png'],'minimap must reuse the document reads');
+    await exec('clear_file()');
+    await until(async()=>{const map=await exec('map_pixels()');return !color_bounds(map.pixels,map.width,swatches.next)&&!color_bounds(map.pixels,map.width,swatches.second);});
+    await exec('stop_links();dispose_map()');
+    return {first,second,brand,expanded,replacement:next,scaled,frame,reads:3,pure_scroll_commits:0};
+  }finally{win.destroy();}
+}
 app.whenReady().then(async () => {
   test_window = new BrowserWindow({ show: false, width: 1200, height: 800, webPreferences: { contextIsolation: false, backgroundThrottling: false, offscreen: true } });
   const html = '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}body{font:16px/1.8 monospace}#sidebar{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden}content{display:block;position:absolute;left:0;top:32px;bottom:25px;width:50%;overflow:auto}#write{padding:20px;box-sizing:border-box}.typ-workspace-leaf{position:absolute;left:50%;width:50%;top:32px;bottom:25px;overflow:auto;display:flex;align-items:flex-start}.typ-markdown-preview{padding:20px;box-sizing:border-box;width:100%}h2{color:#005cc5}p{margin:12px 0}#source{position:absolute;inset:0;display:none}.CodeMirror{position:absolute;inset:0}.CodeMirror-scroll{height:100%;overflow:auto}.CodeMirror-lines{height:9000px}.CodeMirror-line{font:16px/30px monospace}</style><aside id="sidebar"><div>资源管理器</div></aside><content><div id="write"></div></content><section class="typ-workspace-leaf mod-active"><div class="typ-markdown-preview"></div></section><div id="source"><div class="CodeMirror"><div class="CodeMirror-scroll"><div class="CodeMirror-lines"><pre class="CodeMirror-line">visible source row</pre></div></div></div></div>';
@@ -23,7 +129,9 @@ app.whenReady().then(async () => {
     const leaf={state:{path:'preview.md'},containerEl:document.querySelector('.typ-workspace-leaf'),view:{containerEl:document.querySelector('.typ-markdown-preview')}};
     window.leaves=[leaf]; window[Symbol.for('typora-code:workspace')]={app:{workspace:{eachLeaves:callback=>window.leaves.forEach(callback)}}};
   })()`);
-  const bundle = await build({ plugins:editor_plugins(), stdin: { contents:'export { bind_reading_minimap } from "./src/reading_minimap";export {git_diff_editor} from "./src/git_diff_editor";', resolveDir:path.join(__dirname,'..') }, bundle:true, loader:{'.css':'text'}, format:'iife', globalName:'minimap_qa', write:false });
+  const bundle = await build({ plugins:editor_plugins(), stdin: { contents:'export { bind_reading_minimap } from "./src/reading_minimap";export {bind_native_image_links} from "./src/reading_native_image_links";export {write_reading_image_setting} from "./src/reading_image_settings";export {git_diff_editor} from "./src/git_diff_editor";', resolveDir:path.join(__dirname,'..') }, bundle:true, loader:{'.css':'text'}, format:'iife', globalName:'minimap_qa', write:false });
+  const linked_images=await check_link_minimap(bundle.outputFiles[0].text);
+  console.log(JSON.stringify({linked_images}));
   await evaluate(bundle.outputFiles[0].text); await evaluate('minimap_qa.bind_reading_minimap(); void 0');
   await wait('document.querySelectorAll(".linux-note-reading-minimap[data-ready=true]").length===2');
   assert(await evaluate(`Array.from(document.querySelectorAll('.linux-note-reading-minimap canvas')).every(canvas => {const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;return pixels.some((value,index)=>index%4===3&&value>0);})`));

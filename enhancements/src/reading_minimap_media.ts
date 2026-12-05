@@ -1,6 +1,9 @@
+import {native_link_images, observe_native_link_images} from './reading_native_image_links';
+
 /** Per-reader media snapshots. Never mount cloned SVG nodes in the document. */
-export function create_minimap_media(refresh: () => void) {
+export function create_minimap_media(root:HTMLElement, scroller:HTMLElement, refresh: () => void) {
  const cache = new Map<SVGSVGElement, { key: string; image: HTMLImageElement; url: string }>();
+ const stop_observing_links = root.matches('content > #write') ? observe_native_link_images(root,refresh) : undefined;
  let disposed = false;
  const release = (entry: {image: HTMLImageElement; url: string}) => {
   entry.image.onload = entry.image.onerror = null; entry.image.src = "";
@@ -18,8 +21,13 @@ export function create_minimap_media(refresh: () => void) {
   clone.setAttribute('width', String(bounds.width)); clone.setAttribute('height', String(bounds.height));
   return new XMLSerializer().serializeToString(clone);
  };
+ function draw_at(context:CanvasRenderingContext2D, source:CanvasImageSource, bounds:DOMRectReadOnly) {
+  const x=bounds.left-root.getBoundingClientRect().left;
+  const y=bounds.top-scroller.getBoundingClientRect().top+scroller.scrollTop;
+  try { context.drawImage(source,x,y,bounds.width,bounds.height); } catch { /* A source may disappear between rendering slices. */ }
+ }
  return {
-  *draw(context: CanvasRenderingContext2D, root: HTMLElement, scroller: HTMLElement): Generator<void> {
+  *draw(context: CanvasRenderingContext2D): Generator<void> {
    for (const [node, entry] of cache) if (!root.contains(node)) { release(entry); cache.delete(node); }
    for (const node of root.querySelectorAll<HTMLImageElement | HTMLCanvasElement | SVGSVGElement>('img,canvas,svg')) {
     if (node.closest('.linux-note-reading-minimap') || node.parentElement?.closest('svg')) continue;
@@ -39,11 +47,14 @@ export function create_minimap_media(refresh: () => void) {
      source = entry.image;
     }
     if (source instanceof HTMLImageElement && (!source.complete || !source.naturalWidth)) { yield; continue; }
-    const root_bounds = root.getBoundingClientRect(), scroll_bounds = scroller.getBoundingClientRect();
-    try { context.drawImage(source, bounds.left-root_bounds.left, bounds.top-scroll_bounds.top+scroller.scrollTop, bounds.width, bounds.height); } catch { /* Unavailable media cannot interrupt text or navigation. */ }
+    draw_at(context,source,bounds);
+    yield;
+   }
+   for (const {image,bounds} of native_link_images(root)) {
+    draw_at(context,image,bounds);
     yield;
    }
   },
-  dispose() { disposed = true; for (const entry of cache.values()) release(entry); cache.clear(); }
+  dispose() { disposed = true; stop_observing_links?.(); for (const entry of cache.values()) release(entry); cache.clear(); }
  };
 }

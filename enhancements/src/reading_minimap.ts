@@ -142,7 +142,7 @@ function create_minimap(target: minimap_target) {
   }
   function* rendered_rows(context: CanvasRenderingContext2D, scale_x: number, scale_y: number): Generator<void> {
     context.save(); context.scale(scale_x, scale_y);
-    yield* media.draw(context, target.root, target.scroller); context.restore();
+    yield* media.draw(context); context.restore();
     const walker = document.createTreeWalker(target.root, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     context.scale(scale_x, scale_y);
@@ -266,7 +266,7 @@ function create_minimap(target: minimap_target) {
     paint_timer = window.setTimeout(paint, 160);
   };
   const refresh = () => schedule_render(true);
-  const media = create_minimap_media(refresh);
+  const media = create_minimap_media(target.root,target.scroller,refresh);
   target.root.addEventListener("load", refresh, true);
   const reconcile = () => schedule_render(false);
   const observer = new MutationObserver(records => {
