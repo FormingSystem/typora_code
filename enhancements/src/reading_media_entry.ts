@@ -7,10 +7,10 @@ import {reading_viewport_bounds} from "./reading_viewport";
 import {git_icon,type git_icon_name} from "./git_icons";
 import css from "./reading_media_entry.css";
 
-type entry_options={source:HTMLElement|SVGSVGElement;host:Element;label:string;button_class:string;open:()=>void;icon?:git_icon_name;compact?:boolean;controls?:HTMLElement[];controls_label?:string;refresh_controls?:()=>void;cancel_controls?:()=>boolean};
+type entry_options={bounds?:()=>DOMRectReadOnly|undefined;source:HTMLElement|SVGSVGElement;host:Element;label:string;button_class:string;open:()=>void;icon?:git_icon_name;compact?:boolean;controls?:HTMLElement[];controls_label?:string;refresh_controls?:()=>void;cancel_controls?:()=>boolean};
 type entry_anchor={left:number;top:number};
 type entry_state={options:entry_options;toolbar:HTMLElement;enabled:boolean;events:AbortController;anchor?:entry_anchor;panel?:HTMLElement;close_controls?:()=>void};
-export type reading_media_entry={button:HTMLButtonElement;source:Element;set_enabled(value:boolean):void;collapse():void;dispose():void};
+export type reading_media_entry={button:HTMLButtonElement;source:Element;reveal(value:boolean):void;reposition():void;set_enabled(value:boolean):void;collapse():void;dispose():void};
 const parent_element=(node:Element):Element|null=>node.parentElement||(node.getRootNode() instanceof ShadowRoot?(node.getRootNode() as ShadowRoot).host:null);
 
 /** Images and charts share the hover entry outside of the document content, do not insert placeholders, and do not change the document layout. */
@@ -26,7 +26,7 @@ export function bind_reading_media_entries(root:HTMLElement|ShadowRoot=document.
     frame=0;if(disposed)return;
     for(const [button,entry]of entries){
       entry.options.refresh_controls?.();
-      const {source}=entry.options,rect=source.getBoundingClientRect(),width=rect.width;
+      const {source,bounds}=entry.options,rect=bounds?(bounds()??new DOMRectReadOnly()):source.getBoundingClientRect(),width=rect.width;
       const enabled=entry.enabled&&source.isConnected&&width>=(entry.options.controls?1:48)&&rect.height>0;
       button.classList.toggle("is-small",!!entry.options.controls||width<160);
       let left=0,right=innerWidth,top=0,bottom=innerHeight,shown=enabled;
@@ -131,11 +131,11 @@ export function bind_reading_media_entries(root:HTMLElement|ShadowRoot=document.
       }
       if(options.controls)for(const name of ['pointerdown','pointerup','mousedown','mouseup','click','dblclick','keydown','keyup'])toolbar.addEventListener(name,event=>{event.stopPropagation();if(name==='mousedown'&&(event.target as Element).closest('button'))event.preventDefault();},{signal:entry_events.signal});
       const reveal=(event:PointerEvent)=>{const target=event.relatedTarget;const inside=target instanceof Node&&(options.host.contains(target)||toolbar.contains(target));if(event.type==='pointerenter'||!inside)toolbar.classList.toggle('is-revealed',event.type==='pointerenter');};
-      for(const node of [options.host,toolbar])for(const name of ['pointerenter','pointerleave'])node.addEventListener(name,reveal as EventListener,{signal:entry_events.signal});
-      if(options.host.matches(':hover'))toolbar.classList.add('is-revealed');
+      for(const node of options.bounds?[toolbar]:[options.host,toolbar])for(const name of ['pointerenter','pointerleave'])node.addEventListener(name,reveal as EventListener,{signal:entry_events.signal});
+      if(!options.bounds&&options.host.matches(':hover'))toolbar.classList.add('is-revealed');
       entries.set(button,state);resize.observe(options.source);resize.observe(toolbar);schedule();
       let removed=false;
-      return {button,source:options.source,collapse(){state.close_controls?.();},set_enabled(value){if(state.enabled!==value){state.enabled=value;schedule();}},dispose(){if(removed)return;removed=true;state.close_controls?.();entry_events.abort();entries.delete(button);resize.unobserve(options.source);resize.unobserve(toolbar);toolbar.remove();}};
+      return {button,source:options.source,reveal(value){toolbar.classList.toggle('is-revealed',value);},reposition:schedule,collapse(){state.close_controls?.();},set_enabled(value){if(state.enabled!==value){state.enabled=value;schedule();}},dispose(){if(removed)return;removed=true;state.close_controls?.();entry_events.abort();entries.delete(button);resize.unobserve(options.source);resize.unobserve(toolbar);toolbar.remove();}};
     },
     dispose(){if(disposed)return;disposed=true;controller.abort();cancelAnimationFrame(frame);observer.disconnect();resize.disconnect();for(const entry of entries.values()){entry.close_controls?.();entry.events.abort();}entries.clear();layer.remove();interaction.remove();style.remove();}
   };

@@ -10,16 +10,25 @@ import {reading_image_column_width,reading_image_container,reading_image_frame,r
 import {create_reading_svg_controls} from './reading_svg_source';
 
 /** Match the containing content box used by percentage image widths. */
-function image_scale_limit(image:HTMLImageElement){
+function image_scale_limit(image:HTMLImageElement, linked?:()=>{natural_width:number; column_width:number}|undefined){
+  if(linked){
+    const box=linked();
+    const available=(box?.column_width??0)-2*read_reading_image_settings().padding_x;
+    return scale_limit(available,box?.natural_width??0);
+  }
   const parent=reading_image_container(image);
   if(!parent||!image.naturalWidth)return 100;
   const available=reading_image_column_width(parent)-reading_image_frame(image).horizontal;
   const base=reading_image_natural_width(image);
+  return scale_limit(available,base);
+}
+
+function scale_limit(available:number,base:number){
   const percent=base>0?Math.max(100,100*available/base):100;
   return Math.max(20,Math.min(600,Math.floor(percent*100)/100));
 }
 
-export function create_reading_image_controls(image:HTMLImageElement){
+export function create_reading_image_controls(image:HTMLImageElement, linked?:()=>{natural_width:number; column_width:number}|undefined){
   const svg=create_reading_svg_controls(image);
   const group=el('div','reading-image-scale'),input=el('input'),suffix=el('span','','%');
   input.type='number';input.min='20';input.max='600';input.step='any';input.setAttribute('aria-label',workspace_text('image_layout_scale'));input.title=workspace_text('image_layout_scale_description');
@@ -28,19 +37,19 @@ export function create_reading_image_controls(image:HTMLImageElement){
   const fail=(error:unknown)=>{const core=(window as any)[Symbol.for('typora-code:workspace')];if(core?.Notice)new core.Notice(String(error instanceof Error?error.message:error),3500);else console.error(error);};
   const appearance=create_reading_image_appearance_controls(image,fail);
   const run=(action:()=>void)=>{try{action();}catch(error){fail(error);}};
-  const draft=()=>{const value=input.valueAsNumber;return input.value.trim()!==''&&Number.isFinite(value)&&value>=20?Math.min(image_scale_limit(image),value):undefined;};
+  const draft=()=>{const value=input.valueAsNumber;return input.value.trim()!==''&&Number.isFinite(value)&&value>=20?Math.min(image_scale_limit(image,linked),value):undefined;};
 
   const fit=workspace_button(workspace_text('image_layout_fit_short'),()=>{cancel();run(()=>write_reading_image_setting('size_mode','fit_width'));},'reading-media-open');
   fit.title=workspace_text('image_layout_fit');
   const reset=workspace_button('100%',()=>{cancel();run(()=>write_reading_image_setting('scale',100));},'reading-media-open');reset.title=workspace_text('image_layout_natural');reset.setAttribute('aria-label',reset.title);
-  const sync=()=>{const settings=read_reading_image_settings(),limit=image_scale_limit(image),value=settings.size_mode==='fit_width'?limit:Math.min(limit,settings.scale);input.max=String(limit);if(!editing)input.value=String(value);decrease.disabled=value<=20;increase.disabled=value>=limit;fit.setAttribute('aria-pressed',String(settings.size_mode==='fit_width'));reset.setAttribute('aria-pressed',String(settings.size_mode==='natural'&&settings.scale===100));refresh_alignment();appearance.sync();};
+  const sync=()=>{const settings=read_reading_image_settings(),limit=image_scale_limit(image,linked),value=settings.size_mode==='fit_width'?limit:Math.min(limit,settings.scale);input.max=String(limit);if(!editing)input.value=String(value);decrease.disabled=value<=20;increase.disabled=value>=limit;fit.setAttribute('aria-pressed',String(settings.size_mode==='fit_width'));reset.setAttribute('aria-pressed',String(settings.size_mode==='natural'&&settings.scale===100));refresh_alignment();appearance.sync();};
   const cancel=()=>{const active=editing||!!gesture;editing=false;gesture?.cancel();gesture=undefined;sync();return active;};
   const commit=(value=draft())=>{
     if(value===undefined){cancel();return;}
     editing=false;const current=gesture;gesture=undefined;
     run(()=>{if(current)current.commit(value);else{const saved=read_reading_image_settings();if(saved.scale!==value||saved.size_mode!=='natural')write_reading_image_setting('scale',value);}});sync();
   };
-  const step=(direction:number)=>commit(Math.max(20,Math.min(image_scale_limit(image),(draft()??read_reading_image_settings().scale)+direction*5)));
+  const step=(direction:number)=>commit(Math.max(20,Math.min(image_scale_limit(image,linked),(draft()??read_reading_image_settings().scale)+direction*5)));
   const decrease=workspace_button(workspace_text('image_layout_decrease'),()=>step(-1),'reading-media-open'),increase=workspace_button(workspace_text('image_layout_increase'),()=>step(1),'reading-media-open');
   decrease.replaceChildren(git_icon('remove'));increase.replaceChildren(git_icon('add'));decrease.dataset.imageScaleAction='decrease';increase.dataset.imageScaleAction='increase';
   group.append(decrease,input,suffix,increase);

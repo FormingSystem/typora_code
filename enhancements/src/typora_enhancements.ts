@@ -7,6 +7,7 @@ import {bind_reading_code_wheel} from "./reading_code_wheel";
 import {bind_reading_code_copy} from "./reading_code_copy";
 import {bind_reading_media_entries,type reading_media_entry} from "./reading_media_entry";
 import {open_reading_media,close_reading_media} from "./reading_media_viewer";
+import * as linked_images from "./reading_native_image_links";
 import {bind_reading_images} from "./reading_image_viewer";
 import {bind_reading_image_menu} from "./reading_image_menu";
 import {bind_markdown_color_menu} from "./markdown_color_menu";
@@ -477,7 +478,7 @@ async function initialize(controller: AbortController, lifetime: ReturnType<type
   lifetime.own(bind_reading_minimap());
   lifetime.own(bind_reading_link_hover());
   lifetime.add(()=>{close_reading_media();});
-  const images=bind_reading_images(document.body,"content > #write img");
+  const images=bind_reading_images(document.body,"content > #write img",linked_images);
   lifetime.add(()=>images.dispose());
   if(core?.app)lifetime.own(bind_reading_image_menu(core));
   // Highlight is not a prerequisite for the workbench layout; complete chrome mounting first before initializing syntax.

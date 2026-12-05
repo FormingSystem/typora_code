@@ -34,6 +34,15 @@ The native editor draws the image alongside the source link. Split, search and l
 
 Authored HTML `img` width and height set the initial image content size in CSS pixels. A 64 × 64 brand mark stays 64 × 64 in a wide column. A single dimension preserves the intrinsic aspect ratio. Two dimensions define the authored box, which scales down proportionately when the column narrows. Images without dimensions use the existing natural size policy and user-selected zoom still applies. Measure the rendered image in the native editor, splits and read-only views, and verify the saved source.
 
+<a id="linked-image-minimap"></a>
+## R031.3.3 Keep image links together and include their previews in the minimap
+
+When a link is being edited, its label, brackets and destination stay together with normal line wrapping. The image follows the whole link. Clicking, selecting and saving use the native editor. The minimap samples each displayed image at its position and scale in the document, including multiple links in one paragraph and a separate brand embed. The native reader owns decoded data and cancellation. The minimap uses that document’s images and geometry and updates on replacement, close or document switches. Verify the selected PNG in the original list, the neighboring GIF, the 64-pixel brand mark, scrolling and the saved source.
+
+The user confirmed that a selected 600% image scale accounted for the enlarged icon. This change retains R031.3.2 sizing and the selected scale.
+
+The same PNG can appear both as an embedded brand mark and as a download link. Hovering over either image reveals the shared More and Full Screen buttons. A linked image follows the current scale, fit, global alignment, frame and padding settings. Changes from its menu take effect in place. Each occurrence positions its own controls while the link label remains editable and navigable. Per-image alignment can be written to native embeds. Exercise both occurrences, change a setting, open and close full screen, and compare the saved Markdown.
+
 ## R031 Entry for Zooming In Images
 
 On 2026-09-13, users requested that images be viewed in a magnified manner similar to the existing Mermaid. The native Markdown document content and Git history reading have already displayed images with a 'Full Screen View' button, shared with the chart viewer. The search preview currently filters images, and this change does not alter its resource loading rules; images that are not loaded or damaged do not provide invalid entries.

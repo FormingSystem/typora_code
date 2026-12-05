@@ -27,7 +27,7 @@ export function reading_image_authored_size(image:HTMLImageElement) {
   if (height!==undefined) return {width:height*ratio,height};
 }
 
-export function reading_image_container(image:HTMLImageElement) {
+export function reading_image_container(image:HTMLElement) {
   let parent=image.parentElement;
   while (parent && ['inline','contents'].includes(getComputedStyle(parent).display)) parent=parent.parentElement;
   return parent;
