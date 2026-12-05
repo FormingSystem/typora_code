@@ -1,0 +1,386 @@
+{
+  "requirement": "R031.3.2",
+  "release": "2026.12.05.2",
+  "changes": {
+    "sizing": "8ca7d84",
+    "linked_formats": "2f93580",
+    "regression_planner": "ea6e733",
+    "release": "8b7c4a4"
+  },
+  "native": {
+    "requirement": "R031.3.2",
+    "date": "2026-12-05",
+    "suite": "TC-animated-images-native-001",
+    "fixture": "enhancements/fixtures/animated_images_native.js",
+    "baseline_version": "2026.12.05.1",
+    "candidate_version": "2026.12.05.2",
+    "boundary": "Windows x64 private desktop using isolated copies of the original Typora installations. Native PrintWindow screenshots sampled image colors. Editing and saving used the renderer and the workbench file service.",
+    "baseline": {
+      "run": "19a56874399540ea8cec981ca879e208",
+      "host": "1.14.18",
+      "app_asar_sha256": "8da24c608eaf1075e0a96cfa3393901d7206796ca4c5d9b67ae25551ec426ab4",
+      "asset_manifest_sha256": "fc5e90f49148501b31b268a1fe3f8bdceb79a4859b39ed13554c99c0b95d76ae",
+      "fixture_sha256": "fba07305e849da5b4cdf768d8a222a6eaa3bac9a92af3583f279229b8d58267f",
+      "checks_sha256": "b1a94d7e317a0e6b41958226853ef7cc135a1c481e769a90541dc3d3ceeaae7f",
+      "payload_state": "cleaned",
+      "recorded_checks": 22,
+      "result": "failed_at_authored_image_content_size",
+      "content_box_css_px": [
+        953.142887734375,
+        959.0000610351562
+      ]
+    },
+    "candidate_runs": [
+      {
+        "run": "b3723cb7806549bab103b9b677f6c0b1",
+        "host": "1.14.10",
+        "app_asar_sha256": "4dbee896f9d5a7f393c69611f57bd877a6b9da895f3884028215c2da7894fb53",
+        "asset_manifest_sha256": "084a04b3b973f1549c43b2a1fbb95cbe893d246f9c4aa28a9c61ac15d4047cf3",
+        "fixture_sha256": "fba07305e849da5b4cdf768d8a222a6eaa3bac9a92af3583f279229b8d58267f",
+        "checks_sha256": "e78b2b6730d7f39ea888b13a316d1b3add2ebeabb7ce7437c01ae39cb2c6f026",
+        "payload_state": "cleaned",
+        "result": "passed",
+        "assertions": 28,
+        "content_box_css_px": [
+          64.0,
+          64
+        ],
+        "solid_png_color_pixels": 12544,
+        "download_link_samples": {
+          "media/brand.png": 3550,
+          "media/vector.svg": 3550
+        }
+      },
+      {
+        "run": "81834e008299410d8b11766542470f92",
+        "host": "1.14.18",
+        "app_asar_sha256": "8da24c608eaf1075e0a96cfa3393901d7206796ca4c5d9b67ae25551ec426ab4",
+        "asset_manifest_sha256": "084a04b3b973f1549c43b2a1fbb95cbe893d246f9c4aa28a9c61ac15d4047cf3",
+        "fixture_sha256": "fba07305e849da5b4cdf768d8a222a6eaa3bac9a92af3583f279229b8d58267f",
+        "checks_sha256": "cda6f36681c4909566e9866f29292150f1a9bdd5a65ae3cea0f66852e6521b7f",
+        "payload_state": "cleaned",
+        "result": "passed",
+        "assertions": 28,
+        "content_box_css_px": [
+          64.0,
+          64
+        ],
+        "solid_png_color_pixels": 12544,
+        "download_link_samples": {
+          "media/brand.png": 3550,
+          "media/vector.svg": 3550
+        }
+      }
+    ],
+    "candidate_coverage": [
+      "Original GIF playback, native and HTTP embeds, previews, split focus, closing the last Markdown view and opening it again",
+      "Source HTML width and height, image content box after subtracting padding and border, physical pixels painted inside the decorated image",
+      "Ordinary local PNG and SVG link pixels in their original paragraph",
+      "Saving an unrelated native text edit preserves the HTML tag, ordinary links, PNG bytes and SVG bytes"
+    ],
+    "reported_document": {
+      "project": "Zephyr View",
+      "source_revision": "2970bb6fc86e00df1b8b01564b97b33ec5bea010",
+      "source_sha256_before_and_after": {
+        "README.en.md": "3d004e2ba79284c77fbccdebf60da7c433d8d9247c580d6e678d8ce67bb4a41c",
+        "design/marketplace-icon.png": "5831f9620dfa45c6b0327ecd93ae23533a0bdd07aced1ae45b4856527841c3e6",
+        "design/zephyr-view-logo.svg": "5ecf31f468644eefe4c176f6c38dfbae7b437ca2a5fad0014a92758ffb7722a1"
+      },
+      "authored_tag_line": 40,
+      "ordinary_download_links_line": 42,
+      "natural_png_size": [
+        2048,
+        2048
+      ],
+      "requested_css_size": [
+        64,
+        64
+      ],
+      "before": {
+        "run": "7c9739f075f04e60b0037600da6abfcf",
+        "host": "1.14.18",
+        "app_asar_sha256": "8da24c608eaf1075e0a96cfa3393901d7206796ca4c5d9b67ae25551ec426ab4",
+        "asset_manifest_sha256": "fc5e90f49148501b31b268a1fe3f8bdceb79a4859b39ed13554c99c0b95d76ae",
+        "fixture_sha256": "411dd2d1e8b9e7a47dfdc6ec7e71e0f3eb2fa43f6ac5fdfd7b5a055e2193596c",
+        "checks_sha256": "8618c9d4ea39a498f341fff05681de4171d8338e25c606c086d000a09a21df2e",
+        "payload_state": "cleaned",
+        "content_box_css_px": [
+          953.143,
+          959.0
+        ],
+        "download_links_had_visible_images": false
+      },
+      "after": {
+        "run": "8055fdd8322d46408c9b883ed1a0b0af",
+        "host": "1.14.18",
+        "app_asar_sha256": "8da24c608eaf1075e0a96cfa3393901d7206796ca4c5d9b67ae25551ec426ab4",
+        "asset_manifest_sha256": "084a04b3b973f1549c43b2a1fbb95cbe893d246f9c4aa28a9c61ac15d4047cf3",
+        "fixture_sha256": "e880364c2fffb115889e1c96fd3d6bf3be887d5cb53b8ca69179e99f0dbfc653",
+        "checks_sha256": "d4ae9b8b91d409f9d1aa3bae85af885122eeae4b4e90fb3217ab918ed177e36e",
+        "payload_state": "cleaned",
+        "content_box_css_px": [
+          64.0,
+          64
+        ],
+        "element_border_box_css_px": [
+          85.714,
+          80
+        ],
+        "painted_brand_color": "#11676A",
+        "painted_brand_extent_device_px": [
+          112,
+          112
+        ],
+        "ordinary_links": [
+          {
+            "href": "design/marketplace-icon.png",
+            "label_text": "Download the 2048 × 2048 PNG",
+            "css_size": [
+              974.857,
+              974.857
+            ],
+            "matching_brand_color_pixels": 71622,
+            "sampled_pixels": 71622
+          },
+          {
+            "href": "design/zephyr-view-logo.svg",
+            "label_text": "Download the color vector artwork",
+            "css_size": [
+              974.857,
+              974.857
+            ],
+            "matching_brand_color_pixels": 71622,
+            "sampled_pixels": 71622
+          }
+        ]
+      },
+      "screenshots": {
+        "brand_before.png": {
+          "local_evidence": "zephyr_brand_baseline/7c9739f075f04e60b0037600da6abfcf/brand_before.png",
+          "sha256": "74ea06d5c78a8b3cc19ad3e50083e49807f3b86c856f1fdf8c02c84a1d7d0c5b"
+        },
+        "brand_after.png": {
+          "local_evidence": "zephyr_brand_final/8055fdd8322d46408c9b883ed1a0b0af/brand_after.png",
+          "sha256": "bbb9b2db1580f7368349ebf20e391956810b93afb1efc21b17188f0c8000c568"
+        },
+        "brand_link_png.png": {
+          "local_evidence": "zephyr_brand_final/8055fdd8322d46408c9b883ed1a0b0af/brand_link_png.png",
+          "sha256": "b0d0ac25d10f02dbdd089565bde341594f1feb4c02df90511a3845e96cf5e0d6"
+        },
+        "brand_link_svg.png": {
+          "local_evidence": "zephyr_brand_final/8055fdd8322d46408c9b883ed1a0b0af/brand_link_svg.png",
+          "sha256": "f8fa617fd260d1bf190119ff7c70a3b1801b2424eb0d44c01957b8b78ec5ea05"
+        }
+      }
+    }
+  },
+  "electron_targeted": {
+    "image_layout": {
+      "checks": 165,
+      "artifact": "e6eaf96034e54d7e9bd326bf88d8dc22",
+      "scope": "Native-like editor and Shadow reader geometry, author dimensions, explicit zoom, constrained columns, twelve density and zoom combinations."
+    },
+    "format_readers": {
+      "checks": 64,
+      "artifact": "1188a5225f4e454b9bf6bf6627b52df5",
+      "scope": "Decoded pixels from local PNG, both JPEG extensions, SVG, WebP, BMP, AVIF and ICO. Visible GIF and APNG frames, read-only HTML author dimensions, revision ownership, cancellation and cleanup.",
+      "test_review": "The initial read-only size assertion compared a viewport rectangle to unscaled padding. The final test normalizes the rectangle by the reader zoom, then checks the HTML content dimensions."
+    },
+    "native_adapter": {
+      "artifact": "0357f7e8f9134af0a5de8eb738138a13",
+      "scope": "PNG and SVG pixels, malformed SVG, duplicate references and release."
+    }
+  },
+  "regression": {
+    "gate": "20261205T112419Z_248d137059",
+    "status": "needs_review",
+    "inputs_unchanged": true,
+    "report_sha256": "8efd10f5533538d13c763750743cd39692a25dadfeae5bc7545bb1cecc1b2d62",
+    "levels": {
+      "functional": 159,
+      "unit": 44,
+      "system": 11
+    },
+    "stages": {
+      "build": "passed",
+      "core": "passed",
+      "ui": "passed",
+      "additional": "failed"
+    },
+    "ui_passed": 114,
+    "ui_total": 114,
+    "ui_exceptions": [],
+    "additional_status": {
+      "TC-reading-001": "passed",
+      "TC-delivery-003": "passed",
+      "TC-quality-001": "passed",
+      "TC-files-005": "passed",
+      "TC-reading-013": "passed",
+      "TC-files-017": "passed",
+      "TC-files-018": "passed",
+      "TC-quality-implementation": "passed",
+      "TC-quality-state-stress": "passed",
+      "TC-update-protocol": "passed",
+      "TC-update-concurrency": "passed",
+      "TC-git-checkout-service": "passed",
+      "TC-git-columns-math": "passed",
+      "TC-install-permissions": "passed",
+      "TC-git-history-ranges": "passed",
+      "TC-capacity-001": "passed",
+      "TC-upgrade-backup-retention": "passed",
+      "TC-language-servers-real": "failed",
+      "TC-installer-localization-001": "passed",
+      "TC-search-preview-native-001": "passed",
+      "TC-image-layout-native-001": "passed",
+      "TC-split-markdown-native-001": "passed",
+      "TC-shell-open-native": "passed",
+      "TC-files-drag-native-001": "passed",
+      "TC-reading-windows-001": "passed",
+      "TC-animated-images-native-001": "passed",
+      "TC-git-interactions-native-001": "passed",
+      "TC-git-images-native-001": "passed",
+      "TC-reading-preview-media-native": "passed",
+      "TC-search-match-locations": "passed",
+      "TC-quality-routing": "passed",
+      "TC-regression-planning": "passed",
+      "TC-quality-catalog-contract": "passed"
+    },
+    "language_services": [
+      {
+        "language": "cpp",
+        "status": "PASS",
+        "processes_released": true
+      },
+      {
+        "language": "cmake",
+        "status": "FAIL",
+        "processes_released": true
+      },
+      {
+        "language": "shell",
+        "status": "PASS",
+        "processes_released": true
+      },
+      {
+        "language": "makefile",
+        "status": "FAIL",
+        "processes_released": true
+      },
+      {
+        "language": "powershell",
+        "status": "PASS",
+        "processes_released": true
+      }
+    ],
+    "language_results_sha256": "1f3731d164cdf54e919e59f9102664aed94f02ddf4336bb139d5845c5d970522",
+    "renamed_implementations": {
+      "enhancements/src/reading_native_gif_links.ts": "enhancements/src/reading_native_image_links.ts"
+    },
+    "unmapped_implementations": [],
+    "unmapped_requirements": [],
+    "independent_image_layout_native": {
+      "fixture": "TC-image-layout-native-001",
+      "host": "1.14.10",
+      "checks": 107,
+      "artifact": "0d2ca580211c4c4bbb58e7e5954ec80a",
+      "outcome": "passed",
+      "payload_state": "cleaned",
+      "density_sample": "Generated 894 by 1341 PNG"
+    },
+    "language_test_review": {
+      "case_id": "TC-language-servers-real",
+      "run_id": "20261205T112419Z_248d137059",
+      "status": "failed",
+      "results": [
+        {
+          "language": "cpp",
+          "status": "PASS",
+          "elapsed_ms": 64,
+          "processes_released": true
+        },
+        {
+          "language": "cmake",
+          "status": "FAIL",
+          "elapsed_ms": 20019,
+          "processes_released": true
+        },
+        {
+          "language": "shell",
+          "status": "PASS",
+          "elapsed_ms": 1184,
+          "processes_released": true
+        },
+        {
+          "language": "makefile",
+          "status": "FAIL",
+          "elapsed_ms": 30680,
+          "processes_released": true
+        },
+        {
+          "language": "powershell",
+          "status": "PASS",
+          "elapsed_ms": 1292,
+          "processes_released": true
+        }
+      ],
+      "raw_result": "real_language_results.json",
+      "raw_sha256": "1f3731d164cdf54e919e59f9102664aed94f02ddf4336bb139d5845c5d970522",
+      "failure_review": {
+        "cmake": {
+          "server": "neocmakelsp 0.11.2",
+          "raw_failure": "语言服务 textDocument/documentSymbol 请求超时，请检查服务启动参数或工程配置。\nthread 'main' (52148) panicked at src\\languageserver.rs:382:14:\ncalled `Result::unwrap()` on an `Err` value: Error { code: MethodNotFound, message: \"Method not supported\", data: None }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "finding": "The server requested workspace/didChangeWatchedFiles registration and returned an initial greet symbol. The standalone fixture omits the watcher wired into the workbench. The server reported MethodNotFound and panicked; a document-symbol request timed out."
+        },
+        "makefile": {
+          "server": "make-language-server 0.0.23",
+          "raw_failure": "makefile: 缺少符号 greet: []",
+          "finding": "The server did not advertise documentSymbolProvider. Completion, hover, definition and references were advertised; the fixture expected a greet symbol."
+        }
+      },
+      "relation": "Both failures match the independent run 2e0329aaa5a447d9b92c5d2c3bb4eb3c. The language fixture, analysis service, transport and workbench symbol integration are unchanged between the gate base and candidate. Neither failed check loads images.",
+      "cleanup": {
+        "status": "retained",
+        "work_owner": "7ce74af27e1e448aa659824714fee633",
+        "verified_work_from_repository": ".cache/r031_3_2/language_gate/work_7ce74af27e1e448aa659824714fee633",
+        "payload_bytes": 8334,
+        "all_five_servers_exited": true,
+        "live_process_command_lines_with_work_path": 0,
+        "reason": "Automatic execution approval rejected both recursive cleanup and explicit removal of enumerated test files with the reason blocked by policy. The directory is outside the public artifact manager roots. It remains at its original location."
+      }
+    }
+  },
+  "installation": {
+    "manifest": "084a04b3b973f1549c43b2a1fbb95cbe893d246f9c4aa28a9c61ac15d4047cf3",
+    "workbench_files": 216,
+    "terminal_files": 24,
+    "themes": 5,
+    "protected_files_unchanged": 9,
+    "delivery_check": {
+      "scope": "Public install/check/restore-uninstall/reinstall/check/detach-uninstall/reinstall/check; document/settings/storage/backups preserved",
+      "status": "PASS",
+      "manifest": "084a04b3b973f1549c43b2a1fbb95cbe893d246f9c4aa28a9c61ac15d4047cf3"
+    },
+    "isolated_uninstall_assertions": 65,
+    "isolated_artifacts": {
+      "cycle": {
+        "id": "f161d728684d41c5b4d1982a7d1e9811",
+        "reclaimed_bytes": 566735020,
+        "state": "cleaned",
+        "status": "passed"
+      },
+      "uninstall_regression": {
+        "id": "4e768162678343bdaaa82b932df80257",
+        "reclaimed_bytes": 131197017,
+        "state": "cleaned",
+        "status": "passed"
+      },
+      "outer": {
+        "id": "3c14cc096658477ca0b0c58a58fb6152",
+        "reclaimed_bytes": 131081754,
+        "state": "cleaned",
+        "status": "passed"
+      }
+    },
+    "local_checks": "Local installer, independent install check and read-only uninstall preflight passed. Existing user windows were left running."
+  }
+}

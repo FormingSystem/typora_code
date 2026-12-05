@@ -1547,6 +1547,12 @@ Version 2026.12.05.1 was installed locally. In an isolated copy of the Zephyr Vi
 
 The regression plan selected 44 unit, 159 functional and 10 system cases. The complete core and 114 Electron suites passed. Of 32 additional cases, 31 passed. The real language-server case lacked a configured manifest. A separate run passed for C++, Bash and PowerShell and identified outstanding fixture and capability issues for CMake and Makefiles. Both isolated uninstall and reinstall paths and 65 uninstall checks passed. The local check verified 216 workbench assets, 24 terminal assets, five themes and nine protected files. Save your work, quit all Typora windows normally, and reopen the document to load the release. [Verification record](../enhancements/tests/evidence/inline_gif_delivery_20261205.json)
 
+## R031.3.2 Local image links and authored HTML dimensions (2026-12-05)
+
+Version 2026.12.05.2 was installed locally. In an isolated copy of the original English Zephyr View README, the HTML brand mark declared a 64 × 64 display size for a 2048 × 2048 PNG. Its content box measured about 953 × 959 CSS pixels on the prior release and 64 × 64 on this release. Separate PNG and SVG download links in the following paragraph each showed their image in place. The source README and image digests were unchanged. Split and read-only views resolve links from their document, and Git comparisons resolve each revision independently.
+
+Typora 1.14.10 and 1.14.18 each passed 28 native checks. The 165 layout checks include single and paired dimensions, constrained columns, manual zoom and 12 combinations of screen density and page zoom. Pixel checks covered static image formats and animation frames from GIF and APNG. The complete core and 114 Electron suites passed, as did 32 of 33 additional cases. In the real language-server case, C++, Bash and PowerShell passed. The CMake fixture omitted the file watcher, and the Makefile server did not advertise the document symbols required by the fixture. Both issues reproduced the previous release’s observations and remain tracked with the language-server case. Both isolated uninstall and reinstall paths, 65 uninstall checks and independent local install verification passed. Save, quit all Typora windows normally, and reopen the document to load the release. [Regression and installation record](../enhancements/tests/evidence/image_links_and_dimensions_20261205.json)
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)

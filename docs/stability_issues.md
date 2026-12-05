@@ -634,3 +634,7 @@ R071.7复发补充：BUG-split-black-screen-unconfirmed的稳定编号保留，�
 
 - **关闭正文后的图片资源（R031.3.1）**。关闭最后一个 Markdown 标签时，原生编辑器仍缓存旧路径。显示和资源回收现在依正文分栏的实际挂载状态决定。两种原生宿主均验证移焦到相邻分栏时继续播放、关闭时回收、同路径重开时重新加载。[用例与实测](../enhancements/tests/evidence/inline_gif_delivery_20261205.json)
 - **真实语言服务的测试前提（R068.4/R068.5）**。公开测试创建的 CMake 客户端缺少产品已注入的文件监听器，服务请求注册监听时退出。所测 Makefile 服务未声明文档符号能力，用例仍等待该结果。后续需将 CMake 用例接入实际监听端口，并按 Makefile 服务声明的能力分别验证；本次语言服务及测试源码与先前提交一致。[本轮独立复测](../enhancements/tests/evidence/inline_gif_delivery_20261205.json)
+
+## HTML 图片宽高被正文样式覆盖（2026-12-05）
+
+图片布局的默认整栏规则和原图尺寸规则覆盖了 HTML 图片的 `width`、`height`。现在按每个元素的作者尺寸计算内容盒和手动缩放基准。同一文件的普通链接和指定 64 × 64 的嵌图可以独立排版。在原生窗口核对了品牌色的实际像素范围，在只读预览中按其页面缩放测量 CSS 尺寸。[R031.3.2 实测](../enhancements/tests/evidence/image_links_and_dimensions_20261205.json)
