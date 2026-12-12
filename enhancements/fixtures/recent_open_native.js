@@ -9,10 +9,15 @@
  const open=async()=>{window.dispatchEvent(new KeyboardEvent('keydown',{key:'r',code:'KeyR',ctrlKey:true,bubbles:true,cancelable:true}));await wait(()=>picker()&&!picker().hidden&&picker().querySelector('.workspace-recent-row'),'Ctrl+R');};
  const query=value=>{const input=picker().querySelector('input');input.value=value;input.dispatchEvent(new Event('input'));return input;};
  const escape=async()=>{for(const type of ['keydown','keyup'])picker().querySelector('input').dispatchEvent(new KeyboardEvent(type,{key:'Escape',code:'Escape',bubbles:true,cancelable:true}));await wait(()=>picker().hidden,'Escape');};
+ const menu_label=text=>[...document.querySelectorAll('.workspace-titlebar-label')].find(node=>node.textContent.trim()===text);
  const top_menu=async()=>{
   [...document.querySelectorAll('.workspace-titlebar-menu button')].find(node=>node.textContent==='文件').click();
   await wait(()=>[...document.querySelectorAll('.workspace-titlebar-label')].some(node=>node.textContent==='打开最近'),'file menu');
-  [...document.querySelectorAll('.workspace-titlebar-label')].find(node=>node.textContent==='打开最近').parentElement.click();await pause(50);
+  menu_label('打开最近').parentElement.click();
+  await wait(()=>menu_label('清空最近打开记录…'),'clear recent menu item');
+  assert(!!menu_label(root),'正式菜单展示完整目录路径');
+  menu_label('清空最近打开记录…').parentElement.click();
+  await wait(()=>[...document.querySelectorAll('.git-graph-dialog-footer button')].some(node=>node.textContent==='清空记录'),'clear confirmation');
  };
  try{
   reqnode(path.join(window._options.userDataPath,'typora_code/assets/update/workspace_update_service.cjs')).check_update=async()=>undefined;
@@ -33,16 +38,30 @@
   await wait(async()=>!(await history()).files.some(item=>item.path===gone),'persist file removal');await wait(()=>!picker().querySelector('.workspace-recent-row'),'refresh missing file');await escape();
   assert(File.editor.getMarkdown()===original,'失效最近文件不覆盖当前正文');
   for(let i=0;i<20;i++){await open();query('recent-gone');assert(!picker().querySelector('.workspace-recent-row'),'连续重读不恢复失效历史 '+(i+1));await escape();}
-  await open();assert(picker().getBoundingClientRect().width===600,'原生主题QuickPick600px');assert(picker().querySelector('.workspace-recent-row').getBoundingClientRect().height===22,'原生主题最近项目22px');query('recent-target');picker().querySelector('.workspace-recent-target').click();
-  await wait(()=>files.context_root()===target&&picker().hidden,'shared workspace switch');
-  await core.app.commands.run('linux_note:open_folder_path',[root]);await wait(()=>files.context_root()===root&&files.current_file()===front&&!File.isFileLoading(),'restore source workspace session');
-  await top_menu();assert([...document.querySelectorAll('.workspace-titlebar-label')].some(node=>node.textContent===root),'正式菜单展示完整目录路径');
-  [...document.querySelectorAll('.workspace-titlebar-label')].find(node=>node.textContent==='清空最近打开记录…').parentElement.click();await pause(50);
+  await open();assert(picker().getBoundingClientRect().width===600,'原生主题QuickPick600px');
+  const row=picker().querySelector('.workspace-recent-row'),height=row.getBoundingClientRect().height;
+  // Fractional display scaling can introduce float rounding in DOMRect.
+  assert(getComputedStyle(row).height==='22px'&&Math.abs(height-22)<0.001,'原生主题最近项目22px，实测 '+height);
+  // The picker closes on context change, before the recent-folder transaction completes.
+  const invoke=JSBridge.invoke;
+  let recorded=false;
+  try{
+   JSBridge.invoke=function(method,...args){
+    const result=invoke.call(this,method,...args);
+    if(method==='setting.addRecentFolder'&&args[0]===target)return Promise.resolve(result).then(value=>{recorded=true;return value;});
+    return result;
+   };
+   query('recent-target');picker().querySelector('.workspace-recent-target').click();
+   await wait(()=>recorded&&files.context_root()===target&&picker().hidden,'shared workspace switch');
+  }finally{JSBridge.invoke=invoke;}
+  await core.app.commands.commandMap['linux_note:open_folder_path'].callback(root);
+  await wait(()=>files.context_root()===root&&files.current_file()===front&&!File.isFileLoading(),'restore source workspace session');
+  await top_menu();
   [...document.querySelectorAll('.git-graph-dialog-footer button')].find(node=>node.textContent==='取消').click();assert((await history()).folders.length>0,'清空取消保留宿主记录');
-  await top_menu();[...document.querySelectorAll('.workspace-titlebar-label')].find(node=>node.textContent==='清空最近打开记录…').parentElement.click();await pause(50);
+  await top_menu();
   [...document.querySelectorAll('.git-graph-dialog-footer button')].find(node=>node.textContent==='清空记录').click();
   await wait(async()=>{const data=await history();return !data.files.length&&!data.folders.length;},'clear persisted all groups');
   assert(fs.readFileSync(front,'utf8').includes('原文必须保持')&&files.current_file()===front&&files.context_root()===root,'清空历史保留磁盘/编辑器/工作区');
   fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',requirements:['R059'],checks,input:'原始Typora1.14.10私有桌面，真实菜单/主进程存储/候选；renderer合成键盘及点击，非物理操作'},null,2),'utf8');
- }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'FAIL',checks,error:String(error.stack),html:picker()?.outerHTML},null,2),'utf8');}
+ }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'FAIL',checks,error:String(error.stack),labels:[...document.querySelectorAll('.workspace-titlebar-label')].map(node=>node.textContent),html:picker()?.outerHTML},null,2),'utf8');}
 })();
