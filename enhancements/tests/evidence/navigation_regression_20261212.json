@@ -1,0 +1,347 @@
+{
+  "date": "2026-12-12",
+  "requirements": [
+    "R039.2",
+    "R067.8",
+    "R038.1"
+  ],
+  "base": "05b6db2",
+  "candidate": "34ba2bee63fc44d21fe0a513bb865e38eb177ddf",
+  "version": "2026.12.12.5",
+  "manifest_sha256": "79cf6ddba1ac66c1dc2460e1fb638cb7918b2446d5370ea874766a1fe986ced5",
+  "run": "20261212T085452Z_f001d40fbf",
+  "raw_status": "needs_review",
+  "report_sha256": "d645ec3b52f5473306158236ba236a5c83f325195c3a7e8f0cf448367d4167e5",
+  "candidate_unchanged": true,
+  "selection": {
+    "functional": 160,
+    "unit": 45,
+    "system": 46
+  },
+  "phases": {
+    "build": "passed",
+    "core": "passed",
+    "ui": "passed",
+    "additional": "failed"
+  },
+  "electron_scripts_passed": 115,
+  "additional": {
+    "passed": 63,
+    "not_run": 5,
+    "failed": 1
+  },
+  "not_run_automatically": [
+    "TC-reading-009",
+    "TC-terminal-scrollbar-win10-native",
+    "TC-remote-terminal-native",
+    "TC-remote-workspace-native",
+    "TC-reading-performance-native-001"
+  ],
+  "native_1_14_10": {
+    "TC-workspace-switch-native": {
+      "status": "passed",
+      "checks": 33,
+      "evidence": [
+        "4af807962fc540309767daf5a271f84b"
+      ]
+    },
+    "TC-recent-native": {
+      "status": "passed",
+      "checks": 30,
+      "evidence": [
+        "a91cd78488fd452dbed01e58e2ad63d0"
+      ]
+    },
+    "TC-navigation-history-native": {
+      "status": "passed",
+      "checks": 273,
+      "evidence": [
+        "c2bf79d354444d2d80db27bb3ba2207b"
+      ]
+    },
+    "TC-navigation-links-native": {
+      "status": "passed",
+      "checks": 412,
+      "evidence": [
+        "cdd46b784b1e40938c2a57e03280ca0c"
+      ]
+    },
+    "TC-files-drag-native-001": {
+      "status": "passed",
+      "checks": 32,
+      "evidence": [
+        "a7a0591318d2494aa22713e8cc996ac5"
+      ]
+    },
+    "TC-files-rename-dismiss-native-001": {
+      "status": "passed",
+      "checks": 46,
+      "evidence": [
+        "2c0081f395c74f23a394c49a8fa54d4a"
+      ]
+    },
+    "TC-git-interactions-native-001": {
+      "status": "passed",
+      "checks": 148,
+      "evidence": [
+        "9ce2a1f1d88e4ad7811f64c5a1ff6db5"
+      ]
+    },
+    "TC-search-preview-native-001": {
+      "status": "passed",
+      "checks": 37,
+      "evidence": [
+        "a66b03a9acb64385870b02a468ea5045"
+      ]
+    },
+    "TC-session-restart-native": {
+      "status": "passed",
+      "checks": 336,
+      "evidence": [
+        "de32746d6c6e4982a77860a38c59bc55"
+      ]
+    },
+    "TC-reading-diagram-controls-native": {
+      "status": "passed",
+      "checks": 37,
+      "evidence": [
+        "980e349867a643b289544b045d458a11"
+      ]
+    },
+    "TC-reading-preview-media-native": {
+      "status": "passed",
+      "checks": 12,
+      "evidence": [
+        "776e000ac2fe4262a52a62ef331d0033"
+      ]
+    }
+  },
+  "native_1_14_18": {
+    "TC-animated-images-native-001": {
+      "status": "passed",
+      "checks": 38,
+      "evidence": [
+        "11110a89199e4b60b0a34bf36c2a8bad"
+      ]
+    },
+    "TC-media-window-focus-native-001": {
+      "status": "passed",
+      "checks": 13,
+      "evidence": [
+        "ea093cd1fc6b41f987c0095da37c9f06"
+      ]
+    },
+    "TC-git-images-native-001": {
+      "status": "passed",
+      "checks": 29,
+      "evidence": [
+        "941075ada491428ab382456087c37f35"
+      ]
+    }
+  },
+  "history_concurrency": {
+    "original_failure": [
+      "ff52b7d0d74f4491af2ca9ca07c55a3b",
+      "c07e0a80b3724a2fb9ed5a26478b2e34"
+    ],
+    "runs_passed": 20,
+    "full_run": "passed"
+  },
+  "cmake": {
+    "initial": "cross-file definition timed out during installation completion",
+    "first_retry": "download failed with AggregateError",
+    "retest": {
+      "TC-language-plugins-native": {
+        "status": "passed",
+        "checks": 29,
+        "evidence": [
+          "166b6f5cd694402e81de515553843838"
+        ]
+      }
+    }
+  },
+  "split_reading": {
+    "initial": "heading not fully visible at 850 ms",
+    "unchanged_retests": 3,
+    "readiness_retests": [
+      {
+        "id": "fc13378290da48e4bd9d1b0be7fc695d",
+        "checks": [
+          18,
+          3
+        ]
+      },
+      {
+        "id": "09d20279aae1449892979cec198ec073",
+        "checks": [
+          18,
+          3
+        ]
+      },
+      {
+        "id": "e081c9d7eb9944d6a67ad7e5ad33f2bb",
+        "checks": [
+          18,
+          3
+        ]
+      }
+    ]
+  },
+  "performance": [
+    {
+      "revision": "05b6db2",
+      "case": "9c9d7bffed794342842802ae335a6616",
+      "status": "passed",
+      "samples": [
+        {
+          "sections": 20,
+          "phase": "main",
+          "bounds": 1640,
+          "callback_ms": 118.5
+        },
+        {
+          "sections": 20,
+          "phase": "preview",
+          "bounds": 1007,
+          "callback_ms": 90.3
+        },
+        {
+          "sections": 20,
+          "phase": "idle",
+          "bounds": 16,
+          "callback_ms": 2.4
+        },
+        {
+          "sections": 100,
+          "phase": "main",
+          "bounds": 1581,
+          "callback_ms": 116.5
+        },
+        {
+          "sections": 100,
+          "phase": "preview",
+          "bounds": 1021,
+          "callback_ms": 92.4
+        },
+        {
+          "sections": 100,
+          "phase": "idle",
+          "bounds": 16,
+          "callback_ms": 4.4
+        },
+        {
+          "sections": 1000,
+          "phase": "main",
+          "bounds": 1610,
+          "callback_ms": 173.3
+        },
+        {
+          "sections": 1000,
+          "phase": "preview",
+          "bounds": 16,
+          "callback_ms": 3.5
+        },
+        {
+          "sections": 1000,
+          "phase": "idle",
+          "bounds": 0,
+          "callback_ms": 1.5
+        },
+        {
+          "sections": 1000,
+          "phase": "host-state",
+          "bounds": 201514,
+          "callback_ms": 18990.1
+        }
+      ],
+      "fixture": "a6fee943bb4d3f26f8cb73fe6610ce688feb89f4db06c2917d4ac4775f4c1687",
+      "early": "8cd63a4ebf8c6f4615acc9d87c418868c50a12655de67a729367be9e73ad5f50"
+    },
+    {
+      "revision": "34ba2be",
+      "case": "a09802ce4b7c499f89fd38ee1ac76e2f",
+      "status": "passed",
+      "samples": [
+        {
+          "sections": 20,
+          "phase": "main",
+          "bounds": 1661,
+          "callback_ms": 117.8
+        },
+        {
+          "sections": 20,
+          "phase": "preview",
+          "bounds": 1028,
+          "callback_ms": 86.5
+        },
+        {
+          "sections": 20,
+          "phase": "idle",
+          "bounds": 16,
+          "callback_ms": 3.1
+        },
+        {
+          "sections": 100,
+          "phase": "main",
+          "bounds": 1629,
+          "callback_ms": 130.6
+        },
+        {
+          "sections": 100,
+          "phase": "preview",
+          "bounds": 1021,
+          "callback_ms": 101.4
+        },
+        {
+          "sections": 100,
+          "phase": "idle",
+          "bounds": 16,
+          "callback_ms": 3.4
+        },
+        {
+          "sections": 1000,
+          "phase": "main",
+          "bounds": 1629,
+          "callback_ms": 194.5
+        },
+        {
+          "sections": 1000,
+          "phase": "preview",
+          "bounds": 1029,
+          "callback_ms": 100.7
+        },
+        {
+          "sections": 1000,
+          "phase": "idle",
+          "bounds": 16,
+          "callback_ms": 3.9
+        },
+        {
+          "sections": 1000,
+          "phase": "host-state",
+          "bounds": 199481,
+          "callback_ms": 19454.3
+        }
+      ],
+      "fixture": "a6fee943bb4d3f26f8cb73fe6610ce688feb89f4db06c2917d4ac4775f4c1687",
+      "early": "8cd63a4ebf8c6f4615acc9d87c418868c50a12655de67a729367be9e73ad5f50"
+    }
+  ],
+  "remaining": [
+    "Windows 10 22H2 scrollbar",
+    "SSH terminal",
+    "SSH workspace"
+  ],
+  "installation": {
+    "before": "2026.12.12.3",
+    "installed": "2026.12.12.5",
+    "workbench": 216,
+    "terminal": 24,
+    "themes": 5,
+    "protected_unchanged": 9,
+    "isolated_cycle": "01f408da80e24d2f89394f604ff823eb",
+    "uninstall_assertions": 65,
+    "local_uninstall": "read-only preflight",
+    "restart": "manual"
+  }
+}

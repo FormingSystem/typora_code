@@ -1571,6 +1571,16 @@ Both builds and full core checks passed. After an interruption, the remaining ca
 
 Workspace switching, recent items, navigation history, link navigation and real language servers still have failing checks. Windows 10, two SSH cases and a separately instrumented reading performance comparison did not run. The [test record](../enhancements/tests/evidence/image_windows_20261212.json) includes the original outcomes and reruns.
 
+## R039.2, R067.8 and R038.1 regression review (2026-12-12)
+
+All five failures above passed on 2026.12.12.5. A late duplicate open no longer replaces C with B during consecutive Forward actions. Returning to a document combines the latest scroll position with the last valid cursor after focus moves away. The workspace test waits for switching to finish. Recent items checks measure the actual row height and wait for updates. Language tests exercise the symbols or definitions each server supports.
+
+Two windows recording history for one file could encounter a Windows index replacement error. Both snapshots can now use an identical index after readback. Twenty repetitions and the full-run history case passed. The 80 image checks on isolated Typora 1.14.18 covered two monitors, three simultaneous windows, app switching, PNG, GIF and Git images. On 1.14.10, Git restore and comparison passed 148 checks and file dragging passed 32.
+
+The unified run selected 45 unit, 160 functional and 46 system cases. Core checks and all 115 UI scripts passed. The additional batch recorded 63 passes, one failure and five cases outside automatic execution. A managed CMake record appeared before setup finished and cross-file navigation timed out. After fixing the readiness check, one download failed and the next real installation passed 29 checks. A fixed delay also sampled a partially visible heading. Three two-phase runs passed 21 checks each after waiting for visibility. See the [original outcome and reruns](../enhancements/tests/evidence/navigation_regression_20261212.json).
+
+Separate instrumented runs stayed within layout read limits for document and preview scrolling at 20, 100 and 1,000 sections. The baseline and candidate recorded 16 and 1,029 preview reads at 1,000 sections. These samples cannot establish a speedup or hardware input latency. Windows 10 22H2 scrollbar and two SSH cases still lack their target environments. Isolated uninstall and reinstall and local installation checks passed. Restart existing windows normally.
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)
