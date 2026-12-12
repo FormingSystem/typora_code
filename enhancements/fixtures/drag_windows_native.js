@@ -72,11 +72,15 @@
       await wait(()=>!files.editor_state(leaf).busy,'source idle');
       const token=start(leaf);end(leaf,token,'none');
       await wait(()=>child_id&&!find(),'native detached window and source ACK');
+      // Removing the source tab can start an asynchronous switch in either return scenario.
+      await wait(()=>{
+        const active=files.editor_state(workspace.activeLeaf);
+        return !File.isFileLoading()&&!File._onFileSwitching&&!File._onInitParse
+          &&(active.kind!=='markdown'||File.bundle.filePath===active.file_path);
+      },'main settled before return');
       // For each class 10, before returning, first open the same file; verify that the real repeated path merge does not create a second tab.
       let duplicate_leaf,duplicate_model,duplicate_version,duplicate_count;
       if(i%2===1){
-        // Moving out causes the native to switch to another tab; the independent test preparation opening must wait for this switch to complete.
-        await wait(()=>{const active=files.editor_state(workspace.activeLeaf);return !File.isFileLoading()&&!File._onFileSwitching&&!File._onInitParse&&(active.kind!=='markdown'||File.bundle.filePath===active.file_path);},'main settled before duplicate setup');
         await files.open_file(file);
         await wait(()=>find()&&(scenario.kind==='source'?find().view?.loaded:File.bundle.filePath===file&&!File.isFileLoading()),'duplicate target loaded');
         if(scenario.kind==='source'&&scenario.dirty)find().view.editor.models[0].setValue(expected_text());
