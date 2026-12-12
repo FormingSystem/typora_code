@@ -272073,6 +272073,17 @@ https://creativecommons.org/licenses/by/4.0/
     schema: 1,
     releases: [
       {
+        sequence: 2026121203,
+        version: "2026.12.12.3",
+        date: "2026-12-12",
+        notes: [
+          "\u5173\u95ED\u4E2D\u95F4\u7684 Markdown \u6807\u7B7E\u540E\uFF0C\u8FDE\u7EED\u524D\u8FDB\u4F1A\u6309\u539F\u987A\u5E8F\u91CD\u65B0\u6253\u5F00\u6587\u6863\uFF0C\u907F\u514D\u8DF3\u56DE\u4E0A\u4E00\u4EFD\u6587\u4EF6\u3002"
+        ],
+        notes_en: [
+          "Going forward through closed Markdown tabs reopens documents in order without jumping back to the previous file."
+        ]
+      },
+      {
         sequence: 2026121202,
         version: "2026.12.12.2",
         date: "2026-12-12",

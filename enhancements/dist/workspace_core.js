@@ -4246,7 +4246,9 @@ ${doc.documentElement.outerHTML}`;
       }
       finish();
     };
-    if (path2 && reqnode) {
+    if (path2 && file.bundle?.filePath === path2) {
+      finish();
+    } else if (path2 && reqnode) {
       void reqnode("fs").promises.stat(path2).then((stat) => {
         if (!current()) return;
         if (!stat.isFile()) throw new Error(useService("i18n").t.workspace.not_regular_file);

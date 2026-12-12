@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026121203,
+      "version": "2026.12.12.3",
+      "date": "2026-12-12",
+      "notes": [
+        "关闭中间的 Markdown 标签后，连续前进会按原顺序重新打开文档，避免跳回上一份文件。"
+      ],
+      "notes_en": [
+        "Going forward through closed Markdown tabs reopens documents in order without jumping back to the previous file."
+      ]
+    },
+    {
       "sequence": 2026121202,
       "version": "2026.12.12.2",
       "date": "2026-12-12",
