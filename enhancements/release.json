@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026121204,
+      "version": "2026.12.12.4",
+      "date": "2026-12-12",
+      "notes": [
+        "跳到 Markdown 标题后，即使中途切换窗口，后退再前进也会回到最后看到的位置。"
+      ],
+      "notes_en": [
+        "After a Markdown heading jump, Back and Forward now restore the final reading position even if focus changed while scrolling."
+      ]
+    },
+    {
       "sequence": 2026121203,
       "version": "2026.12.12.3",
       "date": "2026-12-12",

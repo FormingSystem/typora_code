@@ -220955,7 +220955,9 @@ https://creativecommons.org/licenses/by/4.0/
     };
     const capture_departure = () => {
       const current2 = capture();
-      return !document_interaction && current2 && last_location && current2.file_path === last_location.file_path && current2.kind === last_location.kind && current2.view_id === last_location.view_id ? last_location : current2;
+      if (document_interaction || !current2 || !last_location || current2.file_path !== last_location.file_path || current2.kind !== last_location.kind || current2.view_id !== last_location.view_id) return current2;
+      if (current2.kind != null || !current2.position) return last_location;
+      return { ...current2, cursor: last_location.cursor };
     };
     const checkpoint_git_departure = () => {
       if (navigating || history.is_navigating()) return false;
@@ -272072,6 +272074,17 @@ https://creativecommons.org/licenses/by/4.0/
   var release_default = {
     schema: 1,
     releases: [
+      {
+        sequence: 2026121204,
+        version: "2026.12.12.4",
+        date: "2026-12-12",
+        notes: [
+          "\u8DF3\u5230 Markdown \u6807\u9898\u540E\uFF0C\u5373\u4F7F\u4E2D\u9014\u5207\u6362\u7A97\u53E3\uFF0C\u540E\u9000\u518D\u524D\u8FDB\u4E5F\u4F1A\u56DE\u5230\u6700\u540E\u770B\u5230\u7684\u4F4D\u7F6E\u3002"
+        ],
+        notes_en: [
+          "After a Markdown heading jump, Back and Forward now restore the final reading position even if focus changed while scrolling."
+        ]
+      },
       {
         sequence: 2026121203,
         version: "2026.12.12.3",
