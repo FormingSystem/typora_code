@@ -1,0 +1,95 @@
+{
+  "release": "2026.12.12.7",
+  "manifest_sha256": "743882b9a9722cb278cbd21eedbb5bfc52b33a657291099b72921e1a6fa0b319",
+  "platform": "Windows x64, isolated Typora 1.14.10",
+  "requirements": [
+    "R039.2",
+    "R085.1",
+    "R085.4",
+    "R071.3",
+    "R077",
+    "R031.3.5"
+  ],
+  "commits": {
+    "installation_readiness": "d47134e",
+    "reading_samples": "54c9a0a",
+    "cmake_timeout": "50b62f7",
+    "test_isolation": "136498c",
+    "release": "607231f"
+  },
+  "original": {
+    "run": "regression_20261212T103935Z_55bcd7eba1",
+    "ui": "GIF zoom and pan were unset at the first snapshot.",
+    "core": "A shared sweep could reclaim the simulated abandoned directory before the dry-run assertion.",
+    "language": "An independent trace on an installed server timed out on textDocument/definition after 20 seconds. Download errors were separate.",
+    "trace": "f2f902febb554937b61d69cd2ad43e61"
+  },
+  "regression": {
+    "run": "regression_20261212T112850Z_1610a73110",
+    "base": "02b8ffb",
+    "status": "needs_review",
+    "candidate_unchanged": true,
+    "selected": {
+      "functional": 160,
+      "unit": 45,
+      "system": 31
+    },
+    "core": "passed",
+    "ui_scripts_passed": 115,
+    "additional": {
+      "passed": 53,
+      "not_run": 1
+    }
+  },
+  "separate": {
+    "id": "TC-reading-performance-native-001",
+    "reason": "The runner requires separate early instrumentation and serial comparison.",
+    "fixture": "e71b42994ebca39013e713c06284ff09cdf8c3a3a6e68460f66335fe0a011523",
+    "early": "8cd63a4ebf8c6f4615acc9d87c418868c50a12655de67a729367be9e73ad5f50",
+    "baseline": {
+      "case": "a2b3ec76d13b498cb266bdb073742d4b",
+      "steps": 600,
+      "preview_1000_layout_reads": 1030
+    },
+    "candidate": {
+      "case": "841ce656fee249a2aa66da09f5722cfd",
+      "steps": 600,
+      "preview_1000_layout_reads": 1030
+    }
+  },
+  "language": {
+    "real_download": {
+      "id": "d250a71af9f74c899101f4a862c8894d",
+      "checks": 30,
+      "trusted_events": 6
+    },
+    "isolated_installed_server": [
+      {
+        "id": "74a5e96065c749db89d1145ab7add7c4",
+        "checks": 30,
+        "trusted_events": 6
+      },
+      {
+        "id": "a08aa656f1be49bc9ed1e67ceed46277",
+        "checks": 30,
+        "trusted_events": 6
+      },
+      {
+        "id": "dff356a241824cfa9a3fa28da544b1de",
+        "checks": 30,
+        "trusted_events": 6
+      }
+    ],
+    "scope": "Synthetic F12 and native Ctrl+click. Installed-server checks exclude network setup."
+  },
+  "delivery": {
+    "isolated_cycle": "passed",
+    "uninstall": "The first attempt stopped on active test host 18700. After exit all 65 assertions passed.",
+    "local_uninstall": "preflight only",
+    "workbench": 216,
+    "terminal": 24,
+    "themes": 5,
+    "protected_unchanged": 9,
+    "running_windows": "Manual restart required."
+  }
+}

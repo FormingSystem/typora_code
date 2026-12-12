@@ -1581,6 +1581,12 @@ The unified run selected 45 unit, 160 functional and 46 system cases. Core check
 
 Separate instrumented runs stayed within layout read limits for document and preview scrolling at 20, 100 and 1,000 sections. The baseline and candidate recorded 16 and 1,029 preview reads at 1,000 sections. These samples cannot establish a speedup or hardware input latency. Windows 10 22H2 scrollbar and two SSH cases still lack their target environments. Isolated uninstall and reinstall and local installation checks passed. Restart existing windows normally.
 
+## 2026-12-12 Consecutive navigation and detached image windows (R039.2, R085.1, R085.4, R077)
+
+Native traces showed that the second F12 reached the definition query. The server exceeded 20 seconds and the previous implementation skipped project lookup. The workbench now waits for managed installation and checks the project after a definition or fallback declaration timeout. A miss preserves the timeout. A real download and three isolated runs with an installed server each passed 30 checks. Slow requests may still take about 20 seconds.
+
+The GIF could decode before the first zoom and pan values were written. Capture the baseline after layout and compare the viewport across focus changes. An isolated recovery root also prevents other runners from reclaiming simulated stale payloads. Core and all 115 UI scripts passed. The additional batch passed 53 cases. Its report remains under review because reading performance requires separate early instrumentation. The baseline and candidate each passed 600 scroll steps with identical scripts. An active test host blocked the first isolated uninstall check. All 65 assertions passed after the host exited. Version 2026.12.12.7 was installed and verified. Existing windows require a normal restart. See the [verification record](../enhancements/tests/evidence/language_readiness_20261212.json).
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)
