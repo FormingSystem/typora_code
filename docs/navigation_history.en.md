@@ -168,3 +168,9 @@ A native two-window regression was reproduced when a window opened Markdown outs
 Automatic folder following refreshes folder-dependent panels while retaining editors, drafts and navigation. The skip_recent native notification delegates to its original owner. An explicit preserve_navigation event detail prevents the history owner from resetting the window. Explicit Open/Close Folder still uses the existing cancellation and workspace replacement transaction. Other windows and saved preferences remain untouched.
 
 Validation covers two original host windows, shared files, tabs, preview replacement, cross-folder navigation, source editors, failed targets and closing a window. DOM events and actual keyboard or pointer input are reported separately; installation and loaded-window status are also distinct.
+<a id="r0678"></a>
+## R067.8 Reopening closed tabs in sequence (2026-12-12)
+
+When going forward from A through closed tabs B and C to D, the host may load B before its tab is created. A second asynchronous check of B can block the open notification for C and reopen B. The native adapter supersedes the previous request and completes synchronously for an already loaded document. Other paths keep the file check, cancellation, error handling and native draft prompts. The window navigation service owns the order.
+
+Close both middle tabs, go forward three times and back three times, then repeat for 20 cycles in an isolated host. Check every transition, toolbar and keyboard navigation with open tabs, heading positions, missing paths and unchanged files.

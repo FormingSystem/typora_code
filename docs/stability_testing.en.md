@@ -165,6 +165,13 @@ In a disposable Git repository, activate restore on the Changes row, confirm, an
 
 Run file and Git service checks in temporary directories, activate production controls in UI tests, and use a separate Typora installation and user directory for system tests. Record the host version, candidate digest and input paths exercised.
 
+<a id="r0392"></a>
+## R039.2 Review of failed regressions (2026-12-12)
+
+The isolated CMD uninstall check launches Windows PowerShell 5.1 even from PowerShell 7. Use its system module directory for that child alone so Get-FileHash remains available. Check cancellation, errors and recovery under both callers without changing user settings.
+
+For the five failures on 2026.12.12.2, record command completion, native file state, visible row geometry, selections and actual server replies. Wait for workspace transactions across sequential operations and check cancellation, saving and session restoration. Verify the source caret and scroll after navigation. Allow time for the entire navigation workload while retaining bounded checks for individual steps. Use the production file watcher and exercise the capabilities each language server declares, including in-memory changes, disk preservation and disposal. Retain the state observed at failure.
+
 <a id="r0391"></a>
 ## R039.1 Regression review for feature changes
 

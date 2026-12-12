@@ -1133,10 +1133,12 @@
         "H008",
         "R067",
         "R067.3",
-        "R067.5"
+        "R067.5",
+        "R067.8"
       ],
       "design": "docs/navigation_history.md",
       "implementation": [
+        "enhancements/vendor/workspace_core/src/ui/views/markdown-view/native_open.ts",
         "enhancements/src/reading_history.ts"
       ],
       "related_modules": [
@@ -1150,6 +1152,7 @@
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
         "Move back and forward across captured locations, then cancel a restore.",
+        "Verify that an already loaded Markdown tab queues no duplicate read and that a superseded file check cannot reopen an older tab.",
         "Markdown/源码/Git各20/100/1000轮新视图恢复，空编辑区、错误资源、失败、迟到代际和同资源分栏。"
       ],
       "expected": [
@@ -1169,10 +1172,12 @@
         "R067.3",
         "R067.4",
         "R067.5",
-        "R067.6"
+        "R067.6",
+        "R067.8"
       ],
       "design": "docs/navigation_history.md",
       "implementation": [
+        "enhancements/vendor/workspace_core/src/ui/views/markdown-view/native_open.ts",
         "enhancements/src/file_path_actions.ts",
         "enhancements/src/reading_minimap.ts",
         "enhancements/src/reading_navigation.ts",
@@ -4538,6 +4543,7 @@
       "level": "system",
       "purpose": "implementation",
       "requirements": [
+        "R039.2",
         "R040.1"
       ],
       "design": "docs/workspace_switch.md",
@@ -5624,6 +5630,7 @@
       "level": "system",
       "purpose": "implementation",
       "requirements": [
+        "R039.2",
         "R059"
       ],
       "design": "docs/recent_open.md",
@@ -5801,6 +5808,7 @@
       "level": "system",
       "purpose": "implementation",
       "requirements": [
+        "R039.2",
         "R067",
         "R067.2",
         "R067.3",
@@ -8841,6 +8849,7 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
+        "R039.2",
         "R068.4",
         "R068.5"
       ],
@@ -9053,6 +9062,7 @@
       "level": "system",
       "purpose": "implementation",
       "requirements": [
+        "R039.2",
         "R067.3",
         "R067.4",
         "R067.5",
@@ -9078,6 +9088,7 @@
       "preconditions": "prepare_stability_native.py创建临时文档及正式候选，不写用户正文。",
       "steps": [
         "原生跨目录Markdown连续链接，真实选区后Alt返回与顶栏可信鼠标前进。",
+        "关闭两个中间标签后连续前进三步再后退三步，逐步核对打开顺序并重复 20 轮。",
         "外部浏览器端口替身记录HTTP跳转并模拟失焦/返回；等待及20次顶栏往返不丢失历史。",
         "四文档链完整三次后退/前进，逐步资源顺序；关闭中间文档重开；20轮快捷键/顶栏快速操作及全文字节保护。",
         "返回后点击功能栏/菜单及重复同编辑器焦点通知，保留前进和原位置；明确定位和正文编辑仍记录。"

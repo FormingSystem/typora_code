@@ -9,9 +9,18 @@
  const originals=new Map([[a,text('来源')],[b,text('目标')],[encoded,text('编码目标')],[code,Array.from({length:100},(_,i)=>'line '+(i+1)).join('\n')]]);
  for(const [file,value]of originals)fs.writeFileSync(file,value);
  const snapshot=()=>({file:files.current_file(),cursor:File.editor.selection.buildUndo(),top:document.querySelector('content').scrollTop,back:document.documentElement.dataset.linuxNoteHistoryBack,forward:document.documentElement.dataset.linuxNoteHistoryForward});
- const travel=async direction=>{window.dispatchEvent(new CustomEvent('linux-note-reading-history-travel',{detail:{direction}}));await pause(850);};
+ const travel=async direction=>{
+  const button=document.querySelectorAll('.workspace-titlebar-history')[direction<0?0:1];
+  if(!button||button.disabled)throw Error('历史按钮不可用 '+direction);
+  button.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'mouse',bubbles:true,cancelable:true,button:0,buttons:1}));
+  button.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true,button:0,buttons:1}));
+  button.dispatchEvent(new PointerEvent('pointerup',{pointerType:'mouse',bubbles:true,button:0}));
+  button.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,button:0}));
+  button.click();await pause(850);
+ };
  const link=async url=>{const key=typeof File.editor.tryOpenUrl_==='function'?'tryOpenUrl_':'tryOpenUrl';File.editor[key](url);await pause(700);};
  try{
+  reqnode(path.join(window._options.userDataPath,'typora_code/assets/update/workspace_update_service.cjs')).check_update=async()=>undefined;
   for(let i=0;i<100&&(File.isFileLoading()||!File.bundle.filePath.endsWith('front.md'));i++)await pause(50);await pause(2400);
   await files.open_file(a);await pause(600);
   const origin=document.querySelector('#write p');File.editor.undo.exeCommand({type:'cursor',id:origin.getAttribute('cid'),start:0,end:0});document.querySelector('content').scrollTop=0;await pause(150);
@@ -26,13 +35,23 @@
   }
   File.editor.undo.exeCommand({type:'cursor',id:origin.getAttribute('cid'),start:0,end:0});await pause(200);
   const explicit_link=document.querySelector('#write a[href^="#"]');
-  samples.push({anchor_connected:anchor.isConnected,explicit_connected:explicit_link.isConnected,body_inside_root:!!explicit_link.closest('.typ-workspace-root')});
-  for(const type of ['mousedown','mouseup','click'])explicit_link.dispatchEvent(new MouseEvent(type,{ctrlKey:true,bubbles:true,cancelable:true,button:0,buttons:type==='mousedown'?1:0,view:window}));await pause(1200);
+  samples.push({departure:snapshot(),anchor_connected:anchor.isConnected,explicit_connected:explicit_link.isConnected,body_inside_root:!!explicit_link.closest('.typ-workspace-root')});
+  // Exercise the host's pointer, focus and selection sequence before the history checkpoint.
+  const follow=async anchor=>{
+   anchor.scrollIntoView({block:'nearest'});await pause(150);
+   const box=anchor.getBoundingClientRect();
+   let clicked=false;
+   anchor.addEventListener('click',event=>{clicked=event.isTrusted&&event.ctrlKey;},{capture:true,once:true});
+   fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id:crypto.randomUUID(),kind:'ctrl_click',x:box.x+box.width/2,y:box.y+box.height/2,width:innerWidth,height:innerHeight}));
+   for(let i=0;i<100&&!clicked;i++)await pause(30);
+   assert(clicked,'原生 Ctrl 点击 '+anchor.getAttribute('href'));await pause(1200);
+  };
+  await follow(explicit_link);
   const target=snapshot();samples.push({before,target,internal_link:typeof File.editor.tryOpenUrl_});
   assert(target.top>before.top+200,'同文链接跳到远端标题');
-  await travel(-1);assert(Math.abs(snapshot().top-before.top)<3,'后退恢复链接来源滚动');assert(snapshot().cursor.id===before.cursor.id,'后退恢复链接来源光标');
-  await travel(1);assert(Math.abs(snapshot().top-target.top)<3,'前进恢复标题滚动');
-  await link('nav_b.md#终点');assert(files.current_file()===b,'跨文件标题链接打开目标');const cross=snapshot();
+  await travel(-1);samples.push({back:snapshot()});assert(Math.abs(snapshot().top-before.top)<3,'后退恢复链接来源滚动');assert(snapshot().cursor.id===before.cursor.id,'后退恢复链接来源光标');
+  await travel(1);samples.push({forward:snapshot()});assert(Math.abs(snapshot().top-target.top)<3,'前进恢复标题滚动');
+  await follow(document.querySelector('#write a[href^="nav_b"]'));assert(files.current_file()===b,'跨文件标题链接打开目标');const cross=snapshot();samples.push({cross});
   await travel(-1);assert(files.current_file()===a,'跨文后退一次即回来源');
   await travel(1);assert(files.current_file()===b&&Math.abs(snapshot().top-cross.top)<3,'跨文前进恢复标题位置');
   await link(encodeURIComponent(path.basename(encoded))+'#'+encodeURIComponent('终点'));assert(files.current_file()===encoded,'URL空格百分号和井号路径只解码一次');

@@ -1,7 +1,35 @@
 import './fixture_locale.cjs';
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import {runInNewContext} from "node:vm";
 import { transform } from "esbuild";
+
+// A host-created tab must not schedule a second open while the next jump is starting.
+async function check_native_open_order(){
+  const source=fs.readFileSync('vendor/workspace_core/src/ui/views/markdown-view/native_open.ts','utf8');
+  const {code}=await transform(source,{loader:'ts',format:'cjs'});
+  const file={bundle:{filePath:'B.md'}},opened=[],pending=[];
+  const library={[Symbol.for('openFile$original')]:path=>opened.push(path)};
+  const stat=path=>new Promise(resolve=>pending.push({path,resolve}));
+  const module={exports:{}};
+  const imports={
+    typora:{File:file,editor:{library},reqnode:()=>({promises:{stat}})},
+    'src/ui/components/notice':{},'src/common/service':{}
+  };
+  runInNewContext(code,{module,require:name=>imports[name],clearTimeout,setTimeout});
+  const {request_markdown_open,pending_markdown_open}=module.exports;
+  request_markdown_open('B.md',()=>true);
+  assert.equal(pending_markdown_open(),undefined,'B must not block the open notification for C');
+  assert.equal(pending.length,0,'an already loaded document needs no asynchronous reopen');
+  request_markdown_open('C.md',()=>true);
+  const cancel=request_markdown_open('D.md',()=>true);
+  assert.deepEqual(pending.map(item=>item.path),['C.md','D.md']);
+  for(const item of pending)item.resolve({isFile:()=>true});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(opened,['D.md'],'only the newest request may open a document');
+  cancel();
+}
+await check_native_open_order();
 
 const compiled = await transform(fs.readFileSync('src/reading_history.ts', 'utf8'), { loader: 'ts', format: 'esm' });
 const { create_reading_history } = await import(`data:text/javascript;base64,${Buffer.from(compiled.code).toString('base64')}`);

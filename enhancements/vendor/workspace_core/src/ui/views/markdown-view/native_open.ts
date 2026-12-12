@@ -28,7 +28,11 @@ export function request_markdown_open(path: string, valid: () => boolean) {
     finish()
   }
   // Historical background tabs may have been removed; reading metadata failure cannot be handed over to the host to clear the document content.
-  if (path && reqnode) {
+  if (path && file.bundle?.filePath === path) {
+    // A tab created by file:open already owns this document. A late stat could
+    // otherwise mask the next file:open and switch the host back to this path.
+    finish()
+  } else if (path && reqnode) {
     void (reqnode('fs') as typeof import('fs')).promises.stat(path).then(stat => {
       if (!current()) return
       if (!stat.isFile()) throw new Error(useService('i18n').t.workspace.not_regular_file)
