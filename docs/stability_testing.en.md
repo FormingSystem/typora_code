@@ -172,7 +172,9 @@ Issue the first F12 during CMake setup. The 2026-12-12 review found that waiting
 
 For split navigation in TC-reading-009, check the destination path, heading selection and fully visible heading twice before checking the outline and source pane. The previous fixed 850 ms delay could sample an unfinished scroll. Keep the 12-second deadline and report the last heading and viewport bounds on timeout.
 
-The language plugin test records download state, active file, cursor and expected path separately. Allow up to 300 seconds for the real download and 360 seconds for the private desktop. A download failure still fails the test.
+The 2026-12-12 review found that the 300 second limit could expire before the product's 600 second download deadline. Record stages, active file, cursor and expected path. Allow 660 seconds for download and extraction, 840 for the private desktop and 900 for the runner. A failed download still fails this case. Running an already installed server in isolation verifies navigation only.
+
+Image decoding may precede the first layout. Wait within the existing deadline for zoom and both pan values before taking the baseline for other windows. Compare the complete viewport across focus, editing and zoom changes. Give the recovery test its own scan root inside its work directory so concurrent sweepers cannot reclaim the simulated dead owner's payload. Verify live owner exclusion, dry run and actual cleanup.
 
 For restart, history, rename, Git restore and language plugin checks, disable host updates and mark onboarding complete in the test profile. An unrelated window could steal focus or prevent normal exit. Confirm private desktop keyboard focus before typing into the rename field. Leave the user profile unchanged.
 

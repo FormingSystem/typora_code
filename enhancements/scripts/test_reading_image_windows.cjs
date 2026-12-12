@@ -67,6 +67,10 @@ async function open_picture(selector) {
   const win = windows[index];
   await wait_for('decoded image and ready receiver', () => evaluate(win,
     "document.documentElement.dataset.typoraCodeImageWindow==='ready'&&!!document.querySelector('.reading-media-viewer img')?.naturalWidth"));
+  await wait_for('initial zoom and pan after decoding', async () => {
+    const {scale, x, y} = await viewport(win);
+    return parseFloat(scale) > 0 && x === '0px' && y === '0px';
+  });
   assert.equal(await evaluate(win, 'document.documentElement.dataset.typoraCodePresentation'), 'ready',
     'The startup guard releases the dedicated window when the media receiver takes ownership');
   return win;

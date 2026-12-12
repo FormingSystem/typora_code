@@ -10040,7 +10040,7 @@
       "expected": [
         "No external files removed; selected operations work and cleanup retains evidence."
       ],
-      "timeout_ms": 420000,
+      "timeout_ms": 900000,
       "runner": "enhancements/scripts/test_stability_native.ps1",
       "platform": "win32"
     },

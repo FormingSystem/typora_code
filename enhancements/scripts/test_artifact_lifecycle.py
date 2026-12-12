@@ -159,16 +159,20 @@ class artifact_lifecycle(unittest.TestCase):
         self.assertTrue(self.work.exists())
 
     def test_stale_recovery_and_live_exclusion(self):
-        _, data = artifacts.load(self.root)
-        data["created"] = time.time() - 86401
-        artifacts.save(self.root, data)
-        self.assertFalse(any(entry["directory"] == str(self.root) for entry in artifacts.sweep()))
-        data["processes"] = {"4294967294": "dead"}
-        artifacts.save(self.root, data)
-        self.assertTrue(any(entry.get("action") == "reclaim" and entry["directory"] == str(self.root) for entry in artifacts.sweep()))
-        self.assertTrue(self.work.exists())
-        artifacts.sweep(apply=True)
-        self.assertFalse(self.work.exists())
+        # A concurrent create() sweeps every shared root, including simulated dead owners.
+        with patch.object(artifacts, "ROOTS", {"test": self.work / "isolated"}):
+            root = artifacts.create("test", os.getpid())
+            payload = root / "work"
+            _, data = artifacts.load(root)
+            data["created"] = time.time() - 86401
+            artifacts.save(root, data)
+            self.assertFalse(any(entry["directory"] == str(root) for entry in artifacts.sweep()))
+            data["processes"] = {"4294967294": "dead"}
+            artifacts.save(root, data)
+            self.assertTrue(any(entry.get("action") == "reclaim" and entry["directory"] == str(root) for entry in artifacts.sweep()))
+            self.assertTrue(payload.exists())
+            artifacts.sweep(apply=True)
+            self.assertFalse(payload.exists())
 
     def test_missing_marker_and_foreign_directory(self):
         with self.assertRaises(ValueError):

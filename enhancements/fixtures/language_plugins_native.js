@@ -2,8 +2,15 @@
 (async()=>{
  const fs=reqnode('fs'),path=reqnode('path'),base=__CASE_ROOT__,checks=[],mouse_events=[];
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- let progress=()=>undefined;
- const record_progress=stage=>fs.writeFileSync(path.join(base,'language_progress.json'),JSON.stringify({stage,checks,language:progress()},null,2));
+ let progress=()=>undefined,update_progress=()=>{};
+ const started=Date.now(),stages=[];
+ const record_progress=stage=>{
+  const language=progress(),elapsed_ms=Date.now()-started;
+  const previous=stages.at(-1);
+  if(previous?.stage!==stage||previous.message!==language?.message)
+   stages.push({stage,elapsed_ms,message:language?.message});
+  fs.writeFileSync(path.join(base,'language_progress.json'),JSON.stringify({stage,checks,language,elapsed_ms,stages},null,2));
+ };
  const wait=async(fn,label,limit_ms=120000)=>{const deadline=Date.now()+limit_ms;for(let index=0;Date.now()<deadline;index++){if(index%300===0)record_progress(label);if(fn())return;await pause(50);}throw Error(label);};
  const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);};
  try{
@@ -22,12 +29,14 @@
   const row=document.querySelector('[data-workspace-row-key="'+id+'"]');row.querySelector('.language-support-install').click();
   await wait(()=>service.list().find(item=>item.id===id).enabled,'installation registered');
   await pause(100);const available=document.querySelectorAll('.language-support-items')[1],mutations=[];const observer=new MutationObserver(records=>mutations.push(...records));observer.observe(available,{subtree:true,childList:true,attributes:true,characterData:true});
+  update_progress=service.subscribe(()=>record_progress('installation progress'));
   editor.setPosition({lineNumber:2,column:15});editor.focus();editor.getDomNode().dispatchEvent(new KeyboardEvent('keydown',{key:'F12',bubbles:true}));
   const current=()=>service.list().find(item=>item.id===id);
   await wait(()=>{
    const state=current();
    return state.error || state.record;
-  },'automatic managed installation',300000);
+  },'automatic managed installation',660000);
+  update_progress();record_progress(current().error?'installation failed':'managed record visible');
   observer.disconnect();assert(mutations.length===0,'actual automatic download leaves available subtree unchanged');
   const record=current().record;assert(record&&fs.existsSync(record.command),'install automatically downloads CMake: '+current().message);
   await wait(()=>editor.getPosition().lineNumber===1,'first definition waits for automatic setup');
@@ -64,6 +73,6 @@
   await service.set_enabled(id,false);await service.set_enabled(id,true);await pause(500);assert(!current().record&&!current().busy,'re-enable respects cleared automatic opt-out');
   await service.uninstall(id);assert(!current().installed,'independent uninstall removes registration');assert(!core.app.community_plugins.service.list().some(item=>item.id===id),'language was never registered in community');
   core.app.extensions.open();
-  fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,mouse_events,limits:'Windows x64 original Typora 1.14.10; real CMake server, trusted HWND Ctrl+click, synthetic F12 and real download; Chromium input events are independently tested. Dynamic CMake evaluation remains unsupported.'},null,2));
- }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',checks,mouse_events,error:String(error.stack)},null,2));}
+  fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,mouse_events,stages,limits:'Windows x64 original Typora 1.14.10; real CMake server, trusted HWND Ctrl+click, synthetic F12 and real download; Chromium input events are independently tested. Dynamic CMake evaluation remains unsupported.'},null,2));
+ }catch(error){update_progress();fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',checks,mouse_events,stages,error:String(error.stack)},null,2));}
 })();
