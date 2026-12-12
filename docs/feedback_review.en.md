@@ -1561,6 +1561,16 @@ Typora 1.14.10 and 1.14.18 each passed 37 native checks, including pointer hover
 
 Local installation checks verified 216 workbench files, 24 terminal files and five themes. Nine protected files retained their prior digests. Isolated uninstall and reinstall cycles and 65 uninstall checks passed. Save documents, quit all Typora windows normally and reopen to load the release.
 
+## R031.3.4 and R031.3.5 Switching apps and comparing images (2026-12-12)
+
+When Typora regains focus, it updates the timestamp in local image URLs. Release 2026.12.12.1 keeps the in-place viewer open across that refresh. In 2026.12.12.2 each image enlargement opens a separate window. Readers can move, zoom, pan and close each image independently while scrolling, editing and saving the document. Opening the same image twice lets readers compare details. Mermaid uses its existing diagram viewer.
+
+Typora 1.14.10 and 1.14.18 each passed 78 image checks on isolated Windows desktops. An image window moved to the second display while the document stayed on the first. Tests covered switching apps, using an image after closing its source, GIF frame changes and Git revision images. Isolated installation, both uninstall paths, reinstallation and 65 uninstall checks passed. Local verification covered 216 workbench files, 24 terminal files, five themes and nine protected files. Save documents, quit all Typora windows normally and reopen to load the release.
+
+Both builds and full core checks passed. After an interruption, the remaining cases resumed with matching input and asset hashes. The first release passed 114 Electron scripts and 54 of 61 additional cases. The final release passed 113 of 115 Electron scripts on the first run. Both remaining scripts passed after correcting deep test paths for Git and ConPTY. Of 66 additional cases, 52 passed, nine failed, one timed out and four did not run. Serial reruns passed Git restoration (148 checks), repository performance and code block resizing. Separating controlled refusal from real recycling produced 404 passing Explorer checks in the deep checkout. All 80 tab transfers passed after waiting for the native file switch to finish. Immediate return during a file switch can still trigger the busy-document guard.
+
+Workspace switching, recent items, navigation history, link navigation and real language servers still have failing checks. Windows 10, two SSH cases and a separately instrumented reading performance comparison did not run. The [test record](../enhancements/tests/evidence/image_windows_20261212.json) includes the original outcomes and reruns.
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)

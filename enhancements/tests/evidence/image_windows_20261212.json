@@ -1,0 +1,598 @@
+{
+  "requirements": [
+    "R031.3.4",
+    "R031.3.5"
+  ],
+  "release": "2026.12.12.2",
+  "manifest_sha256": "105d8d793e99308ebdd89692df82b873e4db717afe9e32afeae7e4f52bad6167",
+  "commits": {
+    "preserve_image_on_focus": "811005c",
+    "focus_release": "f6ee1e4",
+    "detached_image_windows": "468d2cf",
+    "release": "65af3f1"
+  },
+  "focus_regression": {
+    "reproduction": "Windows Typora refreshed an embedded image on reactivation by appending a new numeric lastModify query to the same local file. The previous in-place viewer treated the new URL or its loading state as a different source.",
+    "runs": [
+      {
+        "stage": "baseline",
+        "native_run": "d0a13b4114f34ea688f40d789413d583",
+        "host": "1.14.18",
+        "asset_manifest_sha256": "4e53e759258de9db5c9ba8f01f0992c26c70636a97a1917e3b24072b8a46af56",
+        "status": "ERROR",
+        "checks": [
+          "linked PNG returns to the same enlarged image and pan coordinates",
+          "linked PNG close button returns to the document",
+          "the source Markdown stays clean",
+          "image tab returns to the same enlarged image and pan coordinates",
+          "image tab Escape returns to the document",
+          "the original PNG bytes are preserved"
+        ],
+        "failures": [
+          "embedded PNG: Error: embedded PNG returns to the same enlarged image and pan coordinates"
+        ]
+      },
+      {
+        "stage": "candidate_10",
+        "native_run": "4773d80c6e1842d9b6efc8c16ae0ce56",
+        "host": "1.14.10",
+        "asset_manifest_sha256": "154bc271acf203d8a05c5ff6f4c305160fa2901948581d4dad255006ef72e990",
+        "status": "PASS",
+        "checks": [
+          "Typora refreshed the embedded file URL on return",
+          "embedded PNG returns to the same enlarged image and pan coordinates",
+          "embedded PNG Escape returns to the document",
+          "linked PNG returns to the same enlarged image and pan coordinates",
+          "linked PNG close button returns to the document",
+          "the source Markdown stays clean",
+          "image tab returns to the same enlarged image and pan coordinates",
+          "image tab Escape returns to the document",
+          "the original PNG bytes are preserved"
+        ],
+        "failures": []
+      },
+      {
+        "stage": "candidate_18",
+        "native_run": "3d5c0259faab489f80eff0e0b76ba813",
+        "host": "1.14.18",
+        "asset_manifest_sha256": "154bc271acf203d8a05c5ff6f4c305160fa2901948581d4dad255006ef72e990",
+        "status": "PASS",
+        "checks": [
+          "Typora refreshed the embedded file URL on return",
+          "embedded PNG returns to the same enlarged image and pan coordinates",
+          "embedded PNG Escape returns to the document",
+          "linked PNG returns to the same enlarged image and pan coordinates",
+          "linked PNG close button returns to the document",
+          "the source Markdown stays clean",
+          "image tab returns to the same enlarged image and pan coordinates",
+          "image tab Escape returns to the document",
+          "the original PNG bytes are preserved"
+        ],
+        "failures": []
+      }
+    ]
+  },
+  "detached_windows": {
+    "native": [
+      {
+        "host": "1.14.10",
+        "fixture": "animated_images_10",
+        "run": "79c1594c5c154a668bc33e417508dcc9",
+        "checks": 38,
+        "status": "PASS",
+        "cleanup": "cleaned",
+        "fixture_sha256": "788bf01d2e5c215ed82214ab904053b2e56fda3bff0338e148d86222da0e8c9d",
+        "early_sha256": "d1ebf89c1deb596c1171689cba67a0d8f9ab4aaa8e59d1ecb1bf5a8d8a58c053"
+      },
+      {
+        "host": "1.14.18",
+        "fixture": "animated_images_18",
+        "run": "b9271bcfe3e845fdb5e96512e4782486",
+        "checks": 38,
+        "status": "PASS",
+        "cleanup": "cleaned",
+        "fixture_sha256": "788bf01d2e5c215ed82214ab904053b2e56fda3bff0338e148d86222da0e8c9d",
+        "early_sha256": "d1ebf89c1deb596c1171689cba67a0d8f9ab4aaa8e59d1ecb1bf5a8d8a58c053"
+      },
+      {
+        "host": "1.14.10",
+        "fixture": "git_images_10",
+        "run": "37f9d95f9d274967baf3eb8da391e1de",
+        "checks": 27,
+        "status": "PASS",
+        "cleanup": "cleaned",
+        "fixture_sha256": "b48c014ccd8a73fb36f4bd2332c965910fdb8210c148c93f366670d09ed7f890",
+        "early_sha256": "d1ebf89c1deb596c1171689cba67a0d8f9ab4aaa8e59d1ecb1bf5a8d8a58c053"
+      },
+      {
+        "host": "1.14.18",
+        "fixture": "git_images_18",
+        "run": "cbfef0da9ccc47c1955429e9f30202da",
+        "checks": 27,
+        "status": "PASS",
+        "cleanup": "cleaned",
+        "fixture_sha256": "b48c014ccd8a73fb36f4bd2332c965910fdb8210c148c93f366670d09ed7f890",
+        "early_sha256": "d1ebf89c1deb596c1171689cba67a0d8f9ab4aaa8e59d1ecb1bf5a8d8a58c053"
+      },
+      {
+        "host": "1.14.10",
+        "fixture": "media_window_focus_10",
+        "run": "3e5ac45cffcf49a3b610a83ab1da00ba",
+        "checks": 13,
+        "status": "PASS",
+        "cleanup": "cleaned",
+        "fixture_sha256": "0ad107e04ccf73a0dcf3da5256418a2630b76f5bac065f7c076fa3435f22656a",
+        "early_sha256": "d1ebf89c1deb596c1171689cba67a0d8f9ab4aaa8e59d1ecb1bf5a8d8a58c053",
+        "movement": {
+          "original": {
+            "screen": "\\\\.\\DISPLAY1",
+            "hit": 13,
+            "y": 0,
+            "x": 0,
+            "screens": 2,
+            "hwnd": 137508
+          },
+          "placement": {
+            "screen": "\\\\.\\DISPLAY1",
+            "hit": 2,
+            "y": 53,
+            "x": 53,
+            "screens": 2,
+            "hwnd": 1775818
+          },
+          "moved": {
+            "screen": "\\\\.\\DISPLAY2",
+            "hit": 10,
+            "y": 16,
+            "x": 3856,
+            "screens": 2,
+            "hwnd": 1775818
+          },
+          "source_after_move": {
+            "screen": "\\\\.\\DISPLAY1",
+            "hit": 13,
+            "y": 0,
+            "x": 0,
+            "screens": 2,
+            "hwnd": 137508
+          }
+        }
+      },
+      {
+        "host": "1.14.18",
+        "fixture": "media_window_focus_18",
+        "run": "8c58d6ab64884e49a8dd0a00e086888c",
+        "checks": 13,
+        "status": "PASS",
+        "cleanup": "cleaned",
+        "fixture_sha256": "0ad107e04ccf73a0dcf3da5256418a2630b76f5bac065f7c076fa3435f22656a",
+        "early_sha256": "d1ebf89c1deb596c1171689cba67a0d8f9ab4aaa8e59d1ecb1bf5a8d8a58c053",
+        "movement": {
+          "original": {
+            "screen": "\\\\.\\DISPLAY1",
+            "hit": 13,
+            "y": 0,
+            "x": 0,
+            "screens": 2,
+            "hwnd": 6231938
+          },
+          "placement": {
+            "screen": "\\\\.\\DISPLAY1",
+            "hit": 2,
+            "y": 53,
+            "x": 53,
+            "screens": 2,
+            "hwnd": 2300132
+          },
+          "moved": {
+            "screen": "\\\\.\\DISPLAY2",
+            "hit": 10,
+            "y": 16,
+            "x": 3856,
+            "screens": 2,
+            "hwnd": 2300132
+          },
+          "source_after_move": {
+            "screen": "\\\\.\\DISPLAY1",
+            "hit": 13,
+            "y": 0,
+            "x": 0,
+            "screens": 2,
+            "hwnd": 6231938
+          }
+        }
+      }
+    ],
+    "checks": 156,
+    "scope": "A private Windows desktop with two enumerated displays. Native windows crossed displays with independent HWNDs. The source document scrolled, accepted edits and saved, sibling windows retained zoom and pan, and a remaining image window still worked after closing the source HWND. Original GIF frames and Git version pixels were checked in the image window.",
+    "electron": {
+      "run": "336270e1c9cb419ab28972b25ea5ee5f",
+      "startup_observer": "dd5e7ac7c98d4042af78487d7938b31c",
+      "scope": "Multiple Chromium windows, independent viewports, focus transfer, continued document editing, post-close GIF animation, rejected opening and orphan-window exit."
+    }
+  },
+  "delivery": {
+    "isolated_checks": 3,
+    "uninstall_assertions": 65,
+    "preflight": "detach",
+    "platform": "Windows",
+    "version": "2026.12.12.2",
+    "manifest_sha256": "105d8d793e99308ebdd89692df82b873e4db717afe9e32afeae7e4f52bad6167",
+    "startup_block_sha256_lf": "bf02117ca483076461c7371b776b817b96672da967232eee6179d41a586121d5",
+    "terminal_manifest_sha256": "0fdc0681f67cfbf10daaeb05785f4d35c77334aa16a9329dbb98dd5f18c0b323",
+    "verified_workbench_assets": 216,
+    "verified_terminal_assets": 24,
+    "verified_themes": 5,
+    "unchanged_protected_files": 9,
+    "original_visible_windows": 1,
+    "original_windows_preserved": true,
+    "isolated_install_checks": 3
+  },
+  "gates": {
+    "2026.12.12.1": {
+      "initial_run": "regression_20261212T040507Z_2b282d9e2b",
+      "initial_interruption": "The controller stopped during supplemental checks. The interrupted case and remaining cases were rerun with the project quality runner on the same candidate.",
+      "candidate_unchanged": true,
+      "input_sha256": "0e209e290df3b151f99a8ba11b072f16a015b9ec0405700d2c5c63b53b92413e",
+      "environment": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.12.10",
+        "node": "v24.19.0",
+        "electron": "43.2.0"
+      },
+      "catalogue_selection": {
+        "functional": 159,
+        "unit": 44,
+        "system": 39
+      },
+      "build": "passed",
+      "core": "passed",
+      "electron": {
+        "passed": 114
+      },
+      "additional": {
+        "passed": 54,
+        "failed": 7
+      },
+      "receipts": {
+        "TC-navigation-history-native": {
+          "status": "failed",
+          "source": "additional",
+          "run": "6dffd648ebc84214b7bb041009d74530",
+          "reason": null
+        },
+        "TC-language-servers-real": {
+          "status": "failed",
+          "source": "additional",
+          "run": "59a12ca51c0449afaaceec361f118e58",
+          "reason": null
+        },
+        "TC-navigation-links-native": {
+          "status": "failed",
+          "source": "additional",
+          "run": "bb42aebce92347f49279fee62ddf3d6c",
+          "reason": null
+        },
+        "TC-code-edit-stability-native-001": {
+          "status": "failed",
+          "source": "additional",
+          "run": "26bbcde570e645cd96a7b9f74e31bdd7",
+          "reason": null
+        },
+        "TC-reading-code-shrink-native": {
+          "status": "failed",
+          "source": "additional",
+          "run": "47a0ab1c4ddf4514bcb71739ff0ba2c9",
+          "reason": null
+        },
+        "TC-language-plugins-native": {
+          "status": "failed",
+          "source": "additional",
+          "run": "6762ac3970f64e18ab45a54b95168585",
+          "reason": null
+        },
+        "TC-git-interactions-native-001": {
+          "status": "failed",
+          "source": "continuation_0",
+          "run": "0851d3f93a88433cbad5fdeb0d63fa25",
+          "reason": null
+        }
+      },
+      "ui_review": []
+    },
+    "2026.12.12.2": {
+      "initial_run": "regression_20261212T042710Z_58097b0012",
+      "initial_interruption": "The controller stopped during supplemental checks. The interrupted case and remaining cases were rerun with the project quality runner on the same candidate.",
+      "candidate_unchanged": true,
+      "input_sha256": "3f8c42f8691fce575df6ed5536ceecdbbbdb5268ffe316701c02e69a6ccade90",
+      "environment": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.12.10",
+        "node": "v24.19.0",
+        "electron": "43.2.0"
+      },
+      "catalogue_selection": {
+        "functional": 160,
+        "unit": 45,
+        "system": 43
+      },
+      "build": "passed",
+      "core": "passed",
+      "electron": {
+        "passed": 113,
+        "failed": 2
+      },
+      "additional": {
+        "passed": 52,
+        "failed": 9,
+        "not_run": 4,
+        "timeout": 1
+      },
+      "receipts": {
+        "TC-workspace-switch-native": {
+          "status": "failed",
+          "source": "additional",
+          "run": "773408dc431343e393f115a3ada53bbb",
+          "reason": null
+        },
+        "TC-recent-native": {
+          "status": "failed",
+          "source": "additional",
+          "run": "7d370e6da9754cdaa728b0e1733fdee0",
+          "reason": null
+        },
+        "TC-system-native-drag-windows": {
+          "status": "failed",
+          "source": "continuation_0",
+          "run": "48cb507072cd47a2b9b303b1d8f3c35a",
+          "reason": null
+        },
+        "TC-navigation-history-native": {
+          "status": "failed",
+          "source": "continuation_0",
+          "run": "e8306a32c5934401a8c9b9cdf2a492f9",
+          "reason": null
+        },
+        "TC-terminal-scrollbar-win10-native": {
+          "status": "not_run",
+          "source": "continuation_0",
+          "run": null,
+          "reason": "Windows 10 22H2 (build 19045) required; observed Windows-11-10.0.26300-SP0"
+        },
+        "TC-remote-workspace-native": {
+          "status": "not_run",
+          "source": "continuation_0",
+          "run": null,
+          "reason": "缺少环境变量：TYPORA_TEST_SSH_TARGET, TYPORA_TEST_SSH_PASSWORD"
+        },
+        "TC-language-servers-real": {
+          "status": "failed",
+          "source": "continuation_0",
+          "run": "27f85a68e2c74ef58950dfb099b0ec75",
+          "reason": null
+        },
+        "TC-explorer-stable-native": {
+          "status": "failed",
+          "source": "continuation_0",
+          "run": "a8e2627864e54662b3da4ae8fd2d254f",
+          "reason": null
+        },
+        "TC-git-interactions-native-001": {
+          "status": "failed",
+          "source": "continuation_0",
+          "run": "839cdaf0827148889a61142c65ebac17",
+          "reason": null
+        },
+        "TC-remote-terminal-native": {
+          "status": "not_run",
+          "source": "continuation_1",
+          "run": null,
+          "reason": "缺少环境变量：TYPORA_TEST_SSH_TARGET"
+        },
+        "TC-reading-performance-native-001": {
+          "status": "not_run",
+          "source": "continuation_1",
+          "run": null,
+          "reason": "须使用已核对的原始Typora独立副本、提前插桩与旧/新候选串行对照；按steps准备并读取checks.json，不能直接执行网页夹具。"
+        },
+        "TC-navigation-links-native": {
+          "status": "failed",
+          "source": "continuation_1",
+          "run": "50ff8b55986f4fc9941504eeff796eb6",
+          "reason": null
+        },
+        "TC-git-scale-native-001": {
+          "status": "failed",
+          "source": "continuation_2",
+          "run": "91dc4ff08ba64a7b85e6f0de0bad8fe0",
+          "reason": null
+        },
+        "TC-reading-code-shrink-native": {
+          "status": "timeout",
+          "source": "continuation_2",
+          "run": "be0db4d9f17a46b985d72aaa91da689b",
+          "reason": null
+        }
+      },
+      "ui_review": [
+        "ui/test_git_discard_confirmation.cjs",
+        "ui/test_terminal_interaction.cjs"
+      ]
+    }
+  },
+  "assessment": "needs_review",
+  "review": {
+    "TC-git-interactions-native-001": "Both gates restored the staged Markdown on disk, then timed out at the active editor content check on line 83. The unchanged final fixture passed 148 checks on a serial replay. The refresh timing still needs investigation.",
+    "TC-git-scale-native-001": "The first event-loop measurement exceeded the 500ms maximum (687.5ms). An isolated serial replay passed the original limits.",
+    "TC-reading-code-shrink-native": "The first build reported a 5.286px clipped line, and the second run timed out. The isolated final run passed all 216 checks. A prior build also failed the focus and selection assertion.",
+    "TC-explorer-stable-native": "The native bridge successfully recycled a 333-character tree. The fixture tried to create a junction in that missing directory. The updated fixture uses a fresh tree for the controlled refusal while retaining the real recycle matrix.",
+    "TC-workspace-switch-native": "Waiting to switch back before the native recent-folder test timed out on both releases, including two runs with the new viewer.",
+    "TC-recent-native": "Both builds failed the native 22px row height assertion after the preceding history checks. The new viewer build reproduced it twice.",
+    "TC-navigation-history-native": "Back navigation did not restore the link source caret. Earlier builds also had navigation failures. The focus-only and December 5 controls exceeded their host timeout.",
+    "TC-navigation-links-native": "Both builds timed out on the native link fixture. A specific cause has not been established.",
+    "TC-language-servers-real": "C++, shell and PowerShell passed. CMake reported MethodNotFound and Makefile returned no greet symbol on both releases.",
+    "focus_only_extra_checks": "The earlier focus build missed a trusted input on cycle 81. Its replay missed Ctrl+S at 20. The language plug-in could not resolve the cross-file definition on either attempt. These cases were outside the second selection.",
+    "electron": "Both revisions reproduced the deep-directory failures. The same Chinese path reached 261 UTF-16 units. Git now enables core.longpaths only in fixture repositories. Removing a redundant test directory allows ConPTY to load without Win32 error 206.",
+    "TC-system-native-drag-windows": "The 180s host limit stopped the runs after 71 and 78 of 80 transfers. An extended run hit the busy-destination guard on return 79 during native file switching. Both return scenarios now wait for the source switch before issuing the next independent gesture. The host limit is 360s. Early return while busy remains guarded."
+  },
+  "serial_retest": {
+    "TC-git-scale-native-001": {
+      "status": "passed",
+      "artifact": "6f146347411144479b98b11ceb4b7d20",
+      "native": [
+        {
+          "run": "201e483c4ae8421289f44f9f6f0b8ed0",
+          "checks": [
+            {
+              "file": "checks.json",
+              "sha256": "5d977938acae6f904bb0b91e7da3ba3a806eacff9f217951929634c331a5b847",
+              "checks": 73
+            }
+          ]
+        }
+      ]
+    },
+    "TC-reading-code-shrink-native": {
+      "status": "passed",
+      "artifact": "6a16ac3dfeb24d6a8875a366c449291b",
+      "native": [
+        {
+          "run": "112711d797064ca28eba13df4008d6e5",
+          "checks": [
+            {
+              "file": "checks.json",
+              "sha256": "a10d71e3c8db05dd93282a811a1d518b9072a2c99f2e21d8a5bffa38b4da309e",
+              "checks": 216
+            }
+          ]
+        }
+      ]
+    },
+    "TC-explorer-stable-native": {
+      "status": "passed",
+      "artifact": "9b8243e0af0b4cd5bf23a954af1b9883",
+      "native": [
+        {
+          "run": "31fb36ce2fb740eaa962e5154b46a945",
+          "checks": [
+            {
+              "file": "checks.json",
+              "sha256": "6f200e55b810a44c6655e4817fcb10720790b377170eb5fde7e9eb212860efd3",
+              "checks": 403
+            }
+          ]
+        }
+      ]
+    },
+    "TC-git-interactions-native-001": {
+      "status": "passed",
+      "artifact": "ef554ea5e90143a38695d41ec6bfc621",
+      "native": [
+        {
+          "run": "465a82b7502c4b81a3e5781d6dc0963f",
+          "checks": [
+            {
+              "file": "checks.json",
+              "sha256": "f444ff3433c1a6bfd0195ecd425887440caf78ae39d337a98460e0ebcc263466",
+              "checks": 148
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "workspace_controls": {
+    "focus": {
+      "TC-workspace-switch-native": {
+        "status": "failed",
+        "artifact": "407100a45bbd4472b73d1a05f711f044",
+        "native": []
+      },
+      "TC-recent-native": {
+        "status": "failed",
+        "artifact": "fdfab0f4088143418ebd24a4b377d9a0",
+        "native": []
+      },
+      "TC-system-native-drag-windows": {
+        "status": "failed",
+        "artifact": "b037906d35e04e67a4584af8d08b16de",
+        "native": []
+      }
+    },
+    "viewer": {
+      "TC-workspace-switch-native": {
+        "status": "failed",
+        "artifact": "e22d84e9aecc4666b0edbe731ba3f56b",
+        "native": []
+      },
+      "TC-recent-native": {
+        "status": "failed",
+        "artifact": "b2c4258fbbeb47aa82c4dc4d93d1f6b9",
+        "native": []
+      }
+    }
+  },
+  "verified_fixture_changes": {
+    "ui": {
+      "test_git_discard_confirmation.cjs": {
+        "passed": true,
+        "run": "32a7824c97e84272aaf13b7136b7717a"
+      },
+      "test_terminal_interaction.cjs": {
+        "passed": true,
+        "run": "938ebaa8ba8e41ceb0f8750820503eb5"
+      }
+    },
+    "native": {
+      "TC-explorer-stable-native": {
+        "status": "passed",
+        "artifact": "5d4cee51a44c41c89f050fe10693d1e4",
+        "native": [
+          {
+            "run": "7b11caa7cd974d8682ba451c88440fab",
+            "checks": [
+              {
+                "file": "checks.json",
+                "sha256": "6e9e6872d7d9d095b54916e394c9e936121884b0ea75dd79c8e82973b66a4dc9",
+                "checks": 404
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "drag_retest": {
+    "TC-system-native-drag-windows": {
+      "status": "passed",
+      "artifact": "41e18c724ea043eca0d52b8b6ae87124",
+      "native": [
+        {
+          "run": "27935776632e43e2ba631f6b74e5bfa4",
+          "checks": [
+            {
+              "file": "checks.json",
+              "sha256": "99d20184c70ea06efb93ee43044dcbacd46e675e0f9f8c1e4006348d6d964785",
+              "checks": 80
+            }
+          ]
+        }
+      ]
+    },
+    "TC-quality-routing": {
+      "status": "passed",
+      "artifact": "3d9703f3d93a4b7681175c68d370121e",
+      "native": []
+    },
+    "TC-regression-planning": {
+      "status": "passed",
+      "artifact": "c3b5616518e048259cff035ca3e47ffd",
+      "native": []
+    },
+    "TC-quality-catalog-contract": {
+      "status": "passed",
+      "artifact": "49bc35c344e64100994562ada821775d",
+      "native": []
+    }
+  }
+}
