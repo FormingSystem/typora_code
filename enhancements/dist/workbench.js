@@ -272075,6 +272075,17 @@ https://creativecommons.org/licenses/by/4.0/
     schema: 1,
     releases: [
       {
+        sequence: 2026121205,
+        version: "2026.12.12.5",
+        date: "2026-12-12",
+        notes: [
+          "\u5728\u4E24\u4E2A\u7A97\u53E3\u540C\u65F6\u4FDD\u5B58\u540C\u4E00\u6587\u4EF6\u7684\u5386\u53F2\u65F6\uFF0C\u5DF2\u5199\u5165\u7684\u76F8\u540C\u7D22\u5F15\u53EF\u4F9B\u4E24\u4E2A\u7A97\u53E3\u590D\u7528\uFF0C\u4FDD\u7559\u5404\u81EA\u7684\u5386\u53F2\u5FEB\u7167\u3002"
+        ],
+        notes_en: [
+          "When two windows save history for the same file, both snapshots can use an identical index already published by either window."
+        ]
+      },
+      {
         sequence: 2026121204,
         version: "2026.12.12.4",
         date: "2026-12-12",
@@ -282612,7 +282623,16 @@ https://creativecommons.org/licenses/by/4.0/
         const dir = bucket(file_path);
         await fs2.mkdir(dir, { recursive: true });
         const entry = { id: id(), timestamp: Math.max(Date.now(), (previous?.timestamp || 0) + 1), source, hash: digest, size: bytes.byteLength, file_path };
-        await atomic_write(path_api.join(dir, "resource.json"), JSON.stringify({ file_path: path_api.resolve(file_path) }));
+        const resource = path_api.join(dir, "resource.json");
+        const metadata = JSON.stringify({ file_path: path_api.resolve(file_path) });
+        try {
+          await atomic_write(resource, metadata);
+        } catch (error) {
+          const failure2 = error;
+          if (failure2.syscall !== "rename" || !["EPERM", "EBUSY"].includes(failure2.code ?? "")) throw error;
+          const published = await read_snapshot(resource).catch(() => void 0);
+          if (!published || hash2(published) !== hash2(metadata)) throw error;
+        }
         await atomic_write(path_api.join(dir, entry.id + ".data"), bytes);
         try {
           await atomic_write(path_api.join(dir, entry.id + ".json"), JSON.stringify(entry));

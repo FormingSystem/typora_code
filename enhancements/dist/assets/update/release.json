@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026121205,
+      "version": "2026.12.12.5",
+      "date": "2026-12-12",
+      "notes": [
+        "在两个窗口同时保存同一文件的历史时，已写入的相同索引可供两个窗口复用，保留各自的历史快照。"
+      ],
+      "notes_en": [
+        "When two windows save history for the same file, both snapshots can use an identical index already published by either window."
+      ]
+    },
+    {
       "sequence": 2026121204,
       "version": "2026.12.12.4",
       "date": "2026-12-12",
