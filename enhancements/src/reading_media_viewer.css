@@ -14,3 +14,11 @@
 :is(.reading-media-header,.workspace-image-zoom .reading-media-toolbar) button>svg{width:16px;height:16px;flex:none;fill:currentColor;stroke:none}
 body.reading-media-viewer-open{overflow:hidden!important}
 @media print{.reading-media-viewer{display:none!important}}
+
+/* A detached image uses Typora's own draggable title bar and native window buttons. */
+html[data-typora-code-image-window] :is(content,#typora-sidebar,footer.ty-footer,#w-menu-btn,#title-text){visibility:hidden!important}
+html[data-typora-code-image-window] body.unibody-window #top-titlebar{display:flex!important;-webkit-app-region:drag}
+html[data-typora-code-image-window] #w-traffic-lights{margin-left:auto;-webkit-app-region:no-drag}
+html[data-typora-code-image-window] body.unibody-window .reading-media-viewer{top:35px}
+.reading-image-window-title{position:absolute;left:12px;right:138px;top:0;height:100%;display:flex;align-items:center;overflow:hidden;white-space:nowrap;pointer-events:none}
+.reading-image-window-status{position:fixed;inset:35px 0 0;z-index:2147483646;display:grid;align-content:center;justify-items:center;background:var(--bg-color,#fff);color:var(--text-color,#24292f)}

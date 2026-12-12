@@ -134,7 +134,8 @@ try:
         assert early_path.parent == fixture_directory and early_path.suffix == '.js'
         subprocess.run(['node', '--check', str(early_path)], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         early_digest = digest(early_path)
-        head = '<script>' + early_path.read_text(encoding='utf-8') + '</script>' + head
+        early_source = early_path.read_text(encoding='utf-8').replace('__CASE_ROOT__', json.dumps(case.as_posix()))
+        head = '<script>' + early_source + '</script>' + head
     html = html.replace('</head>', head + '<script>window.addEventListener("DOMContentLoaded",()=>{' + runner + '});</script></head>')
     (host / 'resources/window.html').write_text(html, encoding='utf-8')
     assert digest(asar) == expected_asar == digest(host / 'resources/app.asar')

@@ -55,6 +55,16 @@ When Typora activates a window it can append a numeric `?lastModify=` timestamp 
 
 Start with a zoomed and panned local PNG, transfer input focus and compare the viewer, image and position before and after returning. Exercise explicit exit, a different file with the same name and source removal separately.
 
+<a id="detached-image-windows"></a>
+
+## R031.3.5 Compare images in separate windows
+
+In Typora, opening an enlarged image creates a separate top-level window for each request. Open different images, or the same image twice, and move each window independently. Each owns its zoom, pan and close action. The original document stays available for reading, scrolling, editing and navigation. Embedded images, expanded local links, file tabs and Git versions keep their own resource resolution. Mermaid diagrams retain their existing diagram viewer.
+
+Open a native window with a random document fragment and hand off the image through a same-origin in-memory channel. Give the image window a draggable title bar, window controls and the existing zoom controls. Transfer temporary blobs in their original encoding, including animation frames, and let the receiving window own their lifetime. Report opening failures or timeouts and release the channel. Once received, the image remains available after its source closes. A reader without native window support keeps the in-place viewer.
+
+Exercise two different images, repeated opens of the same image, independent zoom and pan, switching applications, editing and scrolling the source, and closing the source or one image window. Check local GIFs, still images and versioned images. Record actual Windows window geometry and physical monitor coverage separately.
+
 ## R031 Entry for Zooming In Images
 
 On 2026-09-13, users requested that images be viewed in a magnified manner similar to the existing Mermaid. The native Markdown document content and Git history reading have already displayed images with a 'Full Screen View' button, shared with the chart viewer. The search preview currently filters images, and this change does not alter its resource loading rules; images that are not loaded or damaged do not provide invalid entries.

@@ -35,8 +35,10 @@
     await wait('Image fits its own column', () => left.clientWidth>0 && left.clientWidth<=left.closest('.markdown-diff-cell').clientWidth);
     await pause(200);
     left.dispatchEvent(new MouseEvent('dblclick',{button:0,bubbles:true,composed:true}));
-    await wait('Shared fullscreen viewer opens the index image', () => document.querySelector('.reading-media-viewer img')?.naturalWidth===210);
-    window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    const qa=window.media_window_qa,index_window=await qa.next();
+    if ((await qa.call(index_window,'snapshot')).width!==210) throw Error('Independent window received the wrong index image');
+    await qa.close(index_window,true);
+    checks.push('Independent image window displays the index bytes');
     await compare(commit,'INDEX',170,210);
     write(file,'# Review\n\n```mermaid\nsequenceDiagram\nA->>B: Hello\n```\n');
     await panel.workbench.open_file({path:file,status:'M'},'INDEX','WORKTREE');
@@ -103,8 +105,10 @@
     surface_tall.querySelector('[data-action=fit]').click();
 
     await pause(80);standalone()[0].dispatchEvent(new MouseEvent('dblclick',{button:0,bubbles:true}));
-    await wait('Standalone PNG opens the shared fullscreen viewer',()=>document.querySelector('.reading-media-viewer img')?.naturalWidth===37);
-    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    const image_window=await qa.next();
+    if ((await qa.call(image_window,'snapshot')).width!==37) throw Error('Standalone PNG opened the wrong image');
+    await qa.close(image_window,true);
+    checks.push('Standalone PNG opens and closes its independent window');
     await files.open_file(path.join(root,asset),{preview:true});
     await wait('Explorer preview decodes SVG',()=>widths()==='290');
     await files.open_file(path.join(root,asset),{source:true});

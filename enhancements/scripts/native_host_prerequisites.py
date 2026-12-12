@@ -28,7 +28,10 @@ PLUGIN_ARCHIVES = {
 }
 NIGHT_SHA256 = '8a88f1e138d30240234cdfd50fe7e7efc393dda4de4ff4284e6fa2aedb6b5f25'
 EARLY_FIXTURES = {'terminal_scrollbar_native.js': 'terminal_scrollbar_setup.js',
-                  'terminal_scrollback_native.js': 'terminal_scrollback_setup.js'}
+                  'terminal_scrollback_native.js': 'terminal_scrollback_setup.js',
+                  'media_window_focus_native.js': 'media_window_native_probe.js',
+                  'animated_images_native.js': 'media_window_native_probe.js',
+                  'git_images_native.js': 'media_window_native_probe.js'}
 
 
 def digest(file):

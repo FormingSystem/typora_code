@@ -52,7 +52,14 @@ ctx.onLoad({filter:/\.ts$/},args=>{let contents=fs.readFileSync(args.path,'utf8'
 ctx.onLoad({filter:/\.scss$/},args=>{css_files.add(args.path);return{contents:'',loader:'js'};});
 }}],logLevel:'warning'});
 const source=result.outputFiles[0].text;
-const bootstrap=`(()=>{const key=Symbol.for('typora-code:workspace');if(window[key])return;let resolve_ready,reject_ready;const ready=new Promise((resolve,reject)=>{resolve_ready=resolve;reject_ready=reject});window[key]={ready};(async()=>{const started=Date.now();while(!window.File||!window.reqnode||!window._options||!window.editor||!window.$||!window.editor.writingArea?.isConnected||!document.querySelector('#sidebar-content')||!document.body||document.readyState==='loading'){if(Date.now()-started>15000)throw new Error('Typora Code host initialization timed out');await new Promise(resolve=>setTimeout(resolve,10));}for(const link of document.querySelectorAll('link[data-typora-code-style]')){while(!link.sheet){if(Date.now()-started>15000)throw new Error('Typora Code stylesheet failed: '+link.href);await new Promise(resolve=>setTimeout(resolve,10));}}\n${source}\nawait workspace_core_module.initialize();resolve_ready();})().catch(error=>{document.documentElement.dataset.typoraCodeStartup='error';console.error(error);reject_ready(error);});})();`;
+const intent=await build({stdin:{contents:'export {image_window_token} from "./workspace_window_intent";',
+  resolveDir:path.resolve(import.meta.dirname,'../src')},bundle:true,write:false,format:'iife',globalName:'window_intent'});
+
+const bootstrap=`(()=>{const key=Symbol.for('typora-code:workspace');if(window[key])return;let resolve_ready,reject_ready;const ready=new Promise((resolve,reject)=>{resolve_ready=resolve;reject_ready=reject});window[key]={ready};(async()=>{const started=Date.now();while(!window.File||!window.reqnode||!window._options||!window.editor||!window.$||!window.editor.writingArea?.isConnected||!document.querySelector('#sidebar-content')||!document.body||document.readyState==='loading'){if(Date.now()-started>15000)throw new Error('Typora Code host initialization timed out');await new Promise(resolve=>setTimeout(resolve,10));}
+${intent.outputFiles[0].text}
+const token=window_intent.image_window_token(window._options.initFilePath,window._options.initAnchor||'');
+if(token){document.documentElement.dataset.typoraCodeImageToken=token;resolve_ready();return;}
+for(const link of document.querySelectorAll('link[data-typora-code-style]')){while(!link.sheet){if(Date.now()-started>15000)throw new Error('Typora Code stylesheet failed: '+link.href);await new Promise(resolve=>setTimeout(resolve,10));}}\n${source}\nawait workspace_core_module.initialize();resolve_ready();})().catch(error=>{document.documentElement.dataset.typoraCodeStartup='error';console.error(error);reject_ready(error);});})();`;
 const license='/*! Typora Code workspace core, derived from Typora Community Plugin 2.10.15.\n'+fs.readFileSync(path.join(base,'LICENSE.md'),'utf8')+'\n*/\n';
 fs.writeFileSync(path.join(dist,'workspace_core.js'),license+bootstrap,'utf8');
 const ordered_css=core_style_entries.map(name=>path.join(base,name));

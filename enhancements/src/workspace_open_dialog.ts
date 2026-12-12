@@ -1,3 +1,4 @@
+import {open_workspace_window} from "./workspace_native_window";
 import {workspace_text} from "./workspace_i18n";
 import type {workspace_file_host} from "./workspace_files";
 import {active_remote_files,remote_files_for,select_remote_files} from './remote_workspace_files';
@@ -10,14 +11,6 @@ type open_dialog_runtime = {
   JSBridge?: {invoke(name:string, ...args:unknown[]):Promise<any>};
   File?: {setMountFolder?(path:string):void;editor?:{library?:{onRootChanged?:(path?:string,skip_recent?:boolean)=>unknown}}};
 };
-
-/** The folder opening and tag transfer share the native main process entry; the editor app.openFile only handles tag navigation. */
-export async function open_workspace_window(root:string,anchor="#"):Promise<unknown>{
-  const runtime=window as unknown as open_dialog_runtime;
-  if(!runtime.JSBridge?.invoke)throw new Error(workspace_text("open_dialog_the_current_host_does_not_provide_a_new_window_entry"));
-  if(!anchor.startsWith("#")||/[\u0000-\u0020]/u.test(anchor))throw new Error(workspace_text("open_dialog_the_new_window_anchor_must_be_a_safe_in_page_fragment"));
-  return runtime.JSBridge.invoke("app.openFile",null,{mountFolder:root,anchor});
-}
 
 /** The Typora 1.14.9 ClientCommand.open/openFolder use the same system selection window. */
 export function bind_workspace_open_dialog(files:workspace_file_host, changed:()=>void, sessions:Pick<ReturnType<typeof bind_workspace_sessions>,"ready"|"suspend"|"resume">,open_recent_folder?:(path:string)=>Promise<unknown>) {

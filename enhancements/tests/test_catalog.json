@@ -10611,6 +10611,51 @@
       "timeout_ms": 180000
     },
     {
+      "id": "TC-image-window-intent-001",
+      "domain": "reading",
+      "level": "unit",
+      "purpose": "implementation",
+      "requirements": ["R031.3.5"],
+      "design": "docs/reading_media_viewer.md#detached-image-windows",
+      "implementation": ["enhancements/src/workspace_window_intent.ts"],
+      "related_modules": ["reading", "windows"],
+      "script": "enhancements/scripts/test_workspace_window_intent.mjs",
+      "environment": "Node.js",
+      "preconditions": "Installed project dependencies",
+      "steps": ["Check empty and occupied windows against image, document-transfer and ordinary navigation anchors."],
+      "expected": ["Only a complete image-window token on the empty native window starts an image receiver."],
+      "timeout_ms": 60000
+    },
+    {
+      "id": "TC-reading-image-windows-001",
+      "domain": "reading",
+      "level": "functional",
+      "purpose": "implementation",
+      "requirements": ["R031.3.4", "R031.3.5"],
+      "design": "docs/reading_media_viewer.md#detached-image-windows",
+      "implementation": [
+        "enhancements/runtime_head.html",
+        "enhancements/src/workspace_native_window.ts",
+        "enhancements/src/reading_image_window.ts",
+        "enhancements/src/reading_image_viewer.ts",
+        "enhancements/src/workspace_preview_image.ts",
+        "enhancements/src/reading_media_viewport.ts"
+      ],
+      "related_modules": ["reading", "windows", "preview"],
+      "script": "enhancements/scripts/test_reading_image_windows.cjs",
+      "environment": "Isolated hidden Electron windows and the host window command adapter",
+      "preconditions": "Installed project dependencies and the animated GIF fixture",
+      "steps": [
+        "Open the same embedded PNG twice and a separate GIF preview. Resize, zoom and pan one viewer, type and scroll in the source, then close one viewer and the source.",
+        "Inspect the remaining image and animation, close one viewer with Escape, reject a host open request and start a receiver with no sender."
+      ],
+      "expected": [
+        "Three distinct Chromium windows retain their own geometry and zoom. Only the chosen viewer closes. The GIF continues painting both frames after the source releases its Blob URL.",
+        "The source accepts normal input, failed requests leave existing readers intact and an orphan receiver terminates the handoff."
+      ],
+      "timeout_ms": 180000
+    },
+    {
       "id": "TC-animated-images-native-001",
       "domain": "reading",
       "level": "system",
@@ -10619,7 +10664,8 @@
         "R031.3",
         "R031.3.1",
         "R031.3.2",
-        "R031.3.3"
+        "R031.3.3",
+        "R031.3.5"
       ],
       "design": "docs/reading_media_viewer.md#linked-image-minimap",
       "implementation": [
@@ -10667,10 +10713,12 @@
       "level": "system",
       "purpose": "implementation",
       "requirements": [
-        "R031.3.4"
+        "R031.3.4",
+        "R031.3.5"
       ],
-      "design": "docs/reading_media_viewer.md#fullscreen-app-switch",
+      "design": "docs/reading_media_viewer.md#detached-image-windows",
       "implementation": [
+        "enhancements/src/reading_image_window.ts",
         "enhancements/src/reading_media_viewer.ts",
         "enhancements/src/reading_image_viewer.ts",
         "enhancements/src/workspace_preview_image.ts",
@@ -10690,10 +10738,11 @@
         "Isolated installation and a separate process on the fixture desktop."
       ],
       "steps": [
-        "Enlarge and pan an embedded PNG, a Markdown image link and an independent image tab. Transfer focus to the other process, activate Typora again and explicitly exit the viewer."
+        "Open the same and different images in three native windows. Move an image window, transfer operating-system focus to another process and back, and verify its zoom and pan.",
+        "Scroll, edit and save in the source, close one image window and the source, then interact with the remaining windows."
       ],
       "expected": [
-        "The other process acquires focus, then Typora regains it. Each fullscreen viewer retains its image, zoom and pan until explicitly closed. The source document remains intact."
+        "Each top-level image window owns its position, zoom, pan and close action. The other process receives focus and the image is preserved on return. The Markdown contains only the deliberate edit, and closing its window leaves the remaining image viewers usable."
       ],
       "timeout_ms": 180000,
       "platform": "win32"
@@ -10859,6 +10908,7 @@
       "requirements": [
         "R034.12",
         "R031.8",
+        "R031.3.5",
         "R088"
       ],
       "design": "docs/git_markdown_diff.md",

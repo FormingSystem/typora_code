@@ -3,6 +3,7 @@ import css from './workspace_preview_image.css';
 import {workspace_element as el} from './workspace_widgets';
 import {mount_reading_media_viewport} from "./reading_media_viewport";
 import {open_reading_media} from './reading_media_viewer';
+import {try_open_image_window} from './reading_image_window';
 import {workspace_text} from './workspace_i18n';
 
 /** Keep original encoded frames; browser image decoding owns animation timing. */
@@ -30,6 +31,7 @@ export function create_preview_image(bytes:Uint8Array|Blob,mime:string,label:str
   });
   const open=()=>{
     if(disposed||!image.complete||!image.naturalWidth)return;
+    if(try_open_image_window(image,label))return;
     close_viewer?.(false);const copy=new Image();copy.alt=label;copy.draggable=false;
     close_viewer=open_reading_media({content:copy,source:image,width:image.naturalWidth,height:image.naturalHeight,label,initial_fit:true});copy.src=url;
   };

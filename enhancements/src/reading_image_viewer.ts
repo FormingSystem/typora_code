@@ -4,6 +4,7 @@ import {bind_reading_image_selection} from "./reading_image_selection";
 import {create_reading_image_controls} from "./reading_image_controls";
 import {reading_image_container} from "./reading_image_dimensions";
 import {open_reading_media} from "./reading_media_viewer";
+import {can_open_image_window,try_open_image_window} from "./reading_image_window";
 import {bind_reading_media_entries,type reading_media_entry} from "./reading_media_entry";
 import type * as native_links from "./reading_native_image_links";
 
@@ -41,6 +42,8 @@ export function bind_reading_images(root:HTMLElement,selector="img",links?:linke
     const {image,control}=entry,url=image_url(image);
     if(!url)return;
     control.collapse();close_session();
+    const label=source instanceof HTMLAnchorElement?source.textContent?.trim():image.alt;
+    if(try_open_image_window(image,label||""))return;
     const copy=new Image();
     copy.alt=source instanceof HTMLAnchorElement?source.textContent?.trim()||"":image.alt;
     copy.draggable=false;
@@ -58,6 +61,7 @@ export function bind_reading_images(root:HTMLElement,selector="img",links?:linke
     const control=controls.add({
       source,host:source,bounds:projection?()=>projection()?.frame_bounds:undefined,
       label:alt?workspace_text("reading_image_viewer_view_image_in_full_screen_0c6eb1c6",{value_0:alt}):workspace_text("reading_image_viewer_view_image_in_full_screen_376a36ca"),
+      caption:can_open_image_window()?workspace_text("reading_image_open_window"):undefined,
       button_class:"reading-image-open",controls:extras.controls,refresh_controls:extras.refresh,
       cancel_controls:extras.cancel,open:()=>open(source)
     });

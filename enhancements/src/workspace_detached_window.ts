@@ -1,5 +1,5 @@
 import {workspace_text} from "./workspace_i18n";
-import {open_workspace_window} from "./workspace_open_dialog";
+import {open_workspace_window} from "./workspace_native_window";
 import type {graph_leaf} from "./git_graph_host";
 import type {workspace_file_host} from "./workspace_files";
 import {TRANSFER_WINDOW_ANCHOR_PREFIX as WINDOW_ANCHOR_PREFIX, TRANSFER_TOKEN_PATTERN as TOKEN_PATTERN, window_transfer_token} from "./workspace_window_intent";

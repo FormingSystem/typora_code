@@ -78,6 +78,7 @@ const ui_tests = Object.freeze([
   "test_reading_code_geometry.cjs",
   "test_reading_code_wheel.cjs",
   "test_reading_media_viewer.cjs",
+  "test_reading_image_windows.cjs",
   "test_workspace_startup.cjs",
   "test_workspace_breadcrumbs.cjs",
   "test_reading_minimap.cjs",

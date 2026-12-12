@@ -5,12 +5,12 @@
  root.dataset.typoraCodePresentation='loading';
  const finish=state=>{root.dataset.typoraCodePresentation=state;observer.disconnect();clearTimeout(deadline);};
  const observer=new MutationObserver(()=>{
-  if(root.dataset.typoraCodeStartup==='error'||root.dataset.linuxNoteTyporaEnhancements==='failed')finish('error');
-  else if(root.dataset.linuxNoteWorkspaceBrowser==='ready')finish('ready');
+  if(root.dataset.typoraCodeStartup==='error'||root.dataset.linuxNoteTyporaEnhancements==='failed'||root.dataset.typoraCodeImageWindow==='error')finish('error');
+  else if(root.dataset.typoraCodeImageWindow==='ready' || root.dataset.linuxNoteWorkspaceBrowser==='ready')finish('ready');
  });
- observer.observe(root,{attributes:true,attributeFilter:['data-typora-code-startup','data-linux-note-typora-enhancements','data-linux-note-workspace-browser']});
+ observer.observe(root,{attributes:true,attributeFilter:['data-typora-code-startup','data-linux-note-typora-enhancements','data-linux-note-workspace-browser','data-typora-code-image-window']});
  // Match the core initialization deadline; on timeout, restore the usable native interface.
- const deadline=setTimeout(()=>finish('error'),15000);
+ const deadline=setTimeout(()=>{if(root.dataset.typoraCodeImageWindow!=='loading')finish('error');},15000);
 })();
 </script>
 <link id="typora-code-core-styles" rel="stylesheet" data-typora-code-style href="typora://app/userData/typora_code/workspace_core.css">

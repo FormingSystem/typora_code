@@ -7,7 +7,7 @@ import {reading_viewport_bounds} from "./reading_viewport";
 import {git_icon,type git_icon_name} from "./git_icons";
 import css from "./reading_media_entry.css";
 
-type entry_options={bounds?:()=>DOMRectReadOnly|undefined;source:HTMLElement|SVGSVGElement;host:Element;label:string;button_class:string;open:()=>void;icon?:git_icon_name;compact?:boolean;controls?:HTMLElement[];controls_label?:string;refresh_controls?:()=>void;cancel_controls?:()=>boolean};
+type entry_options={bounds?:()=>DOMRectReadOnly|undefined;source:HTMLElement|SVGSVGElement;host:Element;label:string;caption?:string;button_class:string;open:()=>void;icon?:git_icon_name;compact?:boolean;controls?:HTMLElement[];controls_label?:string;refresh_controls?:()=>void;cancel_controls?:()=>boolean};
 type entry_anchor={left:number;top:number};
 type entry_state={options:entry_options;toolbar:HTMLElement;enabled:boolean;events:AbortController;anchor?:entry_anchor;panel?:HTMLElement;close_controls?:()=>void};
 export type reading_media_entry={button:HTMLButtonElement;source:Element;reveal(value:boolean):void;reposition():void;set_enabled(value:boolean):void;collapse():void;dispose():void};
@@ -102,7 +102,7 @@ export function bind_reading_media_entries(root:HTMLElement|ShadowRoot=document.
   return {
     add(options:entry_options):reading_media_entry{
       const toolbar=el("div","reading-media-entry"+(options.compact?" is-compact":"")),button=el("button",`reading-media-open ${options.button_class}`);
-      button.type="button";button.hidden=true;button.title=options.label;button.setAttribute("aria-label",options.label);button.append(git_icon(options.icon||"screen-full"));if(!options.compact)button.append(el("span","",workspace_text("reading_media_entry_view_in_full_screen")));toolbar.append(button);layer.append(toolbar);
+      button.type="button";button.hidden=true;button.title=options.label;button.setAttribute("aria-label",options.label);button.append(git_icon(options.icon||"screen-full"));if(!options.compact)button.append(el("span","",options.caption??workspace_text("reading_media_entry_view_in_full_screen")));toolbar.append(button);layer.append(toolbar);
       const entry_events=new AbortController();
       const state:entry_state={options,toolbar,enabled:true,events:entry_events};
       if(options.controls){

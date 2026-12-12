@@ -12,15 +12,17 @@
   const text='# Animation\n\n![Local](动图%20space.gif)\n\n![Remote]('+remote+')\n\n[Local link](动图%20space.gif)\n\n[Web link]('+remote+')\n';fs.writeFileSync(source,text);
   const core=window[Symbol.for('typora-code:workspace')],files=core.app[Symbol.for('linux-note.workspace-files@v1')].host;
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')),'window prepared');await files.open_file(source);await wait(()=>document.querySelectorAll('#write img').length===2&&[...document.querySelectorAll('#write img')].every(image=>image.complete&&image.naturalWidth===32),'native document GIFs');await pause(400);
-  const screenshot=async stage=>{
-   fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage}));await wait(()=>{try{return JSON.parse(fs.readFileSync(path.join(base,'capture_done.json'),'utf8').replace(/^\uFEFF/,'' )).stage===stage;}catch{return false;}},'capture '+stage,600);
+  const screenshot=async (stage,hwnd)=>{
+   fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage,hwnd}));await wait(()=>{try{return JSON.parse(fs.readFileSync(path.join(base,'capture_done.json'),'utf8').replace(/^\uFEFF/,'' )).stage===stage;}catch{return false;}},'capture '+stage,600);
    const name=fs.readdirSync(base).find(name=>name.startsWith('stage_'+stage+'_')&&name.endsWith('.png'));if(!name)throw Error('Missing screenshot '+stage);
    const image=reqnode('electron').nativeImage.createFromPath(path.join(base,name));
    return {size:image.getSize(),bitmap:image.toBitmap()};
   };
   const capture=async(stage,element)=>{
-   const rect=element.getBoundingClientRect(),x=(rect.left+rect.width/2)/innerWidth,y=(rect.top+rect.height/2)/innerHeight;
-   const {size,bitmap}=await screenshot(stage),offset=(Math.floor(y*size.height)*size.width+Math.floor(x*size.width))*4;
+   const detached=typeof element==='string'?await window.media_window_qa.call(element,'snapshot'):null;
+   const rect=detached?detached.image:element.getBoundingClientRect(),viewport=detached?.viewport||[innerWidth,innerHeight];
+   const x=(rect.left+rect.width/2)/viewport[0],y=(rect.top+rect.height/2)/viewport[1];
+   const {size,bitmap}=await screenshot(stage,detached?.hwnd),offset=(Math.floor(y*size.height)*size.width+Math.floor(x*size.width))*4;
    return [...bitmap.subarray(offset,offset+3)];
   };
   function solid_frame(row,shot){
@@ -76,12 +78,14 @@
   assert(fs.readFileSync(path.join(media,'demo.gif')).equals(gif),'original GIF bytes survive edit, save and switch');
   await files.open_file(source);await wait(()=>document.querySelectorAll('#write img').length===2&&[...document.querySelectorAll('#write img')].every(image=>image.complete&&image.naturalWidth===32),'restore original document GIFs');
   await animated('document_local',document.querySelectorAll('#write img')[0]);await animated('document_http',document.querySelectorAll('#write img')[1]);
-  document.querySelector('#write img').dispatchEvent(new MouseEvent('dblclick',{bubbles:true,button:0}));await wait(()=>document.querySelector('.reading-media-content img')?.naturalWidth===32,'full-screen ready');await animated('document_fullscreen',document.querySelector('.reading-media-content img'));document.querySelector('.reading-media-viewer [data-action="close"]').click();
+  document.querySelector('#write img').dispatchEvent(new MouseEvent('dblclick',{bubbles:true,button:0}));const qa=window.media_window_qa,document_image=await qa.next();
+  await animated('document_fullscreen',document_image);await qa.close(document_image);
   const pick=index=>{const link=[...document.querySelectorAll('#write a[href]')].filter(link=>!link.querySelector('img'))[index];link.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true,button:0}));const range=document.createRange();range.selectNodeContents(link);getSelection().removeAllRanges();getSelection().addRange(range);document.dispatchEvent(new Event('selectionchange'));};
   const visible_panel=()=>[...document.querySelectorAll('.workspace-link-dock .workspace-link-preview')].find(surface=>surface.getClientRects().length);
   pick(0);await wait(()=>['ready','error'].includes(visible_panel()?.dataset.state),'local preview settles');
   const panel=visible_panel();assert(!!panel.querySelector('.workspace-preview-image img'),'local image link enters image preview: '+panel.textContent);await animated('linked_local',panel.querySelector('.workspace-preview-image img'));
-  assert(panel.querySelector('[data-preview-find-open]').disabled,'image search is disabled');panel.querySelector('.workspace-preview-image img').dispatchEvent(new MouseEvent('dblclick',{bubbles:true,button:0}));await wait(()=>document.querySelector('.reading-media-content img')?.naturalWidth===32,'linked full-screen');await animated('linked_fullscreen',document.querySelector('.reading-media-content img'));document.querySelector('.reading-media-viewer [data-action="zoom-in"]').click();await animated('linked_zoom',document.querySelector('.reading-media-content img'));document.querySelector('.reading-media-viewer [data-action="close"]').click();
+  assert(panel.querySelector('[data-preview-find-open]').disabled,'image search is disabled');panel.querySelector('.workspace-preview-image img').dispatchEvent(new MouseEvent('dblclick',{bubbles:true,button:0}));const linked_image=await qa.next();
+  await animated('linked_fullscreen',linked_image);await qa.call(linked_image,'zoom-in');await animated('linked_zoom',linked_image);await qa.close(linked_image);
   pick(1);await wait(()=>visible_panel()?.querySelector('webview')?.dataset.loadState==='loaded','HTTP image guest');const web_panel=visible_panel();await animated('linked_http',web_panel.querySelector('webview'));
   web_panel.querySelector('[aria-label="关闭链接预览"]').click();assert(!File.changeCounter.isDocumentEdited()&&fs.readFileSync(source,'utf8')===text&&fs.readFileSync(target).equals(gif),'document and GIF bytes unchanged');
   const workspace=core.app.workspace;
@@ -221,12 +225,11 @@
     assert(scaled.css_width>100&&scaled.css_width<initial.css_width*.75,'the linked PNG visible pixels shrink after changing its scale');
     change_scale(previous);
     await click_button(bar.querySelector('.reading-image-open'));
-    const full=()=>document.querySelector('.reading-media-viewer .reading-media-content img');
-    await wait(()=>full()?.naturalWidth===2048,'the linked PNG opens in the full-screen viewer');
-    const actual=Buffer.from(await (await fetch(full().src)).arrayBuffer());
-    assert(actual.equals(fs.readFileSync(path.join(root,'media/brand.png'))),'full-screen viewer receives the original linked PNG bytes');
-    await click_button(document.querySelector('.reading-media-viewer [data-action="close"]'));
-    await wait(()=>!full(),'closing full-screen restores the linked document');
+    const detached=await qa.next(),state=await qa.call(detached,'snapshot');
+    assert(state.width===2048,'the linked PNG opens in an independent image window');
+    const expected_hash=reqnode('crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'media/brand.png'))).digest('hex');
+    assert(await qa.call(detached,'sha256')===expected_hash,'the independent viewer receives the original linked PNG bytes');
+    await qa.close(detached);
     assert(!File.changeCounter.isDocumentEdited(),'linked image controls preserve the clean native Markdown');
   }
   async function check_linked_brand_images() {

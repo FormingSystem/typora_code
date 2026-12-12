@@ -1242,17 +1242,37 @@
     "en": "Copy failed, please retry",
     "zh_cn": "复制失败，请重试"
   },
+  "reading_image_open_window": {
+    "en": "Open in new window",
+    "zh_cn": "新窗口查看"
+  },
+  "reading_image_window_title": {
+    "en": "Image",
+    "zh_cn": "图片"
+  },
+  "reading_image_close_window": {
+    "en": "Close image window",
+    "zh_cn": "关闭图片窗口"
+  },
+  "reading_image_window_unavailable": {
+    "en": "The image window could not open. Open the image again.",
+    "zh_cn": "图片窗口未能打开，请重新打开图片。"
+  },
+  "reading_image_window_loading": {
+    "en": "Opening image…",
+    "zh_cn": "正在打开图片…"
+  },
   "reading_image_viewer_view_image_in_full_screen": {
-    "en": "View image in full screen",
-    "zh_cn": "图片全屏查看"
+    "en": "Enlarge image",
+    "zh_cn": "放大查看图片"
   },
   "reading_image_viewer_view_image_in_full_screen_0c6eb1c6": {
-    "en": "View image in full screen: {value_0}",
-    "zh_cn": "全屏查看图片：{value_0}"
+    "en": "Enlarge image: {value_0}",
+    "zh_cn": "放大查看图片：{value_0}"
   },
   "reading_image_viewer_view_image_in_full_screen_376a36ca": {
-    "en": "View image in full screen",
-    "zh_cn": "全屏查看图片"
+    "en": "Enlarge image",
+    "zh_cn": "放大查看图片"
   },
   "reading_link_hover_undefined_link": {
     "en": "Undefined link",

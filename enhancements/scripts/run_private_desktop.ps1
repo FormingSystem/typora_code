@@ -3,6 +3,7 @@ param([Parameter(Mandatory=$true)][string]$case_root, [int]$wait_ms=60000, [swit
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Windows.Forms
 $case_root = [IO.Path]::GetFullPath($case_root)
 $evidence_root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../.cache/issue_tracking/native'))
 if (!$case_root.StartsWith($evidence_root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $case_root 'setup.json'))) { throw 'Expected prepared private native fixture under repository evidence root' }
@@ -229,20 +230,40 @@ try {
   $input_path=Join-Path $case_root 'native_input_request.json'
   if(Test-Path -LiteralPath $input_path) {
    try {$input_request=Get-Content -LiteralPath $input_path -Raw -Encoding utf8 | ConvertFrom-Json} catch {$input_request=$null}
-   if($input_request -and $input_request.id -ne $last_input_id -and $input_request.kind -in @('wheel','move','click','ctrl_click','drag','text','key','save_key','go_line_key','switch_application') -and $input_request.width -gt 0 -and $input_request.height -gt 0) {
+   if($input_request -and $input_request.id -ne $last_input_id -and $input_request.kind -in @('wheel','move','click','ctrl_click','drag','text','key','save_key','go_line_key','switch_application','inspect_window','move_window','focus_window') -and $input_request.width -gt 0 -and $input_request.height -gt 0) {
     $delivered=$false
+    $window_details=$null
     $input_window=[isolated_desktop+enum_windows]{param($hwnd,$state)
      $owner=[uint32]0;[void][isolated_desktop]::GetWindowThreadProcessId($hwnd,[ref]$owner)
      $title=[Text.StringBuilder]::new(1024);[void][isolated_desktop]::GetWindowText($hwnd,$title,1024)
-     if($owner -eq $info.pid -and $title.ToString().EndsWith(' - Typora')) {
+     $matches=if($input_request.hwnd){$hwnd.ToInt64() -eq $input_request.hwnd}elseif($input_request.window_title){$title.ToString() -ceq $input_request.window_title}else{$title.ToString().EndsWith(' - Typora')}
+     if($owner -eq $info.pid -and $matches) {
       # Renderer coordinates cover the client area, excluding the native window frame.
       $bounds=New-Object isolated_desktop+rect;[void][isolated_desktop]::GetClientRect($hwnd,[ref]$bounds)
       $client_origin=New-Object isolated_desktop+point;[void][isolated_desktop]::ClientToScreen($hwnd,[ref]$client_origin)
       $bounds.right+=$client_origin.x;$bounds.bottom+=$client_origin.y;$bounds.left=$client_origin.x;$bounds.top=$client_origin.y
       $x=[int]($bounds.left+$input_request.x*($bounds.right-$bounds.left)/$input_request.width)
       $y=[int]($bounds.top+$input_request.y*($bounds.bottom-$bounds.top)/$input_request.height)
-      if($focus_keyboard -and $input_request.kind -in @('text','key','save_key','go_line_key') -and ![isolated_desktop]::focus_document($desktop,$hwnd)){return $true}
-      if($input_request.kind -eq 'switch_application') {
+      if(($focus_keyboard -or $input_request.hwnd) -and $input_request.kind -in @('text','key','save_key','go_line_key') -and ![isolated_desktop]::focus_document($desktop,$hwnd)){return $true}
+      if($input_request.kind -in @('inspect_window','move_window')) {
+       $outer=New-Object isolated_desktop+rect
+       [void][isolated_desktop]::GetWindowRect($hwnd,[ref]$outer)
+       $displays=[Windows.Forms.Screen]::AllScreens
+       $screen=[Windows.Forms.Screen]::FromHandle($hwnd)
+       if($input_request.kind -eq 'move_window' -and $input_request.hwnd) {
+        $other=$displays | Where-Object {$_.DeviceName -ne $screen.DeviceName} | Select-Object -First 1
+        $left=if($other){$other.WorkingArea.Left+16}else{$outer.left+120}
+        $top=if($other){$other.WorkingArea.Top+16}else{$outer.top+80}
+        [void][isolated_desktop]::MoveWindow($hwnd,$left,$top,$outer.right-$outer.left,$outer.bottom-$outer.top,$true)
+        [void][isolated_desktop]::GetWindowRect($hwnd,[ref]$outer)
+       }
+       $hit=[IntPtr]::Zero
+       [void][isolated_desktop]::SendMessageTimeout($hwnd,0x84,[IntPtr]::Zero,[IntPtr]::new(($y -shl 16) -bor ($x -band 0xffff)),2,1500,[ref]$hit)
+       $script:window_details=@{hwnd=$hwnd.ToInt64();x=$outer.left;y=$outer.top;hit=$hit.ToInt32();screens=$displays.Count;screen=[Windows.Forms.Screen]::FromHandle($hwnd).DeviceName}
+       $script:delivered=$true
+      } elseif($input_request.kind -eq 'focus_window') {
+       $script:delivered=[isolated_desktop]::focus_document($desktop,$hwnd)
+      } elseif($input_request.kind -eq 'switch_application') {
        $script:delivered=[isolated_desktop]::switch_application($desktop,$hwnd)
       } elseif($input_request.kind -in @('save_key','go_line_key')) {
        $script:delivered=[isolated_desktop]::send_control_key($desktop,$hwnd,$(if($input_request.kind -eq 'save_key'){0x53}else{0x47}),$(if($input_request.kind -eq 'save_key'){0x1F}else{0x22}))
@@ -288,7 +309,7 @@ try {
      return $true
     };[void][isolated_desktop]::EnumDesktopWindows($desktop,$input_window,[IntPtr]::Zero)
     $last_input_id=$input_request.id
-    @{id=$last_input_id;delivered=$delivered}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $case_root 'native_input_result.json') -Encoding utf8
+    @{id=$last_input_id;delivered=$delivered;window=$window_details}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $case_root 'native_input_result.json') -Encoding utf8
    }
   }
   $request_path=Join-Path $case_root 'capture_request.json'
@@ -300,7 +321,8 @@ try {
      $owner=[uint32]0;[void][isolated_desktop]::GetWindowThreadProcessId($hwnd,[ref]$owner)
      if($owner -eq $info.pid) {
       $title=[Text.StringBuilder]::new(1024);[void][isolated_desktop]::GetWindowText($hwnd,$title,1024)
-      if($title.ToString().EndsWith(' - Typora')) {
+      $matches=if($request.hwnd){$hwnd.ToInt64() -eq $request.hwnd}else{$title.ToString().EndsWith(' - Typora')}
+      if($matches) {
        $bounds=New-Object isolated_desktop+rect;[void][isolated_desktop]::GetWindowRect($hwnd,[ref]$bounds)
        $bitmap=[Drawing.Bitmap]::new($bounds.right-$bounds.left,$bounds.bottom-$bounds.top)
        $graphics=[Drawing.Graphics]::FromImage($bitmap);$dc=$graphics.GetHdc()
