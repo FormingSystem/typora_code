@@ -22,7 +22,46 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 */
-(()=>{const key=Symbol.for('typora-code:workspace');if(window[key])return;let resolve_ready,reject_ready;const ready=new Promise((resolve,reject)=>{resolve_ready=resolve;reject_ready=reject});window[key]={ready};(async()=>{const started=Date.now();while(!window.File||!window.reqnode||!window._options||!window.editor||!window.$||!window.editor.writingArea?.isConnected||!document.querySelector('#sidebar-content')||!document.body||document.readyState==='loading'){if(Date.now()-started>15000)throw new Error('Typora Code host initialization timed out');await new Promise(resolve=>setTimeout(resolve,10));}for(const link of document.querySelectorAll('link[data-typora-code-style]')){while(!link.sheet){if(Date.now()-started>15000)throw new Error('Typora Code stylesheet failed: '+link.href);await new Promise(resolve=>setTimeout(resolve,10));}}
+(()=>{const key=Symbol.for('typora-code:workspace');if(window[key])return;let resolve_ready,reject_ready;const ready=new Promise((resolve,reject)=>{resolve_ready=resolve;reject_ready=reject});window[key]={ready};(async()=>{const started=Date.now();while(!window.File||!window.reqnode||!window._options||!window.editor||!window.$||!window.editor.writingArea?.isConnected||!document.querySelector('#sidebar-content')||!document.body||document.readyState==='loading'){if(Date.now()-started>15000)throw new Error('Typora Code host initialization timed out');await new Promise(resolve=>setTimeout(resolve,10));}
+var window_intent = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // <stdin>
+  var stdin_exports = {};
+  __export(stdin_exports, {
+    image_window_token: () => image_window_token
+  });
+
+  // src/workspace_window_intent.ts
+  var TRANSFER_TOKEN_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+  var IMAGE_WINDOW_ANCHOR_PREFIX = "#typora-code-image-";
+  function image_window_token(initial_file, anchor) {
+    if (initial_file || !anchor.startsWith(IMAGE_WINDOW_ANCHOR_PREFIX)) return "";
+    const token = anchor.slice(IMAGE_WINDOW_ANCHOR_PREFIX.length);
+    return TRANSFER_TOKEN_PATTERN.test(token) ? token : "";
+  }
+  return __toCommonJS(stdin_exports);
+})();
+
+const token=window_intent.image_window_token(window._options.initFilePath,window._options.initAnchor||'');
+if(token){document.documentElement.dataset.typoraCodeImageToken=token;resolve_ready();return;}
+for(const link of document.querySelectorAll('link[data-typora-code-style]')){while(!link.sheet){if(Date.now()-started>15000)throw new Error('Typora Code stylesheet failed: '+link.href);await new Promise(resolve=>setTimeout(resolve,10));}}
 var workspace_core_module = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;

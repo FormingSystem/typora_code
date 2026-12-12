@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026121202,
+      "version": "2026.12.12.2",
+      "date": "2026-12-12",
+      "notes": [
+        "放大图片会打开独立查看窗口。可以在另一个显示器读正文，同时打开多张图分别缩放、拖动和对照。"
+      ],
+      "notes_en": [
+        "Enlarge images in separate windows. Keep reading the document on another display and zoom or pan each image independently for comparison."
+      ]
+    },
+    {
       "sequence": 2026121201,
       "version": "2026.12.12.1",
       "date": "2026-12-12",
