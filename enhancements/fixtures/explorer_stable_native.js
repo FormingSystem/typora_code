@@ -11,22 +11,26 @@
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')),'window ready');
   // R041: isolate the reported tree features without touching the user's tree.
   const recycle_matrix=[];
-  for(const shape of ['short','readonly','dangling_junction','long_path','combined']){
-   for(const provider of ['bridge','electron','bridge_extended','electron_extended']){
-    const target=path.join(base,'workspace','recycle_matrix_'+shape+'_'+provider);fs.mkdirSync(target);
+  const create_recycle_tree=(target,shape)=>{
+    fs.mkdirSync(target);
     fs.writeFileSync(path.join(target,'keep.txt'),'matrix sentinel');
     if(shape==='readonly'||shape==='combined')fs.chmodSync(path.join(target,'keep.txt'),0o444);
     if(shape==='dangling_junction'||shape==='combined')fs.symlinkSync(path.join(base,'absent_target'),path.join(target,'old_link'),'junction');
     let deepest=target;
     if(shape==='long_path'||shape==='combined'){while(deepest.length<310)deepest=path.join(deepest,'nested_segment_0123456789');fs.mkdirSync(deepest,{recursive:true});fs.writeFileSync(path.join(deepest,'object.o'),'long object');}
-    const row={shape,provider,max_length:deepest.length+9};
+    return deepest.length+9;
+  };
+  for(const shape of ['short','readonly','dangling_junction','long_path','combined']){
+   for(const provider of ['bridge','electron','bridge_extended','electron_extended']){
+    const target=path.join(base,'workspace','recycle_matrix_'+shape+'_'+provider);
+    const row={shape,provider,max_length:create_recycle_tree(target,shape)};
     const argument=provider.endsWith('_extended')?path.toNamespacedPath(target):target;
     try{row.result=provider.startsWith('bridge')?await JSBridge.invoke('shell.trashItem',argument):await reqnode('electron').shell.trashItem(argument);}catch(error){row.error={message:String(error),code:error.code};}
     row.exists=fs.existsSync(target);recycle_matrix.push(row);
     fs.writeFileSync(path.join(base,'recycle_matrix.json'),JSON.stringify(recycle_matrix,null,2));
    }
   }
-  for(const row of recycle_matrix){const target=path.join(base,'workspace','recycle_matrix_'+row.shape+'_'+row.provider);if(row.exists&&!(row.shape==='combined'&&row.provider==='bridge'))await fs.promises.rm(target,{recursive:true,force:true,maxRetries:3});}
+  for(const row of recycle_matrix){const target=path.join(base,'workspace','recycle_matrix_'+row.shape+'_'+row.provider);if(row.exists)await fs.promises.rm(target,{recursive:true,force:true,maxRetries:3});}
   reqnode(path.join(_options.userDataPath,'typora_code/assets/update/workspace_update_service.cjs')).check_update=async()=>undefined;
   document.addEventListener('click',event=>input_events.push({trusted:event.isTrusted,ctrl:event.ctrlKey,shift:event.shiftKey,alt:event.altKey,path:event.target.closest?.('[data-path]')?.dataset.path,x:event.clientX,y:event.clientY}),true);
   ClientCommand.setTheme('vscode_default_dark.css','vscode_default_dark.css');await wait(()=>document.documentElement.dataset.workspaceColors==='dark','dark theme applied');
@@ -103,11 +107,20 @@
   const permanent_dialog=()=>document.querySelector('[role=dialog] .git-graph-dialog-footer')?.closest('[role=dialog]');
   const cancel_permanent=async()=>{await wait(()=>permanent_dialog()?.textContent.includes('永久删除'),'permanent confirmation visible');await click(document.querySelector('[role=dialog] .git-graph-dialog-footer button:first-child'));};
   try{
-   const long_target=path.join(directory,'recycle_matrix_combined_bridge'),external_target=path.join(directory,'protected_link_target');fs.mkdirSync(external_target);fs.writeFileSync(path.join(external_target,'keep.txt'),'external target bytes');fs.symlinkSync(external_target,path.join(long_target,'live_link'),'junction');
+   // The real recycle probe can succeed. Exercise refusal on its own tree.
+   const long_target=path.join(directory,'recycle_long_refused');
+   const external_target=path.join(directory,'protected_link_target');
+   create_recycle_tree(long_target,'combined');
+   fs.mkdirSync(external_target);
+   fs.writeFileSync(path.join(external_target,'keep.txt'),'external target bytes');
+   fs.symlinkSync(external_target,path.join(long_target,'live_link'),'junction');
+   refused_target=long_target;
    await select_delete(long_target);await accept_delete();await wait(()=>files.file_operations.state.phase==='failed','long-path recycle failed');await cancel_permanent();assert(fs.existsSync(long_target),'cancel retains long-path directory');
    await select_delete(long_target);await accept_delete();await wait(()=>permanent_dialog()?.textContent.includes('永久删除'),'second permanent confirmation visible');assert(fs.existsSync(long_target),'no permanent deletion before separate acceptance');
    fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage:'permanent_confirmation'}));await pause(500);
    await accept_delete();await wait(()=>!fs.existsSync(long_target)&&!files.file_operations.state.busy,'confirmed permanent deletion completed');assert(files.file_operations.state.phase==='succeeded','permanent task succeeded');assert(fs.readFileSync(path.join(external_target,'keep.txt'),'utf8')==='external target bytes','permanent deletion preserves linked target');
+   refused_target='';
+   assert(trash_calls.filter(target=>target===long_target).length===2,'two controlled refusals before permanent deletion');
    for(const count of [20,100,1000]){
     const target=path.join(directory,'build_recycle_'+String(count).padStart(4,'0'));fs.mkdirSync(target);
     for(let index=0;index<count;index++)fs.writeFileSync(path.join(target,'object_'+index+'.o'),'temporary build object '+index);
