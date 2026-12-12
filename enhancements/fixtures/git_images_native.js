@@ -50,8 +50,15 @@
     const active=()=>app.workspace.activeLeaf.view;
     const standalone=()=>[...active().containerEl.querySelectorAll('.workspace-image-pane img')];
     const widths=()=>standalone().map(node=>node.naturalWidth).join(',');
+    // Decoded dimensions can precede the load handler that mounts the interactive viewport.
+    const ready_images=(count)=> {
+      const images=standalone();
+      return images.length===count&&images.every(image=>image.closest('.reading-media-canvas')&&
+        image.closest('.workspace-preview-image')?.querySelector('.reading-media-toolbar [data-action=reset]'));
+    };
     await panel.workbench.open_file({path:asset,status:'M'},'INDEX','WORKTREE');
     await wait('Standalone Git image diff shows the two correct versions',()=>widths()==='210,290');
+    await wait('Both Git panes have their own zoom controls',()=>ready_images(2));
     await wait('Both images fit the actual editor viewport',()=>standalone().every(image=>image.clientWidth>0&&image.clientWidth<=image.closest('.workspace-image-pane').clientWidth));
     const [index_image,worktree_image]=standalone();
     const surface=index_image.closest('.workspace-preview-image');
@@ -88,6 +95,7 @@
     const untracked='assets/new #图.png';write(untracked,png);
     await panel.workbench.open_default_file({path:untracked,status:'??'},'INDEX','WORKTREE',[]);
     await wait('An untracked PNG opens in a document tab',()=>widths()==='37'&&!active().editor);
+    await wait('The untracked PNG has its own zoom controls',()=>ready_images(1));
     if(!active().menu_entries().some(entry=>entry.title==='使用系统程序打开'||entry.title.toLowerCase().includes('system')))throw Error('System open command missing');
     if(files.can_save_active())throw Error('Image tab exposed text save');
     const tall=standalone()[0], surface_tall=tall.closest('.workspace-preview-image'), scroll_canvas=tall.closest('.reading-media-canvas');
