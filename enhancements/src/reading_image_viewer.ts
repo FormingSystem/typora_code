@@ -14,7 +14,13 @@ type image_entry={
   extras:ReturnType<typeof create_reading_image_controls>;
   url:string;
 };
-const image_url=(image:HTMLImageElement)=>image.complete&&image.naturalWidth&&image.naturalHeight?(image.currentSrc||image.src):"";
+const selected_url=(image:HTMLImageElement)=>image.currentSrc||image.src;
+const image_url=(image:HTMLImageElement)=>image.complete&&image.naturalWidth&&image.naturalHeight?selected_url(image):"";
+
+function image_resource(url:string){
+  // Typora appends a cache timestamp when it refreshes local images on window activation.
+  return /^(?:file|wkfile):/i.test(url)?url.replace(/\?lastModify=\d+$/,""):url;
+}
 
 /** A native embed owns its DOM box. A displayed link owns the decoded image and supplies its painted box. */
 export function bind_reading_images(root:HTMLElement,selector="img",links?:linked_images_port){
@@ -24,7 +30,7 @@ export function bind_reading_images(root:HTMLElement,selector="img",links?:linke
   const blocks=new Map<HTMLElement,HTMLAnchorElement[]>();
   const controller=new AbortController(),{signal}=controller;
   let disposed=false,frame=0,write:HTMLElement|null=null,hovered:image_entry|undefined;
-  let session:{source:HTMLElement;url:string;close:(restore?:boolean)=>void}|undefined;
+  let session:{source:HTMLElement;resource:string;close:(restore?:boolean)=>void}|undefined;
   const close_session=()=>{session?.close(false);session=undefined;};
   const schedule=()=>{if(!disposed&&!frame)frame=requestAnimationFrame(update);};
   const linked=(anchor:HTMLAnchorElement)=>write&&links?links.native_link_image(write,anchor):undefined;
@@ -39,7 +45,7 @@ export function bind_reading_images(root:HTMLElement,selector="img",links?:linke
     copy.alt=source instanceof HTMLAnchorElement?source.textContent?.trim()||"":image.alt;
     copy.draggable=false;
     const close=open_reading_media({content:copy,source,width:image.naturalWidth,height:image.naturalHeight,label:copy.alt||workspace_text("reading_image_viewer_view_image_in_full_screen"),origin:from_image?undefined:control.button,initial_fit:true});
-    session={source,url,close};copy.src=url;
+    session={source,resource:image_resource(url),close};copy.src=url;
   }
   function remove(source:HTMLElement,entry:image_entry){
     if(hovered===entry)hovered=undefined;
@@ -87,7 +93,10 @@ export function bind_reading_images(root:HTMLElement,selector="img",links?:linke
       entry.control.set_enabled(Boolean(url));entry.extras.refresh();
       if(source instanceof HTMLAnchorElement)entry.control.reposition();
     }
-    if(session&&entries.get(session.source)?.url!==session.url)close_session();
+    if(session){
+      const image=sources.get(session.source);
+      if(!image || (image.complete && !image.naturalWidth) || image_resource(selected_url(image))!==session.resource)close_session();
+    }
   }
   function projected_at(event:MouseEvent){
     for(const node of event.composedPath()){

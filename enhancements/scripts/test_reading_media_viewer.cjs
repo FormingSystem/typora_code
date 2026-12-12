@@ -10,6 +10,66 @@ async function click(selector){if(selector==='.reading-image-open'){const source
 async function double_click(selector){const point=await evaluate(`(()=>{const b=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return{x:Math.round(b.left+b.width/2),y:Math.round(b.top+b.height/2)}})()`);for(const count of [1,2])for(const type of ['mouseDown','mouseUp']){win.webContents.sendInputEvent({type,...point,button:'left',clickCount:count});await delay(25)}await delay(120);}
 async function key(keyCode,modifiers=[]){win.webContents.sendInputEvent({type:"keyDown",keyCode,modifiers});win.webContents.sendInputEvent({type:"keyUp",keyCode,modifiers});await delay(45);}
 async function until(code){for(let i=0;i<100;i++){if(await evaluate(code))return;await delay(30);}throw Error("timeout: "+code);}
+async function check_local_image_window_switch(){
+ const png=await evaluate(`(()=>{const canvas=document.createElement('canvas');canvas.width=320;canvas.height=200;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#379';ctx.fillRect(0,0,320,200);
+   return canvas.toDataURL('image/png').split(',')[1]})()`);
+ for(const folder of ['first','second']){
+  fs.mkdirSync(path.join(fixture,folder));
+  fs.writeFileSync(path.join(fixture,folder,'detail.png'),Buffer.from(png,'base64'));
+ }
+ await evaluate(`window.local_block=document.createElement('p');
+   local_block.innerHTML='<span class="md-image" data-src="first/detail.png"><img id="local_picture" src="first/detail.png"></span>';
+   document.querySelector('#write').prepend(local_block);local_block.scrollIntoView();void 0`);
+ await until("local_picture.complete&&local_picture.naturalWidth===320");
+ await double_click('#local_picture');
+ await until("!!document.querySelector('.reading-media-viewer img')");
+ await click('.reading-media-viewer [data-action="zoom-in"]');
+ for(const event of [{type:'mouseDown',x:350,y:240},{type:'mouseMove',x:390,y:270},{type:'mouseUp',x:390,y:270}]){
+  win.webContents.sendInputEvent({...event,button:'left',clickCount:1});await delay(35);
+ }
+ await check(`document.querySelector('.reading-media-viewer output').value==='125%'
+   &&document.querySelector('.reading-media-viewer').style.getPropertyValue('--reading-media-pan-x')==='40px'`,
+   "Local PNG is visibly enlarged and panned before switching away");
+ const debugger_api=win.webContents.debugger;
+ const set_focused=enabled=>debugger_api.sendCommand('Emulation.setFocusEmulationEnabled',{enabled});
+ debugger_api.attach();
+ try {
+  await set_focused(true);
+  await until('document.hasFocus()');
+  await evaluate(`window.fullscreen_before_switch=document.querySelector('.reading-media-viewer');
+    window.fullscreen_image=fullscreen_before_switch.querySelector('img');
+    window.fullscreen_bounds=fullscreen_image.getBoundingClientRect().toJSON();
+    window.fullscreen_scale=fullscreen_before_switch.querySelector('output').value;
+    window.editor_scroll=document.querySelector('content').scrollTop;
+    window.focus_events=[];
+    for(const name of ['blur','focus'])window.addEventListener(name,event=>{
+      if(event.isTrusted)focus_events.push(event.type);
+    },{once:true});
+    window.addEventListener('focus',()=>{
+      local_picture.src='first/detail.png?lastModify=1797048001';
+    },{once:true});void 0`);
+  await set_focused(false);
+  await until("!document.hasFocus()&&focus_events[0]==='blur'");
+  await check("document.querySelector('.reading-media-viewer')===fullscreen_before_switch",
+   "Chromium window blur keeps the fullscreen viewer open");
+  await set_focused(true);
+  await until("document.hasFocus()&&focus_events[1]==='focus'");
+  await until("local_picture.complete&&local_picture.naturalWidth===320&&local_picture.currentSrc.endsWith('?lastModify=1797048001')");
+  await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  await check(`document.querySelector('.reading-media-viewer')===fullscreen_before_switch
+    &&fullscreen_before_switch.querySelector('img')===fullscreen_image
+    &&fullscreen_before_switch.querySelector('output').value===fullscreen_scale
+    &&JSON.stringify(fullscreen_image.getBoundingClientRect().toJSON())===JSON.stringify(fullscreen_bounds)
+    &&document.querySelector('content').scrollTop===editor_scroll
+    &&local_picture.parentElement.dataset.src==='first/detail.png'`,
+   "Returning to the window after Typora refreshes the local PNG retains the same fullscreen image, scale and painted pan position");
+  await evaluate(`local_picture.parentElement.dataset.src='second/detail.png';local_picture.src='second/detail.png?lastModify=1797048001';void 0`);
+  await until("local_picture.complete&&local_picture.currentSrc.includes('/second/detail.png')&&!document.querySelector('.reading-media-viewer')");
+  checks.push('Changing to a different local file with the same basename closes the old fullscreen viewer');
+ } finally {debugger_api.detach();}
+ await evaluate('local_block.remove();void 0');
+}
 app.whenReady().then(async()=>{
  win=new BrowserWindow({show:false,width:1000,height:760,webPreferences:{offscreen:true,contextIsolation:false,backgroundThrottling:false}});
  const html=path.join(fixture,"test.html");fs.writeFileSync(html,`<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#fff;color:#24292f}content{display:block;position:absolute;inset:40px 40px 70px;overflow:auto}#write{padding:20px;line-height:1.6}#write img{max-width:100%;height:auto}footer{position:fixed;height:30px;bottom:0}body.dark{background:#171717;color:#ddd;--text-color:#ddd;--bg-color:#171717}</style><input id="focus" value="draft unchanged"><content><article id="write" contenteditable="true"><p id="text">Selection stays here</p><p><a href="#target"><img id="large" alt="中文大图"></a></p><p id="multiple"><img id="small" alt="小图"><img id="other" alt="另一个图"></p><div style="height:1400px">Below</div></article></content><footer class="ty-footer">Footer</footer><div id="shadow-host"></div>`,"utf8");
@@ -71,6 +131,7 @@ app.whenReady().then(async()=>{
  fs.writeFileSync(path.join(evidence,'image_narrow.png'),(await win.webContents.capturePage()).toPNG());
  await key('Escape');win.setSize(1000,760);await evaluate(`document.body.classList.remove('dark');large.src=svg_url(700,300)`);await delay(120);await click('.reading-image-open');await check(`document.querySelector('.reading-media-content img').naturalWidth===700`,"Reloaded image uses latest resource");
  await evaluate(`large.src=svg_url(800,320)`);await delay(150);await check(`!document.querySelector('.reading-media-viewer')`,"Resource replacement closes old viewer");
+ await check_local_image_window_switch();
  win.webContents.sendInputEvent({type:'mouseMove',x:5,y:5});await evaluate(`document.querySelector('#focus').focus();document.querySelector('.reading-media-entry').dispatchEvent(new FocusEvent('focusout',{bubbles:true,relatedTarget:document.querySelector('#focus')}))`);await delay(60);
  for(const zoom of [1,1.25])for(const width of [1000,440])for(const dark of [false,true]){
   win.webContents.setZoomFactor(zoom);win.setSize(width,760);await evaluate(`document.body.classList.toggle('dark',${dark});document.querySelector('content').scrollTop=0`);await delay(140);

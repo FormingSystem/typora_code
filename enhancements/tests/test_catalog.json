@@ -1236,6 +1236,7 @@
       "requirements": [
         "R031",
         "R031.2",
+        "R031.3.4",
         "R031.8",
         "R088"
       ],
@@ -1259,10 +1260,12 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "Hover images and Mermaid diagrams in both themes and open the viewer."
+        "Hover images and Mermaid diagrams in both themes and open the viewer.",
+        "Zoom and pan a fullscreen local PNG, move Chromium focus away and back, refresh the source with Typora's lastModify timestamp, then select a different file with the same basename."
       ],
       "expected": [
-        "The correct media source is selected and the viewer controls remain accessible across theme changes."
+        "The correct media source is selected and the viewer controls remain accessible across theme changes.",
+        "After trusted blur and focus events and re-decoding the same local file, the viewer, displayed image, painted bounds, scale and editor scroll are preserved. Switching the file path closes the old viewer. Escape still restores editing focus."
       ],
       "timeout_ms": 240000
     },
@@ -10654,6 +10657,43 @@
         "The GIF row shows both original colors. The neighboring row remains a plain link and the PNG stays embedded. Saving writes only the paragraph change and switching preserves the next document and original GIF bytes.",
         "PNG and SVG links appear in their own locations and authored dimensions survive rendering and saving.",
         "The expanded link stays together. The linked PNG has the same controls as the embed, displays the selected settings, opens the original image and appears at its document position in the minimap. Saving preserves the link and image bytes."
+      ],
+      "timeout_ms": 180000,
+      "platform": "win32"
+    },
+    {
+      "id": "TC-media-window-focus-native-001",
+      "domain": "reading",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": [
+        "R031.3.4"
+      ],
+      "design": "docs/reading_media_viewer.md#fullscreen-app-switch",
+      "implementation": [
+        "enhancements/src/reading_media_viewer.ts",
+        "enhancements/src/reading_image_viewer.ts",
+        "enhancements/src/workspace_preview_image.ts",
+        "enhancements/src/workspace_image_document.ts"
+      ],
+      "related_modules": [
+        "reading",
+        "files",
+        "focus"
+      ],
+      "script": "enhancements/fixtures/media_window_focus_native.js",
+      "runner": "enhancements/scripts/test_stability_native.ps1",
+      "environment": [
+        "Original Typora 1.14.10 or 1.14.18 in a private Windows desktop"
+      ],
+      "preconditions": [
+        "Isolated installation and a separate process on the fixture desktop."
+      ],
+      "steps": [
+        "Enlarge and pan an embedded PNG, a Markdown image link and an independent image tab. Transfer focus to the other process, activate Typora again and explicitly exit the viewer."
+      ],
+      "expected": [
+        "The other process acquires focus, then Typora regains it. Each fullscreen viewer retains its image, zoom and pan until explicitly closed. The source document remains intact."
       ],
       "timeout_ms": 180000,
       "platform": "win32"

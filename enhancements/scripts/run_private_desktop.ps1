@@ -46,6 +46,10 @@ public class isolated_desktop {
  [DllImport("user32.dll")] static extern IntPtr SetFocus(IntPtr hwnd);
  [DllImport("user32.dll")] static extern IntPtr SetActiveWindow(IntPtr hwnd);
  [DllImport("user32.dll")] static extern IntPtr GetFocus();
+ [DllImport("user32.dll")] static extern IntPtr GetActiveWindow();
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr CreateWindowEx(uint extended,string kind,string title,uint style,int x,int y,int w,int h,IntPtr parent,IntPtr menu,IntPtr module,IntPtr arg);
+ [DllImport("user32.dll")] static extern bool DestroyWindow(IntPtr hwnd);
+ [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd,int command);
  [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr hwnd);
  [DllImport("user32.dll")] static extern bool IsChild(IntPtr parent,IntPtr hwnd);
  public static bool focus_document(IntPtr desktop,IntPtr hwnd) {
@@ -61,6 +65,28 @@ public class isolated_desktop {
     var after=GetFocus();focused=after==hwnd||IsChild(hwnd,after);
    }finally{AttachThreadInput(current,target,false);}
   });worker.Start();worker.Join();return focused;
+ }
+ // Give a second process a real top-level window on the private desktop, with a bounded return to the host.
+ public static bool switch_application(IntPtr desktop,IntPtr hwnd) {
+  bool switched=false;
+  var worker=new Thread(()=>{
+   if(!SetThreadDesktop(desktop))return;
+   var other=CreateWindowEx(0,"STATIC","Private QA application",0x80C00000,16,16,160,100,IntPtr.Zero,IntPtr.Zero,IntPtr.Zero,IntPtr.Zero);
+   if(other==IntPtr.Zero)return;
+   uint owner;uint target=GetWindowThreadProcessId(hwnd,out owner),current=GetCurrentThreadId();
+   try {
+    if(!AttachThreadInput(current,target,true))return;
+    try {
+     var previous=GetFocus();
+     ShowWindow(other,4);
+     SetActiveWindow(other);SetFocus(other);
+     if(GetActiveWindow()!=other||GetFocus()!=other)return;
+     Thread.Sleep(650);
+     SetActiveWindow(hwnd);SetFocus(previous==hwnd||IsChild(hwnd,previous)?previous:hwnd);
+     switched=GetActiveWindow()==hwnd&&(GetFocus()==hwnd||IsChild(hwnd,GetFocus()));
+    }finally{AttachThreadInput(current,target,false);}
+   }finally{DestroyWindow(other);}
+  });worker.Start();worker.Join();return switched;
  }
  public static bool send_control_key(IntPtr desktop,IntPtr hwnd,int key,int scan) {
   bool delivered=false;
@@ -203,7 +229,7 @@ try {
   $input_path=Join-Path $case_root 'native_input_request.json'
   if(Test-Path -LiteralPath $input_path) {
    try {$input_request=Get-Content -LiteralPath $input_path -Raw -Encoding utf8 | ConvertFrom-Json} catch {$input_request=$null}
-   if($input_request -and $input_request.id -ne $last_input_id -and $input_request.kind -in @('wheel','move','click','ctrl_click','drag','text','key','save_key','go_line_key') -and $input_request.width -gt 0 -and $input_request.height -gt 0) {
+   if($input_request -and $input_request.id -ne $last_input_id -and $input_request.kind -in @('wheel','move','click','ctrl_click','drag','text','key','save_key','go_line_key','switch_application') -and $input_request.width -gt 0 -and $input_request.height -gt 0) {
     $delivered=$false
     $input_window=[isolated_desktop+enum_windows]{param($hwnd,$state)
      $owner=[uint32]0;[void][isolated_desktop]::GetWindowThreadProcessId($hwnd,[ref]$owner)
@@ -216,7 +242,9 @@ try {
       $x=[int]($bounds.left+$input_request.x*($bounds.right-$bounds.left)/$input_request.width)
       $y=[int]($bounds.top+$input_request.y*($bounds.bottom-$bounds.top)/$input_request.height)
       if($focus_keyboard -and $input_request.kind -in @('text','key','save_key','go_line_key') -and ![isolated_desktop]::focus_document($desktop,$hwnd)){return $true}
-      if($input_request.kind -in @('save_key','go_line_key')) {
+      if($input_request.kind -eq 'switch_application') {
+       $script:delivered=[isolated_desktop]::switch_application($desktop,$hwnd)
+      } elseif($input_request.kind -in @('save_key','go_line_key')) {
        $script:delivered=[isolated_desktop]::send_control_key($desktop,$hwnd,$(if($input_request.kind -eq 'save_key'){0x53}else{0x47}),$(if($input_request.kind -eq 'save_key'){0x1F}else{0x22}))
       } elseif($input_request.kind -eq 'text') {
        # Bound text is delivered only to this test process's verified window.

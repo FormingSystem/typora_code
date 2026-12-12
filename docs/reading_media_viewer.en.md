@@ -45,6 +45,16 @@ The same PNG can appear both as an embedded brand mark and as a download link. H
 
 The full-screen toolbar accepts pointer input throughout the area where it covers the native title bar. Click the center of its exit button in a native window and verify that the document returns to the same reading position.
 
+<a id="fullscreen-app-switch"></a>
+
+## R031.3.4 Keep the full-screen image open across application switches
+
+Switching to another application and back to the same document keeps the current image, zoom and pan in the same viewer. The viewer owns this transient state throughout the switch. Escape, the exit button, opening another image and closing the source document retain their respective cleanup behavior.
+
+When Typora activates a window it can append a numeric `?lastModify=` timestamp to a local image URL and ask the browser to decode it again. The reading view compares the selected resource URLs, ignoring this trailing host timestamp on local files. It keeps the open image while the source decodes. A different resource, a removed source or a failed decode ends the session.
+
+Start with a zoomed and panned local PNG, transfer input focus and compare the viewer, image and position before and after returning. Exercise explicit exit, a different file with the same name and source removal separately.
+
 ## R031 Entry for Zooming In Images
 
 On 2026-09-13, users requested that images be viewed in a magnified manner similar to the existing Mermaid. The native Markdown document content and Git history reading have already displayed images with a 'Full Screen View' button, shared with the chart viewer. The search preview currently filters images, and this change does not alter its resource loading rules; images that are not loaded or damaged do not provide invalid entries.
