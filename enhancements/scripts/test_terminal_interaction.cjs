@@ -6,7 +6,8 @@ const { editor_plugins } = require('./editor_bundle.cjs');
 if(process.platform!=='win32'){console.log('SKIP: integrated terminal runtime requires Windows ConPTY');app.exit(0);}
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'typora_terminal_ui_'));
 const evidence = root; fs.mkdirSync(evidence, { recursive: true });
-const runtime_data = path.join(root, 'runtime_data');
+// The isolated fixture root also owns its runtime. Keep bundled ConPTY DLL paths short on Windows.
+const runtime_data = root;
 fs.mkdirSync(path.join(runtime_data,'linux_note_enhancements'),{recursive:true});
 fs.cpSync(path.join(__dirname,'../dist/terminal_runtime'),path.join(runtime_data,'linux_note_enhancements/terminal_runtime'),{recursive:true});
 const node_directory=path.join(runtime_data,'linux_note_enhancements/terminal_runtime/node',require('../node_runtime.json').version);

@@ -11,6 +11,7 @@ const git=(root,args)=>child_process.execFileSync('git',['-c','core.hooksPath=.g
 const write=(root,file,bytes)=>{const target=path.join(root,file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,bytes);};
 const create_repo=(name,mode='mixed')=>{
   const root=path.join(evidence,name);fs.mkdirSync(root);git(root,['init','-b','main']);
+  if(process.platform==='win32')git(root,['config','--local','core.longpaths','true']);
   for(const [key,value]of [['user.name','Discard UI QA'],['user.email','discard-ui@example.invalid'],['commit.gpgsign','false'],['core.autocrlf','false'],['core.hooksPath','.git/unused_hooks']])git(root,['config',key,value]);
   for(const file of ['tracked.md','deleted.md','staged_only.md'])write(root,file,'HEAD '+file+'\n');
   git(root,['add','.']);git(root,['commit','-m','discard fixture']);
