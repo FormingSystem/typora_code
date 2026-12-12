@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026121206,
+      "version": "2026.12.12.6",
+      "date": "2026-12-12",
+      "notes": [
+        "语言工具安装期间连续按 F12 或打开大纲，会等待安装完成后再连接受管服务。"
+      ],
+      "notes_en": [
+        "During language tool setup, repeated F12 requests and outline queries wait for installation to finish before connecting to the managed service."
+      ]
+    },
+    {
       "sequence": 2026121205,
       "version": "2026.12.12.5",
       "date": "2026-12-12",

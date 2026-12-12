@@ -179678,8 +179678,11 @@ https://creativecommons.org/licenses/by/4.0/
   function read_language_service_profiles(root, scope) {
     return (scope === "user" ? read2()?.user : read2()?.workspaces?.[key(root)]) || {};
   }
+  function configured_profile(root, language44) {
+    return read_language_service_profiles(root, "workspace")[language44] || read_language_service_profiles(root, "user")[language44];
+  }
   function read_language_service_profile(root, language44) {
-    const explicit = read_language_service_profiles(root, "workspace")[language44] || read_language_service_profiles(root, "user")[language44];
+    const explicit = configured_profile(root, language44);
     if (explicit && explicit.provider !== "default") return explicit;
     for (const provider of providers2.values()) if (provider.languages.includes(language44)) {
       const value = provider.resolve(root, language44);
@@ -179692,8 +179695,8 @@ https://creativecommons.org/licenses/by/4.0/
       if (signal.aborted) throw new DOMException("Language request cancelled", "AbortError");
     };
     check2();
-    const value = read_language_service_profile(root, language44);
-    if (value.provider !== "default") return value;
+    const explicit = configured_profile(root, language44);
+    if (explicit && explicit.provider !== "default") return explicit;
     for (const provider of providers2.values()) if (provider.languages.includes(language44) && provider.prepare) {
       await new Promise((resolve3, reject) => {
         const abort = () => {
@@ -179713,7 +179716,7 @@ https://creativecommons.org/licenses/by/4.0/
       check2();
       return read_language_service_profile(root, language44);
     }
-    return value;
+    return read_language_service_profile(root, language44);
   }
   function validate_language_service_profiles(value) {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw Error(workspace_text("language_service_settings_the_language_configuration_must_be_a_json_object_mapping_fro"));
@@ -272074,6 +272077,17 @@ https://creativecommons.org/licenses/by/4.0/
   var release_default = {
     schema: 1,
     releases: [
+      {
+        sequence: 2026121206,
+        version: "2026.12.12.6",
+        date: "2026-12-12",
+        notes: [
+          "\u8BED\u8A00\u5DE5\u5177\u5B89\u88C5\u671F\u95F4\u8FDE\u7EED\u6309 F12 \u6216\u6253\u5F00\u5927\u7EB2\uFF0C\u4F1A\u7B49\u5F85\u5B89\u88C5\u5B8C\u6210\u540E\u518D\u8FDE\u63A5\u53D7\u7BA1\u670D\u52A1\u3002"
+        ],
+        notes_en: [
+          "During language tool setup, repeated F12 requests and outline queries wait for installation to finish before connecting to the managed service."
+        ]
+      },
       {
         sequence: 2026121205,
         version: "2026.12.12.5",
