@@ -69,7 +69,17 @@ export function create_local_history_store(modules:history_modules,directory:str
       if(previous?.hash===digest)return previous;
       const dir=bucket(file_path);await fs.mkdir(dir,{recursive:true});
       const entry:local_history_entry={id:id(),timestamp:Math.max(Date.now(),(previous?.timestamp||0)+1),source,hash:digest,size:bytes.byteLength,file_path};
-      await atomic_write(path_api.join(dir,"resource.json"),JSON.stringify({file_path:path_api.resolve(file_path)}));
+      const resource = path_api.join(dir, "resource.json");
+      const metadata = JSON.stringify({file_path: path_api.resolve(file_path)});
+      try {
+        await atomic_write(resource, metadata);
+      } catch (error) {
+        // Another window can publish this exact index while Windows denies our replacement.
+        const failure = error as {code?: string; syscall?: string};
+        if (failure.syscall !== "rename" || !["EPERM", "EBUSY"].includes(failure.code ?? "")) throw error;
+        const published = await read_snapshot(resource).catch(() => undefined);
+        if (!published || hash(published) !== hash(metadata)) throw error;
+      }
       await atomic_write(path_api.join(dir,entry.id+".data"),bytes);
       try{await atomic_write(path_api.join(dir,entry.id+".json"),JSON.stringify(entry));}catch(error){await fs.unlink(path_api.join(dir,entry.id+".data")).catch(()=>{});throw error;}
       if(!force&&previous?.source===source&&entry.timestamp-previous.timestamp<options.merge_window*1000){await remove(previous);entries.shift();}

@@ -167,6 +167,7 @@ On 2026-09-12, the current requirements ledger was mapped to the existing docume
 | R037 | Explorer partition, open editor and timeline | [Design](explorer_history.en.md#section_12ac82072904) | Three-partition shared title geometry, font and fold tool bar rules; expand and reference providers, real machine delivery boundaries see design |
 | R037.1 | Independent Timeline and preview state | [Design](explorer_history.en.md#r0371-independent-preview-and-section-state) | Header activation, dismissal ordering and retained collapse state |
 | R038 | Auto-save, local history search and recovery | [Design](explorer_history.en.md#section_829c4eaec3b7), [Compare width](explorer_history.en.md#section_49a1b6d0647f) | Four modes, persistent history, two-level selection and recovery through file / interface and original Typora save verification; delivery boundaries see design |
+| R038.1 | Local history in multiple windows | [Concurrent writes](explorer_history.en.md#r0381) | Preserve both snapshots and reject inconsistent identities |
 | R039 | Classification testing, issue archiving and evidence loop closure | [Design](stability_testing.en.md#section_1d362a077051) | Associated R004/R011; implementation before impact analysis and continuous update skills |
 | R039.1 | Requirement and regression test review | [Design](stability_testing.en.md#r0391) | Coverage, execution, evidence and failure analysis |
 | R039.2 | Review of failed regressions | [Design](stability_testing.en.md#r0392) | Workspace, recent items, navigation and language services |

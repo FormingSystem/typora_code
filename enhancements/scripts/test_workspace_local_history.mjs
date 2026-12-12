@@ -36,5 +36,30 @@ assert(!fs.readdirSync(root).some(name=>name.startsWith('.typora-history-')));ch
 const renamed=path.join(root,'renamed.md');await history.move(file,renamed);assert.equal((await history.list(file)).length,0);assert((await history.list(renamed)).length>0);assert.equal(Buffer.from(await history.read({...old,file_path:renamed})).toString(),'restore this');
 const folder=path.join(root,'folder'),nested=path.join(folder,'nested.md');await history.record(nested,bytes('nested'));await history.move(folder,path.join(root,'moved'),true);assert.equal((await history.list(path.join(root,'moved','nested.md'))).length,1);checks.push('file and directory rename carry saved history');
 const concurrent=path.join(root,'concurrent.md');await Promise.all([history.record(concurrent,bytes('window one')),reopened.record(concurrent,bytes('window two'))]);assert.equal((await history.list(concurrent)).length,2);
+const snapshots=await history.list(concurrent);
+assert.deepEqual((await Promise.all(snapshots.map(async entry=>Buffer.from(await reopened.read(entry)).toString()))).sort(),['window one','window two']);
+const blocked=Object.assign(new Error('index replacement blocked'),{code:'EPERM',syscall:'rename'});
+const racing_store=api.create_local_history_store({...modules,fs:{promises:{
+ ...fs.promises,
+ async rename(from,to){
+  if(path.basename(to)==='resource.json')throw blocked;
+  return fs.promises.rename(from,to);
+ }
+}}},directory,()=>options);
+const third=await racing_store.record(concurrent,bytes('window three'));
+assert.deepEqual(Buffer.from(await history.read(third)),bytes('window three'));
+assert.equal((await history.list(concurrent)).length,3);
+blocked.code='EACCES';
+await assert.rejects(racing_store.record(concurrent,bytes('unauthorized')),error=>error===blocked);
+blocked.code='EBUSY';
+const conflict=path.join(root,'conflict.md');
+const conflict_dir=path.join(directory,history.hash(path.sep==='\\'?conflict.toLowerCase():conflict));
+await fs.promises.mkdir(conflict_dir,{recursive:true});
+for(const invalid of [undefined,'{',JSON.stringify({file_path:file})]){
+ if(invalid!==undefined)await fs.promises.writeFile(path.join(conflict_dir,'resource.json'),invalid);
+ await assert.rejects(racing_store.record(conflict,bytes('never published')),error=>error===blocked);
+ assert.deepEqual(await fs.promises.readdir(conflict_dir),invalid===undefined?[]:['resource.json']);
+}
+checks.push('only identical concurrently published indexes allow independent snapshots');
 const corrupt=(await history.list(concurrent))[0];const bucket=path.join(directory,history.hash(path.sep==='\\'?path.resolve(concurrent).toLowerCase():path.resolve(concurrent)));fs.writeFileSync(path.join(bucket,corrupt.id+'.data'),'tampered');await assert.rejects(history.read(corrupt),/校验/u);checks.push('independent window entries and corruption detection');
 console.log(JSON.stringify({status:'PASS',checks,evidence:root},null,2));
