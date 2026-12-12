@@ -11,6 +11,7 @@
  File.updateChangeCount=function(...args){const result=original.apply(this,args);if(File.changeCounter.isDocumentEdited())trace.push({args,file:File.bundle.filePath,stack:new Error().stack,text:File.editor.getMarkdown(),saved:File.bundle.savedContent});return result;};
  const report=(status,error)=>fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status,phase,checks,trace,error,file:File.bundle.filePath,dirty:File.changeCounter.isDocumentEdited(),init_file:_options.initFilePath,leaves:leaves().map(x=>x.state.path)},null,2));
  try{
+  reqnode(path.join(_options.userDataPath,'typora_code/assets/update/workspace_update_service.cjs')).check_update=async()=>undefined;
   await wait(()=>document.documentElement.dataset.linuxNoteTyporaEnhancements==='ready'&&stable(),'ready');
   if(phase===1){
    await JSBridge.invoke('setting.put','restoreWhenLaunch',2);

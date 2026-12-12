@@ -168,6 +168,10 @@ Run file and Git service checks in temporary directories, activate production co
 <a id="r0392"></a>
 ## R039.2 Review of failed regressions (2026-12-12)
 
+The language plugin test records download state, active file, cursor and expected path separately. Allow up to 300 seconds for the real download and 360 seconds for the private desktop. A download failure still fails the test.
+
+For restart, history, rename, Git restore and language plugin checks, disable host updates and mark onboarding complete in the test profile. An unrelated window could steal focus or prevent normal exit. Confirm private desktop keyboard focus before typing into the rename field. Leave the user profile unchanged.
+
 Image dimensions may be available before the load handler attaches zoom controls. Check the decoded sizes of both Git panes and untracked files first, then wait for each image to enter its canvas with a toolbar. Missing controls must still time out.
 
 The isolated CMD uninstall check launches Windows PowerShell 5.1 even from PowerShell 7. Use its system module directory for that child alone so Get-FileHash remains available. Check cancellation, errors and recovery under both callers without changing user settings.

@@ -4,7 +4,7 @@
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  let progress=()=>undefined;
  const record_progress=stage=>fs.writeFileSync(path.join(base,'language_progress.json'),JSON.stringify({stage,checks,language:progress()},null,2));
- const wait=async(fn,label)=>{for(let index=0;index<2400;index++){if(index%300===0)record_progress(label);if(fn())return;await pause(50);}throw Error(label);};
+ const wait=async(fn,label,limit_ms=120000)=>{const deadline=Date.now()+limit_ms;for(let index=0;Date.now()<deadline;index++){if(index%300===0)record_progress(label);if(fn())return;await pause(50);}throw Error(label);};
  const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);};
  try{
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')),'window ready');
@@ -24,15 +24,23 @@
   await pause(100);const available=document.querySelectorAll('.language-support-items')[1],mutations=[];const observer=new MutationObserver(records=>mutations.push(...records));observer.observe(available,{subtree:true,childList:true,attributes:true,characterData:true});
   editor.setPosition({lineNumber:2,column:15});editor.focus();editor.getDomNode().dispatchEvent(new KeyboardEvent('keydown',{key:'F12',bubbles:true}));
   const current=()=>service.list().find(item=>item.id===id);
-  await wait(()=>current().record||current().error,'automatic managed installation');
+  await wait(()=>current().record||current().error,'automatic managed installation',300000);
   observer.disconnect();assert(mutations.length===0,'actual automatic download leaves available subtree unchanged');
   const record=current().record;assert(record&&fs.existsSync(record.command),'install automatically downloads CMake: '+current().message);
   await wait(()=>editor.getPosition().lineNumber===1,'first definition waits for automatic setup');
   assert(editor.getPosition().lineNumber===1,'pending F12 reaches variable definition after preparation');
   editor.setPosition({lineNumber:3,column:14});editor.focus();editor.getDomNode().dispatchEvent(new KeyboardEvent('keydown',{key:'F12',bubbles:true}));
+  const installation_progress=progress;
+  let expected=helper;
+  progress=()=>{
+   const leaf=core.app.workspace.activeLeaf;
+   return {...installation_progress(),active:files.editor_state(leaf).file_path,position:leaf.view.editor?.focused_editor?.()?.getPosition(),expected};
+  };
   await wait(()=>files.editor_state(core.app.workspace.activeLeaf).file_path===helper,'cross-file definition');assert(true,'CMake include opens exact helper file');
   for(const [line,column,target,target_line]of [[4,15,path.join(base,'workspace','definitions.cmake'),1],[5,6,path.join(base,'workspace','definitions.cmake'),2],[7,13,sample,6]]){
+   expected=sample;
    await files.open_file(sample);await wait(()=>core.app.workspace.activeLeaf.view?.loaded,'source ready for project definition');
+   expected=target;
    const active=core.app.workspace.activeLeaf.view.editor.focused_editor();active.revealLine(line);active.focus();await pause(100);
    const point=active.getScrolledVisiblePosition({lineNumber:line,column}),rect=active.getDomNode().getBoundingClientRect(),x=rect.left+point.left+2,y=rect.top+point.top+point.height/2,node=document.elementFromPoint(x,y);
    const events=[active.onMouseDown(event=>mouse_events.push({kind:'down',ctrl:event.event.ctrlKey,trusted:event.event.browserEvent.isTrusted,type:event.target.type,position:event.target.position})),active.onMouseUp(event=>mouse_events.push({kind:'up',ctrl:event.event.ctrlKey,trusted:event.event.browserEvent.isTrusted,type:event.target.type,position:event.target.position}))];
