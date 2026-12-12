@@ -217782,7 +217782,11 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/reading_image_viewer.ts
-  var image_url = (image) => image.complete && image.naturalWidth && image.naturalHeight ? image.currentSrc || image.src : "";
+  var selected_url = (image) => image.currentSrc || image.src;
+  var image_url = (image) => image.complete && image.naturalWidth && image.naturalHeight ? selected_url(image) : "";
+  function image_resource(url) {
+    return /^(?:file|wkfile):/i.test(url) ? url.replace(/\?lastModify=\d+$/, "") : url;
+  }
   function bind_reading_images(root, selector2 = "img", links) {
     const layout2 = bind_reading_image_layout(root, selector2);
     const selection = bind_reading_image_selection(root, selector2);
@@ -217810,7 +217814,7 @@ https://creativecommons.org/licenses/by/4.0/
       copy.alt = source instanceof HTMLAnchorElement ? source.textContent?.trim() || "" : image.alt;
       copy.draggable = false;
       const close2 = open_reading_media({ content: copy, source, width: image.naturalWidth, height: image.naturalHeight, label: copy.alt || workspace_text("reading_image_viewer_view_image_in_full_screen"), origin: from_image ? void 0 : control.button, initial_fit: true });
-      session = { source, url, close: close2 };
+      session = { source, resource: image_resource(url), close: close2 };
       copy.src = url;
     }
     function remove(source, entry) {
@@ -217872,7 +217876,10 @@ https://creativecommons.org/licenses/by/4.0/
         entry.extras.refresh();
         if (source instanceof HTMLAnchorElement) entry.control.reposition();
       }
-      if (session && entries3.get(session.source)?.url !== session.url) close_session();
+      if (session) {
+        const image = sources.get(session.source);
+        if (!image || image.complete && !image.naturalWidth || image_resource(selected_url(image)) !== session.resource) close_session();
+      }
     }
     function projected_at(event) {
       for (const node of event.composedPath()) {
@@ -271863,6 +271870,17 @@ https://creativecommons.org/licenses/by/4.0/
   var release_default = {
     schema: 1,
     releases: [
+      {
+        sequence: 2026121201,
+        version: "2026.12.12.1",
+        date: "2026-12-12",
+        notes: [
+          "\u5168\u5C4F\u653E\u5927\u672C\u5730\u56FE\u7247\u540E\uFF0C\u53EF\u4EE5\u5207\u5230\u5176\u4ED6\u8F6F\u4EF6\u518D\u56DE\u6765\uFF0C\u7EE7\u7EED\u67E5\u770B\u521A\u624D\u653E\u5927\u7684\u4F4D\u7F6E\u3002"
+        ],
+        notes_en: [
+          "Switch to another application and back while viewing a local image full screen. The image stays open at the same zoom and position."
+        ]
+      },
       {
         sequence: 2026120503,
         version: "2026.12.05.3",

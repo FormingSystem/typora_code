@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026121201,
+      "version": "2026.12.12.1",
+      "date": "2026-12-12",
+      "notes": [
+        "全屏放大本地图片后，可以切到其他软件再回来，继续查看刚才放大的位置。"
+      ],
+      "notes_en": [
+        "Switch to another application and back while viewing a local image full screen. The image stays open at the same zoom and position."
+      ]
+    },
+    {
       "sequence": 2026120503,
       "version": "2026.12.05.3",
       "date": "2026-12-05",
