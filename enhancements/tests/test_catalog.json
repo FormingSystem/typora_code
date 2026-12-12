@@ -1138,6 +1138,7 @@
       ],
       "design": "docs/navigation_history.md",
       "implementation": [
+        "enhancements/vendor/workspace_core/source_manifest.json",
         "enhancements/vendor/workspace_core/src/ui/views/markdown-view/native_open.ts",
         "enhancements/src/reading_history.ts"
       ],
@@ -1177,7 +1178,6 @@
       ],
       "design": "docs/navigation_history.md",
       "implementation": [
-        "enhancements/vendor/workspace_core/src/ui/views/markdown-view/native_open.ts",
         "enhancements/src/file_path_actions.ts",
         "enhancements/src/reading_minimap.ts",
         "enhancements/src/reading_navigation.ts",
@@ -1195,6 +1195,7 @@
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
         "Bind and dispose the reading modules repeatedly and cancel asynchronous loading.",
+        "Blur during a pending scroll and verify the round trip uses the final viewport.",
         "Chromium Alt输入20轮空编辑区重开及迟到选区通知，保留前进分支。",
         "不间隔的真实Chromium连续左右、反向、重复键、失败与切库；20/100/1000轮队列方向顺序。",
         "返回后点击功能栏/菜单及重复同编辑器焦点通知，保留前进和原位置；明确定位和正文编辑仍记录。"
@@ -5813,7 +5814,8 @@
         "R067.2",
         "R067.3",
         "R067.4",
-        "R067.5"
+        "R067.5",
+        "R067.8"
       ],
       "design": "docs/navigation_history.md",
       "implementation": [
@@ -9066,7 +9068,8 @@
         "R067.3",
         "R067.4",
         "R067.5",
-        "R067.6"
+        "R067.6",
+        "R067.8"
       ],
       "design": "docs/navigation_history.md",
       "implementation": [
@@ -9074,6 +9077,7 @@
         "enhancements/src/reading_history.ts",
         "enhancements/src/reading_navigation_ports.ts",
         "enhancements/src/workspace_files.ts",
+        "enhancements/vendor/workspace_core/src/ui/views/markdown-view/native_open.ts",
         "enhancements/vendor/workspace_core/src/ui/layout/workspace-root.ts",
         "enhancements/vendor/workspace_core/src/ui/views/markdown-view/index.ts"
       ],

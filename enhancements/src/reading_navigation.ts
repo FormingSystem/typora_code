@@ -113,11 +113,13 @@ export function bind_reading_navigation(): () => void {
     }
     return { file_path: context.file_path, ...position, position, cursor, view_id: context.view_id };
   };
-  // The function bar can change the host's cache selection area; when leaving the document, it only uses the last confirmed position by the document event.
+  // A toolbar or blur can change the selection while a heading continues scrolling.
   const capture_departure = () => {
     const current = capture();
-    return !document_interaction && current && last_location && current.file_path === last_location.file_path
-      && current.kind === last_location.kind && current.view_id === last_location.view_id ? last_location : current;
+    if (document_interaction || !current || !last_location || current.file_path !== last_location.file_path
+      || current.kind !== last_location.kind || current.view_id !== last_location.view_id) return current;
+    if (current.kind != null || !current.position) return last_location;
+    return {...current, cursor: last_location.cursor};
   };
   const checkpoint_git_departure = () => {
     if (navigating || history.is_navigating()) return false;

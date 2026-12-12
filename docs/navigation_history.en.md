@@ -171,6 +171,8 @@ Validation covers two original host windows, shared files, tabs, preview replace
 <a id="r0678"></a>
 ## R067.8 Reopening closed tabs in sequence (2026-12-12)
 
+The host can finish scrolling to a heading after the selection changes. Once the toolbar takes focus, a cached offset can still represent an intermediate frame. For the same Markdown file and view, combine the live viewport and block anchor with the last confirmed document cursor. Source and Git editors keep their own state. Test focus loss, heading jumps within and across files, and both travel directions without adding a focus change to history.
+
 When going forward from A through closed tabs B and C to D, the host may load B before its tab is created. A second asynchronous check of B can block the open notification for C and reopen B. The native adapter supersedes the previous request and completes synchronously for an already loaded document. Other paths keep the file check, cancellation, error handling and native draft prompts. The window navigation service owns the order.
 
 Close both middle tabs, go forward three times and back three times, then repeat for 20 cycles in an isolated host. Check every transition, toolbar and keyboard navigation with open tabs, heading positions, missing paths and unchanged files.

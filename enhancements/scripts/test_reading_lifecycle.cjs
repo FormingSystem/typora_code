@@ -144,6 +144,14 @@ app.whenReady().then(async () => {
     assert.equal(await evaluate("document.querySelector('content').scrollTop"),120,'持续Alt后退 '+round);
   }
   test_window.webContents.sendInputEvent({type:'keyUp',keyCode:'Alt'});
+  // The native heading animation may finish after the window loses focus.
+  await evaluate(`window.dispatchEvent(new Event('blur'));document.querySelector('content').scrollTop=360;void 0`);
+  for(const direction of [1,-1]){
+    await evaluate(`window.dispatchEvent(new CustomEvent('linux-note-reading-history-travel',{detail:{direction:${direction}}}));void 0`);
+    await delay(600);
+    assert.equal(await evaluate("document.querySelector('content').scrollTop"),direction===1?0:360,'失焦后保留正文实际滚动位置');
+  }
+  await evaluate(`window.dispatchEvent(new Event('focus'));void 0`);
   await evaluate('dispose_inner();void 0');
   assert(await evaluate('File.editor.tryOpenUrl_===native_inner'),'销毁恢复真实内部链接入口');
   // Tool panel switching may repeat notifications for the same active editor, and change the cached native selection; cannot pollute the document history.

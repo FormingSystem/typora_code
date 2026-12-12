@@ -2,11 +2,15 @@ import './fixture_locale.cjs';
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {runInNewContext} from "node:vm";
+import {createHash} from "node:crypto";
 import { transform } from "esbuild";
 
 // A host-created tab must not schedule a second open while the next jump is starting.
 async function check_native_open_order(){
-  const source=fs.readFileSync('vendor/workspace_core/src/ui/views/markdown-view/native_open.ts','utf8');
+  const path='src/ui/views/markdown-view/native_open.ts';
+  const source=fs.readFileSync('vendor/workspace_core/'+path,'utf8');
+  const manifest=JSON.parse(fs.readFileSync('vendor/workspace_core/source_manifest.json','utf8'));
+  assert.equal(createHash('sha256').update(source).digest('hex'),manifest.files.find(item=>item.path===path)?.sha256);
   const {code}=await transform(source,{loader:'ts',format:'cjs'});
   const file={bundle:{filePath:'B.md'}},opened=[],pending=[];
   const library={[Symbol.for('openFile$original')]:path=>opened.push(path)};
