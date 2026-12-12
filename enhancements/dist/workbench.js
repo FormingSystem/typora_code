@@ -177017,7 +177017,148 @@ https://creativecommons.org/licenses/by/4.0/
     return service ? service.read(root, directory) : fs2.promises.readdir(directory, { withFileTypes: true });
   }
 
+  // src/language_server_transport.ts
+  var language_request_timeout = class extends Error {
+    constructor(method, message) {
+      super(message);
+      this.method = method;
+    }
+  };
+  function create_language_server_transport(node, executable, args, cwd2, on_notification, on_request, environment) {
+    const bytes = node("buffer").Buffer;
+    const child = node("child_process").spawn(executable, args, { cwd: cwd2, ...environment ? { env: { ...node("process").env, ...environment } } : {}, shell: false, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+    let buffer = bytes.alloc(0), next_id2 = 0, failed, closed = false, stderr = "";
+    const pending = /* @__PURE__ */ new Map();
+    const abort_error = () => new DOMException(workspace_text("language_analysis_service_analysis_has_been_canceled"), "AbortError");
+    const fail = (error, terminate = false) => {
+      if (failed) return;
+      failed = error;
+      for (const item of pending.values()) item.finish(error);
+      pending.clear();
+      if (terminate && child.exitCode === null) child.kill();
+    };
+    const send = (message) => {
+      if (failed) throw failed;
+      if (closed) throw abort_error();
+      const body = bytes.from(JSON.stringify({ jsonrpc: "2.0", ...message }), "utf8");
+      child.stdin.write(bytes.concat([bytes.from("Content-Length: ".concat(body.length, "\r\n\r\n"), "ascii"), body]));
+    };
+    child.on("error", (error) => {
+      if (!closed) fail(new Error(workspace_text("language_server_transport_cannot_start_language_service", { value_0: String(error.message) })), true);
+    });
+    child.on("exit", (code) => {
+      if (!closed) fail(new Error(workspace_text("language_server_transport_language_service_has_exited", { value_0: String(code ?? workspace_text("language_server_transport_signal")), value_1: String(stderr ? ": " + stderr.trim() : "") })));
+    });
+    for (const channel of ["stdin", "stdout", "stderr"]) child[channel].on("error", (error) => {
+      if (!closed) fail(new Error(workspace_text("language_server_transport_language_service_communication_failure", { value_0: String(channel), value_1: String(error.message) })), true);
+    });
+    child.stderr.on("data", (data) => {
+      stderr = (stderr + bytes.from(data).toString("utf8")).slice(-4096);
+    });
+    child.stdout.on("data", (data) => {
+      if (failed || closed) return;
+      buffer = bytes.concat([buffer, data]);
+      try {
+        for (; ; ) {
+          const boundary = buffer.indexOf("\r\n\r\n");
+          if (boundary < 0) {
+            break;
+          }
+          const header = buffer.subarray(0, boundary).toString("ascii"), match2 = /^Content-Length:\s*(\d+)\s*$/im.exec(header);
+          if (!match2) throw new Error(workspace_text("language_server_transport_language_service_did_not_return_a_valid_lsp_protocol_header"));
+          const length = Number(match2[1]);
+          if (!Number.isSafeInteger(length) || length < 0) throw new Error(workspace_text("language_server_transport_language_service_response_length_is_invalid"));
+          if (buffer.length < boundary + 4 + length) break;
+          const message = JSON.parse(buffer.subarray(boundary + 4, boundary + 4 + length).toString("utf8"));
+          buffer = buffer.subarray(boundary + 4 + length);
+          if (message.method) {
+            if (message.id !== void 0) {
+              const response = on_request?.(message.method, message.params);
+              send(response !== void 0 ? { id: message.id, result: response } : message.method === "workspace/configuration" ? { id: message.id, result: (message.params?.items || []).map(() => null) } : { id: message.id, error: { code: -32601, message: "Method not supported" } });
+            } else on_notification(message.method, message.params);
+          } else if (typeof message.id === "number") {
+            pending.get(message.id)?.finish(message.error ? new Error(workspace_text("language_server_transport_language_service", { value_0: String(String(message.error.message || workspace_text("language_server_transport_request_failed"))) })) : void 0, message.result);
+          }
+        }
+      } catch (error) {
+        fail(error instanceof Error ? error : new Error(String(error)), true);
+      }
+    });
+    const request = (method, params, signal, timeout_ms2 = 2e4) => {
+      if (signal?.aborted) return Promise.reject(abort_error());
+      if (failed) return Promise.reject(failed);
+      if (closed) return Promise.reject(abort_error());
+      const id = ++next_id2;
+      return new Promise((resolve3, reject) => {
+        const finish = (error, value) => {
+          if (!pending.has(id)) return;
+          pending.delete(id);
+          clearTimeout(timer);
+          signal?.removeEventListener("abort", abort);
+          error ? reject(error) : resolve3(value);
+        };
+        const abort = () => {
+          try {
+            send({ method: "$/cancelRequest", params: { id } });
+          } catch {
+          }
+          finish(abort_error());
+        };
+        const timer = setTimeout(() => {
+          try {
+            send({ method: "$/cancelRequest", params: { id } });
+          } catch {
+          }
+          finish(new language_request_timeout(method, workspace_text("language_server_transport_language_service_request_timeout_please_check_the_service_st", { value_0: String(method), value_1: String(stderr ? "\n" + stderr.trim() : "") })));
+        }, timeout_ms2);
+        pending.set(id, { finish });
+        signal?.addEventListener("abort", abort, { once: true });
+        try {
+          send({ id, method, params });
+        } catch (error) {
+          finish(error instanceof Error ? error : new Error(String(error)));
+        }
+      });
+    };
+    return { request, notify: (method, params) => send({ method, params }), get failure() {
+      return failed;
+    }, get process_id() {
+      return child.pid;
+    }, async dispose() {
+      if (closed) return;
+      for (const item of [...pending.values()]) item.finish(abort_error());
+      try {
+        if (!failed) {
+          await request("shutdown", null, void 0, 500);
+          send({ method: "exit" });
+        }
+      } catch {
+      }
+      closed = true;
+      child.stdin.end();
+      if (child.exitCode === null) {
+        const timer = setTimeout(() => child.kill(), 500);
+        child.once("exit", () => clearTimeout(timer));
+      }
+    } };
+  }
+
   // src/cmake_navigation.ts
+  async function resolve_cmake_definition(request, lookup, signal) {
+    let timeout2;
+    try {
+      const locations = await request;
+      if (locations.length) return locations;
+    } catch (error) {
+      if (!(error instanceof language_request_timeout) || !["textDocument/definition", "textDocument/declaration"].includes(error.method)) throw error;
+      timeout2 = error;
+    }
+    signal.throwIfAborted();
+    const matches = await lookup();
+    signal.throwIfAborted();
+    if (!matches.length && timeout2) throw timeout2;
+    return matches;
+  }
   function create_cmake_navigation(fs2, path2, parse5) {
     const directories = acquire_workspace_directories(fs2, path2);
     let disposed = false;
@@ -181956,126 +182097,6 @@ https://creativecommons.org/licenses/by/4.0/
     });
   }
 
-  // src/language_server_transport.ts
-  function create_language_server_transport(node, executable, args, cwd2, on_notification, on_request, environment) {
-    const bytes = node("buffer").Buffer;
-    const child = node("child_process").spawn(executable, args, { cwd: cwd2, ...environment ? { env: { ...node("process").env, ...environment } } : {}, shell: false, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
-    let buffer = bytes.alloc(0), next_id2 = 0, failed, closed = false, stderr = "";
-    const pending = /* @__PURE__ */ new Map();
-    const abort_error = () => new DOMException(workspace_text("language_analysis_service_analysis_has_been_canceled"), "AbortError");
-    const fail = (error, terminate = false) => {
-      if (failed) return;
-      failed = error;
-      for (const item of pending.values()) item.finish(error);
-      pending.clear();
-      if (terminate && child.exitCode === null) child.kill();
-    };
-    const send = (message) => {
-      if (failed) throw failed;
-      if (closed) throw abort_error();
-      const body = bytes.from(JSON.stringify({ jsonrpc: "2.0", ...message }), "utf8");
-      child.stdin.write(bytes.concat([bytes.from("Content-Length: ".concat(body.length, "\r\n\r\n"), "ascii"), body]));
-    };
-    child.on("error", (error) => {
-      if (!closed) fail(new Error(workspace_text("language_server_transport_cannot_start_language_service", { value_0: String(error.message) })), true);
-    });
-    child.on("exit", (code) => {
-      if (!closed) fail(new Error(workspace_text("language_server_transport_language_service_has_exited", { value_0: String(code ?? workspace_text("language_server_transport_signal")), value_1: String(stderr ? ": " + stderr.trim() : "") })));
-    });
-    for (const channel of ["stdin", "stdout", "stderr"]) child[channel].on("error", (error) => {
-      if (!closed) fail(new Error(workspace_text("language_server_transport_language_service_communication_failure", { value_0: String(channel), value_1: String(error.message) })), true);
-    });
-    child.stderr.on("data", (data) => {
-      stderr = (stderr + bytes.from(data).toString("utf8")).slice(-4096);
-    });
-    child.stdout.on("data", (data) => {
-      if (failed || closed) return;
-      buffer = bytes.concat([buffer, data]);
-      try {
-        for (; ; ) {
-          const boundary = buffer.indexOf("\r\n\r\n");
-          if (boundary < 0) {
-            break;
-          }
-          const header = buffer.subarray(0, boundary).toString("ascii"), match2 = /^Content-Length:\s*(\d+)\s*$/im.exec(header);
-          if (!match2) throw new Error(workspace_text("language_server_transport_language_service_did_not_return_a_valid_lsp_protocol_header"));
-          const length = Number(match2[1]);
-          if (!Number.isSafeInteger(length) || length < 0) throw new Error(workspace_text("language_server_transport_language_service_response_length_is_invalid"));
-          if (buffer.length < boundary + 4 + length) break;
-          const message = JSON.parse(buffer.subarray(boundary + 4, boundary + 4 + length).toString("utf8"));
-          buffer = buffer.subarray(boundary + 4 + length);
-          if (message.method) {
-            if (message.id !== void 0) {
-              const response = on_request?.(message.method, message.params);
-              send(response !== void 0 ? { id: message.id, result: response } : message.method === "workspace/configuration" ? { id: message.id, result: (message.params?.items || []).map(() => null) } : { id: message.id, error: { code: -32601, message: "Method not supported" } });
-            } else on_notification(message.method, message.params);
-          } else if (typeof message.id === "number") {
-            pending.get(message.id)?.finish(message.error ? new Error(workspace_text("language_server_transport_language_service", { value_0: String(String(message.error.message || workspace_text("language_server_transport_request_failed"))) })) : void 0, message.result);
-          }
-        }
-      } catch (error) {
-        fail(error instanceof Error ? error : new Error(String(error)), true);
-      }
-    });
-    const request = (method, params, signal, timeout_ms2 = 2e4) => {
-      if (signal?.aborted) return Promise.reject(abort_error());
-      if (failed) return Promise.reject(failed);
-      if (closed) return Promise.reject(abort_error());
-      const id = ++next_id2;
-      return new Promise((resolve3, reject) => {
-        const finish = (error, value) => {
-          if (!pending.has(id)) return;
-          pending.delete(id);
-          clearTimeout(timer);
-          signal?.removeEventListener("abort", abort);
-          error ? reject(error) : resolve3(value);
-        };
-        const abort = () => {
-          try {
-            send({ method: "$/cancelRequest", params: { id } });
-          } catch {
-          }
-          finish(abort_error());
-        };
-        const timer = setTimeout(() => {
-          try {
-            send({ method: "$/cancelRequest", params: { id } });
-          } catch {
-          }
-          finish(new Error(workspace_text("language_server_transport_language_service_request_timeout_please_check_the_service_st", { value_0: String(method), value_1: String(stderr ? "\n" + stderr.trim() : "") })));
-        }, timeout_ms2);
-        pending.set(id, { finish });
-        signal?.addEventListener("abort", abort, { once: true });
-        try {
-          send({ id, method, params });
-        } catch (error) {
-          finish(error instanceof Error ? error : new Error(String(error)));
-        }
-      });
-    };
-    return { request, notify: (method, params) => send({ method, params }), get failure() {
-      return failed;
-    }, get process_id() {
-      return child.pid;
-    }, async dispose() {
-      if (closed) return;
-      for (const item of [...pending.values()]) item.finish(abort_error());
-      try {
-        if (!failed) {
-          await request("shutdown", null, void 0, 500);
-          send({ method: "exit" });
-        }
-      } catch {
-      }
-      closed = true;
-      child.stdin.end();
-      if (child.exitCode === null) {
-        const timer = setTimeout(() => child.kill(), 500);
-        child.once("exit", () => clearTimeout(timer));
-      }
-    } };
-  }
-
   // src/language_analysis_service.ts
   var host_node = (name) => window.reqnode(name);
   async function discover_clangd_environment(options2 = {}, node = host_node) {
@@ -182606,12 +182627,12 @@ https://creativecommons.org/licenses/by/4.0/
           navigation_preparing = false;
           if (disposed || controller.signal.aborted || model.isDisposed() || version2 !== model.getVersionId()) throw new DOMException("Navigation cancelled", "AbortError");
           if (profile.provider !== "lsp" && !(compiled && profile.provider === "default")) throw Error(workspace_text("document_symbols_the_navigation_service_for_this_language_is_not_configured_p"));
-          let result = await (clangd ??= create_language_analysis_service(void 0, semantic_refresh, receive_diagnostics, create_language_file_watcher(workspace_resource_fs(window.reqnode("fs")), window.reqnode("path")))).navigate({ file_path, workspace_root, language: language45, text: model.getValue(), server: profile, executable: settings?.clangd_path, compile_commands_dir: settings?.compile_commands_dir, fallback_flags: settings?.fallback_flags, background_index: settings?.background_index }, kind, position2, controller.signal);
-          if (language45 === "cmake" && kind === "definition" && !result.length) {
+          const query = (clangd ??= create_language_analysis_service(void 0, semantic_refresh, receive_diagnostics, create_language_file_watcher(workspace_resource_fs(window.reqnode("fs")), window.reqnode("path")))).navigate({ file_path, workspace_root, language: language45, text: model.getValue(), server: profile, executable: settings?.clangd_path, compile_commands_dir: settings?.compile_commands_dir, fallback_flags: settings?.fallback_flags, background_index: settings?.background_index }, kind, position2, controller.signal);
+          const result = language45 === "cmake" && kind === "definition" ? await resolve_cmake_definition(query, () => {
             const runtime3 = window;
             cmake_navigation ??= create_cmake_navigation(workspace_resource_fs(runtime3.reqnode("fs")), runtime3.reqnode("path"), (text4, signal2) => (worker ??= create_source_symbol_service()).parse("cmake", text4, signal2));
-            result = await cmake_navigation.definition(workspace_root || runtime3.reqnode("path").dirname(file_path), file_path, model.getValue(), position2, controller.signal);
-          }
+            return cmake_navigation.definition(workspace_root || runtime3.reqnode("path").dirname(file_path), file_path, model.getValue(), position2, controller.signal);
+          }, controller.signal) : await query;
           if (disposed || controller.signal.aborted || model.isDisposed() || version2 !== model.getVersionId()) throw new DOMException(workspace_text("document_symbols_navigation_has_been_canceled"), "AbortError");
           return result;
         } finally {
@@ -272077,6 +272098,17 @@ https://creativecommons.org/licenses/by/4.0/
   var release_default = {
     schema: 1,
     releases: [
+      {
+        sequence: 2026121207,
+        version: "2026.12.12.7",
+        date: "2026-12-12",
+        notes: [
+          "CMake \u5B9A\u4E49\u67E5\u8BE2\u8D85\u65F6\u65F6\uFF0CF12 \u548C Ctrl+\u5355\u51FB\u4ECD\u53EF\u5B9A\u4F4D\u5DE5\u7A0B\u5185\u80FD\u786E\u8BA4\u7684\u6587\u4EF6\u3001\u53D8\u91CF\u4E0E\u51FD\u6570\u3002"
+        ],
+        notes_en: [
+          "If a CMake definition request times out, F12 and Ctrl+click can still open verified project files, variables and functions."
+        ]
+      },
       {
         sequence: 2026121206,
         version: "2026.12.12.6",

@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026121207,
+      "version": "2026.12.12.7",
+      "date": "2026-12-12",
+      "notes": [
+        "CMake 定义查询超时时，F12 和 Ctrl+单击仍可定位工程内能确认的文件、变量与函数。"
+      ],
+      "notes_en": [
+        "If a CMake definition request times out, F12 and Ctrl+click can still open verified project files, variables and functions."
+      ]
+    },
+    {
       "sequence": 2026121206,
       "version": "2026.12.12.6",
       "date": "2026-12-12",
