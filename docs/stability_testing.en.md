@@ -168,7 +168,7 @@ Run file and Git service checks in temporary directories, activate production co
 <a id="r0392"></a>
 ## R039.2 Review of failed regressions (2026-12-12)
 
-Issue the first F12 during CMake setup. Require both a managed record and a finished installation job before checking the first definition and sending the cross-file request. A record alone can appear while extraction and service refresh are still in progress.
+Issue the first F12 during CMake setup. The 2026-12-12 review found that waiting for completion in the test could conceal premature readiness. Check that setup has finished when the first definition arrives, then immediately request the cross-file definition. A unit test submits a new request between record publication and job completion to verify shared waiting, cancellation and failure propagation.
 
 For split navigation in TC-reading-009, check the destination path, heading selection and fully visible heading twice before checking the outline and source pane. The previous fixed 850 ms delay could sample an unfinished scroll. Keep the 12-second deadline and report the last heading and viewport bounds on timeout.
 

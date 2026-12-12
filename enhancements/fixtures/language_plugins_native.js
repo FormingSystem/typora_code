@@ -26,11 +26,12 @@
   const current=()=>service.list().find(item=>item.id===id);
   await wait(()=>{
    const state=current();
-   return state.error || (state.record && !state.busy);
+   return state.error || state.record;
   },'automatic managed installation',300000);
   observer.disconnect();assert(mutations.length===0,'actual automatic download leaves available subtree unchanged');
   const record=current().record;assert(record&&fs.existsSync(record.command),'install automatically downloads CMake: '+current().message);
   await wait(()=>editor.getPosition().lineNumber===1,'first definition waits for automatic setup');
+  assert(!current().busy&&!current().error,'first definition arrives only after CMake setup completes');
   assert(editor.getPosition().lineNumber===1,'pending F12 reaches variable definition after preparation');
   editor.setPosition({lineNumber:3,column:14});editor.focus();editor.getDomNode().dispatchEvent(new KeyboardEvent('keydown',{key:'F12',bubbles:true}));
   const installation_progress=progress;

@@ -10101,16 +10101,16 @@
       ],
       "script": "enhancements/scripts/test_language_auto_prepare.mjs",
       "environment": [
-        "Windows x64"
+        "Node.js"
       ],
       "preconditions": [
-        "Installed development dependencies; real language mode requires HTTPS access"
+        "Installed development dependencies. The test controls provider completion locally without a download."
       ],
       "steps": [
-        "Run automatic readiness / independent registry cases."
+        "Publish the managed record before preparation finishes, then request and cancel navigation while the first 100 callers are still waiting."
       ],
       "expected": [
-        "Preserve explicit configuration, cancellation, migration ownership and retry invariants."
+        "The managed profile waits for completion and propagates failure. Explicit overrides and caller cancellation remain independent."
       ],
       "timeout_ms": 1200000
     },
