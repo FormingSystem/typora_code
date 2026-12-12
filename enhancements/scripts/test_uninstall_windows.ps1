@@ -68,6 +68,8 @@ function run_cmd([string]$arguments, [string]$input_text='') {
     $info.Arguments = '/d /c ""' + (Join-Path $package_root 'uninstall_windows.cmd') + '" ' + $arguments + '"'
     $info.WorkingDirectory = $test_root
     $info.UseShellExecute = $false
+    # The CMD entry starts Windows PowerShell, even when this fixture runs in PowerShell 7.
+    $info.EnvironmentVariables['PSModulePath'] = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\Modules'
     $info.CreateNoWindow = $true
     $info.RedirectStandardInput = $true
     $info.RedirectStandardOutput = $true
@@ -178,7 +180,7 @@ try {
     assert_equal $failure.code 1 'CMD did not propagate failure exit code'
     assert_equal (snapshot) $before 'Failed CMD changed files'
     $cancelled = run_cmd ''
-    assert_equal $cancelled.code 0 'Cancelling the CMD picker returned failure'
+    assert_equal $cancelled.code 0 ("Cancelling the CMD picker returned failure. " + $cancelled.output + $cancelled.error)
     assert_equal ($cancelled.output.Contains('uninstall cancelled.')) $true 'CMD did not report cancellation'
     assert_equal (snapshot) $before 'Cancelled CMD changed files'
 
