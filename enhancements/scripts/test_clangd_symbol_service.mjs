@@ -31,7 +31,7 @@ child.stdout.emit('data',framed_bytes.subarray(0,19));child.stdout.emit('data',f
 assert.equal(await framed_request,'中文 😀');assert.equal(notifications[0][0],'status');checks.push('LSP framing handles split UTF-8 bytes and coalesced messages');
 const cancel_controller=new AbortController(),cancel_request=transport.request('cancel',{},cancel_controller.signal),cancel_id=writes.at(-1).id;cancel_controller.abort();await assert.rejects(cancel_request,error=>error.name==='AbortError');assert(writes.some(item=>item.method==='$/cancelRequest'&&item.params.id===cancel_id));respond({id:cancel_id,result:'late'});
 respond({id:300,method:'workspace/applyEdit',params:{edit:{}}});assert(writes.some(item=>item.id===300&&item.error?.code===-32601));
-await assert.rejects(transport.request('timeout',{},undefined,10),/超时/);checks.push('cancellation, late responses, request timeouts and server edit refusal');
+await assert.rejects(transport.request('timeout',{},undefined,10),error=>error instanceof transport_api.language_request_timeout&&error.method==='timeout'&&/超时/.test(error.message));checks.push('cancellation, late responses, request timeouts and server edit refusal');
 await transport.dispose();assert.equal(child.exitCode,0);checks.push('transport requests graceful shutdown then exit');
 const broken=transport_api.create_language_server_transport(fake_node,'clangd',[],evidence,()=>{}),broken_request=broken.request('bad',{});child.stdout.emit('data',Buffer.from('Wrong: bad\r\n\r\n{}'));await assert.rejects(broken_request,/协议头/);assert.equal(child.exitCode,1);await broken.dispose();checks.push('malformed protocol fails pending requests and terminates owned process');
 for(const channel of ['stdin','stdout','stderr']){

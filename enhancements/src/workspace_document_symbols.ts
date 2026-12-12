@@ -1,4 +1,4 @@
-import {create_cmake_navigation} from './cmake_navigation';
+import {create_cmake_navigation,resolve_cmake_definition} from './cmake_navigation';
 import {workspace_text} from "./workspace_i18n";
 import {set_source_inactive_regions} from "./source_inactive_regions";
 import type {language_navigation_kind,language_position,language_location,language_diagnostic} from "./language_locations";
@@ -76,11 +76,11 @@ export function subscribe_document_symbols(model:any,file_path:string,workspace_
         const profile=await resolve_language_service_profile(workspace_root,language,controller.signal);navigation_preparing=false;
         if(disposed||controller.signal.aborted||model.isDisposed()||version!==model.getVersionId())throw new DOMException('Navigation cancelled','AbortError');
         if(profile.provider!=="lsp"&&!(compiled&&profile.provider==="default"))throw Error(workspace_text("document_symbols_the_navigation_service_for_this_language_is_not_configured_p"));
-        let result=await(clangd??=create_language_analysis_service(undefined,semantic_refresh,receive_diagnostics,create_language_file_watcher(workspace_resource_fs((window as any).reqnode("fs")),(window as any).reqnode("path")))).navigate({file_path,workspace_root,language,text:model.getValue(),server:profile,executable:settings?.clangd_path,compile_commands_dir:settings?.compile_commands_dir,fallback_flags:settings?.fallback_flags,background_index:settings?.background_index},kind,position,controller.signal);
-        if(language==='cmake'&&kind==='definition'&&!result.length){
+        const query=(clangd??=create_language_analysis_service(undefined,semantic_refresh,receive_diagnostics,create_language_file_watcher(workspace_resource_fs((window as any).reqnode("fs")),(window as any).reqnode("path")))).navigate({file_path,workspace_root,language,text:model.getValue(),server:profile,executable:settings?.clangd_path,compile_commands_dir:settings?.compile_commands_dir,fallback_flags:settings?.fallback_flags,background_index:settings?.background_index},kind,position,controller.signal);
+        const result=language==='cmake'&&kind==='definition'?await resolve_cmake_definition(query,()=>{
           const runtime=window as any;cmake_navigation??=create_cmake_navigation(workspace_resource_fs(runtime.reqnode('fs')),runtime.reqnode('path'),(text,signal)=>(worker??=create_source_symbol_service()).parse('cmake',text,signal));
-          result=await cmake_navigation.definition(workspace_root||runtime.reqnode('path').dirname(file_path),file_path,model.getValue(),position,controller.signal);
-        }
+          return cmake_navigation.definition(workspace_root||runtime.reqnode('path').dirname(file_path),file_path,model.getValue(),position,controller.signal);
+        },controller.signal):await query;
         if(disposed||controller.signal.aborted||model.isDisposed()||version!==model.getVersionId())throw new DOMException(workspace_text("document_symbols_navigation_has_been_canceled"),"AbortError");return result;
       }finally{signal.removeEventListener("abort",abort);if(navigation===controller){navigation=undefined;navigation_preparing=false;semantic_refresh();}}
     };

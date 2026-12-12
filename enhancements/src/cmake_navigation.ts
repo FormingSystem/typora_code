@@ -2,7 +2,27 @@ import {acquire_workspace_directories} from './workspace_directory_service';
 import type {cmake_document,cmake_definition} from './cmake_syntax';
 import type {language_location,language_position} from './language_locations';
 
-/** Supplement empty LSP definitions with grammar-confirmed project candidates. */
+import {language_request_timeout} from './language_server_transport';
+
+export async function resolve_cmake_definition(
+ request:Promise<language_location[]>,lookup:()=>Promise<language_location[]>,signal:AbortSignal
+):Promise<language_location[]>{
+ let timeout:language_request_timeout|undefined;
+ try{
+  const locations=await request;
+  if(locations.length)return locations;
+ }catch(error){
+  if(!(error instanceof language_request_timeout)||!['textDocument/definition','textDocument/declaration'].includes(error.method))throw error;
+  timeout=error;
+ }
+ signal.throwIfAborted();
+ const matches=await lookup();
+ signal.throwIfAborted();
+ if(!matches.length&&timeout)throw timeout;
+ return matches;
+}
+
+/** Resolve grammar-confirmed project candidates without running CMake. */
 export function create_cmake_navigation(fs:any,path:any,parse:(text:string,signal:AbortSignal)=>Promise<{cmake?:cmake_document}>) {
  const directories=acquire_workspace_directories(fs,path);let disposed=false;
  const equal=(left:string,right:string)=>(path.sep==='\\'?path.resolve(left).toLowerCase()===path.resolve(right).toLowerCase():path.resolve(left)===path.resolve(right));

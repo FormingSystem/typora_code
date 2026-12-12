@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 import {build} from 'esbuild';
 import {Parser,Language} from 'web-tree-sitter';
 const require=createRequire(import.meta.url);
-const compiled=await build({stdin:{contents:"export * from './src/cmake_navigation';export * from './src/cmake_syntax';",resolveDir:process.cwd()},bundle:true,platform:'node',format:'esm',write:false});
+const compiled=await build({stdin:{contents:"export * from './src/cmake_navigation';export {language_request_timeout} from './src/language_server_transport';export * from './src/cmake_syntax';",resolveDir:process.cwd()},bundle:true,platform:'node',format:'esm',write:false});
 const api=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 globalThis.window={reqnode:require};
 await Parser.init();const grammar=await Language.load('vendor/source_symbols/tree-sitter-cmake.wasm');
@@ -16,6 +16,27 @@ fs.mkdirSync(path.dirname(helper));fs.writeFileSync(helper,'set(HELPER yes)\n');
 const text='message("${EXTERNAL}")\nexternal_command()\ninclude(${HELPERS}/helper.cmake)\nexecute_process(COMMAND tool OUTPUT_VARIABLE WORDSIZE)\nmessage(${WORDSIZE})\n# EXTERNAL\nmessage("EXTERNAL")\n';fs.writeFileSync(file,text);
 const service=api.create_cmake_navigation(fs,path,parse),signal=()=>new AbortController().signal;
 try{
+ const resolve=api.resolve_cmake_definition;
+ const lookup=()=>service.definition(root,file,text,{line:2,character:22},signal());
+ const unexpected=()=>assert.fail('unexpected static lookup');
+ const authoritative=[{file_path:defs}];
+ assert.equal(await resolve(Promise.resolve(authoritative),unexpected,signal()),authoritative);
+ assert.equal((await resolve(Promise.resolve([]),lookup,signal()))[0].file_path,helper);
+ for(const method of ['textDocument/definition','textDocument/declaration']){
+  const timeout=new api.language_request_timeout(method,'deadline');
+  const locations=await resolve(Promise.reject(timeout),lookup,signal());
+  assert.equal(locations[0].file_path,helper);
+  assert.deepEqual(locations[0].range.start,{line:0,character:0});
+  await assert.rejects(resolve(Promise.reject(timeout),async()=>[],signal()),error=>error===timeout);
+  const cancelled=new AbortController();
+  cancelled.abort();
+  await assert.rejects(resolve(Promise.reject(timeout),unexpected,cancelled.signal),{name:'AbortError'});
+  const mid=new AbortController();
+  await assert.rejects(resolve(Promise.reject(timeout),async()=>{mid.abort();return locations;},mid.signal),{name:'AbortError'});
+ }
+ for(const failure of [new Error('deadline'),new api.language_request_timeout('initialize','deadline'),new DOMException('cancel','AbortError')]){
+  await assert.rejects(resolve(Promise.reject(failure),unexpected,signal()),error=>error===failure);
+ }
  for(let index=0;index<20;index++){
   const variable=await service.definition(root,file,text,{line:0,character:14},signal());assert.equal(variable.length,1);assert.equal(variable[0].file_path,defs);assert.equal(variable[0].range.start.line,1);
   const command=await service.definition(root,file,text,{line:1,character:3},signal());assert.equal(command[0].range.start.line,2);

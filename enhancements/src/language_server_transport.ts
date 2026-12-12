@@ -1,4 +1,8 @@
 import {workspace_text} from "./workspace_i18n";
+export class language_request_timeout extends Error {
+  constructor(readonly method:string, message:string){super(message);}
+}
+
 /** Language service's stdio JSON-RPC channel; only start the specified process, not through shell. */
 export function create_language_server_transport(node:(name:string)=>any,executable:string,args:string[],cwd:string,on_notification:(method:string,params:any)=>void,on_request?:(method:string,params:any)=>any,environment?:Record<string,string>){
   const bytes=node("buffer").Buffer;
@@ -46,7 +50,7 @@ export function create_language_server_transport(node:(name:string)=>any,executa
     return new Promise((resolve,reject)=>{
       const finish=(error?:Error,value?:any)=>{if(!pending.has(id))return;pending.delete(id);clearTimeout(timer);signal?.removeEventListener("abort",abort);error?reject(error):resolve(value);};
       const abort=()=>{try{send({method:"$/cancelRequest",params:{id}});}catch{}finish(abort_error());};
-      const timer=setTimeout(()=>{try{send({method:"$/cancelRequest",params:{id}});}catch{}finish(new Error(workspace_text("language_server_transport_language_service_request_timeout_please_check_the_service_st", {value_0: String(method), value_1: String(stderr?'\n'+stderr.trim():'')})));},timeout_ms);
+      const timer=setTimeout(()=>{try{send({method:"$/cancelRequest",params:{id}});}catch{}finish(new language_request_timeout(method,workspace_text("language_server_transport_language_service_request_timeout_please_check_the_service_st", {value_0: String(method), value_1: String(stderr?'\n'+stderr.trim():'')})));},timeout_ms);
       pending.set(id,{finish});signal?.addEventListener("abort",abort,{once:true});
       try{send({id,method,params});}catch(error){finish(error instanceof Error?error:new Error(String(error)));}
     });
