@@ -24,7 +24,10 @@
   await pause(100);const available=document.querySelectorAll('.language-support-items')[1],mutations=[];const observer=new MutationObserver(records=>mutations.push(...records));observer.observe(available,{subtree:true,childList:true,attributes:true,characterData:true});
   editor.setPosition({lineNumber:2,column:15});editor.focus();editor.getDomNode().dispatchEvent(new KeyboardEvent('keydown',{key:'F12',bubbles:true}));
   const current=()=>service.list().find(item=>item.id===id);
-  await wait(()=>current().record||current().error,'automatic managed installation',300000);
+  await wait(()=>{
+   const state=current();
+   return state.error || (state.record && !state.busy);
+  },'automatic managed installation',300000);
   observer.disconnect();assert(mutations.length===0,'actual automatic download leaves available subtree unchanged');
   const record=current().record;assert(record&&fs.existsSync(record.command),'install automatically downloads CMake: '+current().message);
   await wait(()=>editor.getPosition().lineNumber===1,'first definition waits for automatic setup');

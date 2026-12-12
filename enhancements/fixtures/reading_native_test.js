@@ -75,8 +75,20 @@
         const pane_position = leaf => leaf.view.isEditor() ? visible(content, write) : visible(leaf.containerEl, leaf.view.containerEl);
         result.source_pane = {before_split: source_position, before_link: pane_position(source)};
         link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: true }));
-        await wait(() => normalized(File.bundle.filePath) === normalized(path.join(probe_root, 'target.md'))); await delay(850);
-        const heading = [...write.querySelectorAll('h2')].find(node => node.textContent === '13.7_目标_标题');
+        const target_path = normalized(path.join(probe_root, 'target.md'));
+        let heading, previous_heading;
+        await wait(() => {
+          heading = [...write.querySelectorAll('h2')].find(node => node.textContent === '13.7_目标_标题');
+          const rect = heading?.getBoundingClientRect(), viewport = content.getBoundingClientRect();
+          const selected = window.getSelection()?.focusNode?.parentElement?.closest('h2');
+          const visible = normalized(File.bundle.filePath) === target_path && heading && selected === heading
+            && rect.height > 0 && rect.top >= viewport.top && rect.bottom <= viewport.bottom;
+          result.destination = {selected: !!heading && selected === heading, top: rect?.top, bottom: rect?.bottom,
+            viewport_top: viewport.top, viewport_bottom: viewport.bottom};
+          const ready = visible && previous_heading === heading;
+          previous_heading = visible ? heading : undefined;
+          return ready;
+        });
         expect(window.getSelection()?.focusNode?.parentElement?.closest('h2') === heading, 'link places cursor at destination heading');
         expect(heading.getBoundingClientRect().top >= content.getBoundingClientRect().top
           && heading.getBoundingClientRect().bottom <= content.getBoundingClientRect().bottom, 'destination heading is visible');

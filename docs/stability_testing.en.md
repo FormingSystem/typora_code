@@ -168,6 +168,10 @@ Run file and Git service checks in temporary directories, activate production co
 <a id="r0392"></a>
 ## R039.2 Review of failed regressions (2026-12-12)
 
+Issue the first F12 during CMake setup. Require both a managed record and a finished installation job before checking the first definition and sending the cross-file request. A record alone can appear while extraction and service refresh are still in progress.
+
+For split navigation in TC-reading-009, check the destination path, heading selection and fully visible heading twice before checking the outline and source pane. The previous fixed 850 ms delay could sample an unfinished scroll. Keep the 12-second deadline and report the last heading and viewport bounds on timeout.
+
 The language plugin test records download state, active file, cursor and expected path separately. Allow up to 300 seconds for the real download and 360 seconds for the private desktop. A download failure still fails the test.
 
 For restart, history, rename, Git restore and language plugin checks, disable host updates and mark onboarding complete in the test profile. An unrelated window could steal focus or prevent normal exit. Confirm private desktop keyboard focus before typing into the rename field. Leave the user profile unchanged.
