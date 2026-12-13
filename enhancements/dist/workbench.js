@@ -272099,6 +272099,17 @@ https://creativecommons.org/licenses/by/4.0/
     schema: 1,
     releases: [
       {
+        sequence: 2026121301,
+        version: "2026.12.13.1",
+        date: "2026-12-13",
+        notes: [
+          "Windows \u4E3B\u7A97\u53E3\u901A\u8FC7\u53F3\u4E0A\u89D2\u6309\u94AE\u6700\u5927\u5316\u540E\uFF0C\u8FD8\u539F\u65F6\u4F1A\u6838\u5BF9\u539F\u6765\u7684\u4F4D\u7F6E\u548C\u5927\u5C0F\u3002\u957F\u6309\u6700\u5927\u5316\u952E\u65F6\uFF0C\u7A97\u53E3\u6309\u94AE\u4FDD\u6301\u539F\u4F4D\u3002"
+        ],
+        notes_en: [
+          "Restoring the Windows main window from the title bar checks its previous position and size. Holding the maximize button keeps the window controls in place."
+        ]
+      },
+      {
         sequence: 2026121207,
         version: "2026.12.12.7",
         date: "2026-12-12",
@@ -281940,6 +281951,103 @@ https://creativecommons.org/licenses/by/4.0/
   // src/workspace_titlebar.css
   var workspace_titlebar_default = "";
 
+  // src/workspace_window_restore.ts
+  function window_bounds(factor2) {
+    const monitor = screen;
+    return {
+      x: window.screenX,
+      y: window.screenY,
+      width: window.outerWidth,
+      height: window.outerHeight,
+      client_width: Math.round(window.innerWidth * factor2),
+      client_height: Math.round(window.innerHeight * factor2),
+      display: [monitor.availLeft, monitor.availTop, monitor.availWidth, monitor.availHeight, window.devicePixelRatio / factor2].join("/")
+    };
+  }
+  function bind_window_restore(traffic, zoom, signal) {
+    const maximized = () => document.body.classList.contains("typora-maxmized");
+    let saved;
+    let pending;
+    const cancel = () => {
+      pending?.abort();
+      pending = void 0;
+    };
+    const restore = (target) => {
+      cancel();
+      const task = pending = new AbortController();
+      const options2 = { signal: task.signal };
+      let frame3 = 0;
+      let adjustment;
+      const reconcile = () => {
+        const current2 = window_bounds(zoom());
+        if (maximized() || current2.display !== target.display) {
+          cancel();
+          return;
+        }
+        const dx = target.x - current2.x, dy = target.y - current2.y;
+        const dw = target.width - current2.width, dh = target.height - current2.height;
+        if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dw), Math.abs(dh)) <= 1) {
+          cancel();
+          return;
+        }
+        if (adjustment) {
+          const previous = adjustment;
+          cancel();
+          if (dw || dh) window.resizeTo(previous.width + dw, previous.height + dh);
+          if (dx || dy) window.moveTo(previous.x + dx, previous.y + dy);
+          return;
+        }
+        adjustment = {
+          x: target.x + Math.round((target.width - target.client_width) / 2),
+          y: target.y,
+          width: target.client_width,
+          height: target.client_height
+        };
+        if (dw || dh) window.resizeTo(adjustment.width, adjustment.height);
+        if (dx || dy) window.moveTo(adjustment.x, adjustment.y);
+        schedule();
+      };
+      function schedule() {
+        cancelAnimationFrame(frame3);
+        if (!maximized()) frame3 = requestAnimationFrame(() => {
+          frame3 = requestAnimationFrame(reconcile);
+        });
+      }
+      const observer3 = new MutationObserver(schedule);
+      observer3.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+      window.addEventListener("resize", schedule, options2);
+      window.addEventListener("pointerdown", cancel, { ...options2, capture: true });
+      window.addEventListener("keydown", cancel, { ...options2, capture: true });
+      const timeout2 = window.setTimeout(cancel, 1500);
+      task.signal.addEventListener("abort", () => {
+        observer3.disconnect();
+        clearTimeout(timeout2);
+        cancelAnimationFrame(frame3);
+      }, { once: true });
+    };
+    const state = new MutationObserver(() => {
+      if (!maximized()) {
+        saved = void 0;
+        state.disconnect();
+      }
+    });
+    traffic.querySelector("#w-max")?.addEventListener("mouseup", (event) => {
+      if (event.button !== 0 || maximized()) return;
+      saved = window_bounds(zoom());
+      state.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    }, { capture: true, signal });
+    traffic.querySelector("#w-restore")?.addEventListener("click", () => {
+      const target = saved;
+      saved = void 0;
+      state.disconnect();
+      if (target && maximized() && !document.body.classList.contains("typora-fullscreen")) restore(target);
+    }, { capture: true, signal });
+    signal.addEventListener("abort", () => {
+      state.disconnect();
+      cancel();
+    }, { once: true });
+  }
+
   // src/workspace_titlebar.ts
   var active_binding2;
   var setting_request;
@@ -282016,6 +282124,7 @@ https://creativecommons.org/licenses/by/4.0/
     cleanup.push(() => menu.dispose());
     const events = new AbortController();
     cleanup.push(() => events.abort());
+    if (platform3 === "win32") bind_window_restore(traffic, () => runtime3.reqnode?.("electron").webFrame?.getZoomFactor() ?? 1, events.signal);
     const history_button = (name, label, direction) => {
       const button = document.createElement("button");
       button.type = "button";

@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026121301,
+      "version": "2026.12.13.1",
+      "date": "2026-12-13",
+      "notes": [
+        "Windows 主窗口通过右上角按钮最大化后，还原时会核对原来的位置和大小。长按最大化键时，窗口按钮保持原位。"
+      ],
+      "notes_en": [
+        "Restoring the Windows main window from the title bar checks its previous position and size. Holding the maximize button keeps the window controls in place."
+      ]
+    },
+    {
       "sequence": 2026121207,
       "version": "2026.12.12.7",
       "date": "2026-12-12",
