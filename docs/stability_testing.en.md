@@ -168,6 +168,8 @@ Run file and Git service checks in temporary directories, activate production co
 <a id="r0392"></a>
 ## R039.2 Review of failed regressions (2026-12-12)
 
+2026-12-13 review of R033 and R006.10. Disable updates and onboarding in the private title bar dismissal profile to prevent unexpected focus changes. Keep every outside press, release and dragging assertion. Use the first shell prompt to submit a warmup command that joins two strings. Wait for the resulting standalone output line. Prompt counts can change during redraw and cannot establish command execution. Retain 200 lines, wheel scrolling, scrollbar and 100 Enter checks in each shell.
+
 Issue the first F12 during CMake setup. The 2026-12-12 review found that waiting for completion in the test could conceal premature readiness. Check that setup has finished when the first definition arrives, then immediately request the cross-file definition. A unit test submits a new request between record publication and job completion to verify shared waiting, cancellation and failure propagation.
 
 For split navigation in TC-reading-009, check the destination path, heading selection and fully visible heading twice before checking the outline and source pane. The previous fixed 850 ms delay could sample an unfinished scroll. Keep the 12-second deadline and report the last heading and viewport bounds on timeout.

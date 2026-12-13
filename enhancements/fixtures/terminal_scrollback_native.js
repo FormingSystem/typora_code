@@ -23,8 +23,10 @@
    // The first output may simply be the startup banner, and the test command should be submitted after the real prompt appears.
    const prompts=()=>text().split('\n').filter(row=>ps?/>\s*$/.test(row):/^\$\s*$/.test(row)).length;
    await wait(()=>prompts()>0);surface.focus();
-   const previous_prompts=prompts();term.input('\r',true);
-   await wait(()=>prompts()>previous_prompts);
+   // An echoed command must not satisfy readiness, even when ConPTY redraws the prompt.
+   term.input(ps?"'SHELL_' + 'READY'":"echo 'SHELL_''READY'",true);
+   term.input('\r',true);
+   await wait(()=>text().split('\n').some(row=>row.trim()==='SHELL_READY'));
    const verify_home=ps
     ? "if (($env:USERPROFILE -eq $PWD.Path) -and ([Environment]::GetCommandLineArgs() -contains '-NoProfile')) { 'PRIVATE_SHELL_HOME' }; "
     : "if [[ \"$HOME\" -ef . ]]; then echo PRIVATE_SHELL_HOME; fi; ";
