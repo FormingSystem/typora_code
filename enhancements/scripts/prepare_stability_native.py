@@ -117,7 +117,8 @@ try:
                              'document_browse_native.js', 'menu_slots_native.js', 'code_shrink_native.js',
                              'quick_open_glob_native.js', 'terminal_scrollback_native.js',
                              'session_restart_native.js', 'navigation_history_native.js', 'navigation_links_native.js',
-                             'rename_dismiss_native.js', 'language_plugins_native.js', 'git_interactions_native.js'):
+                           'rename_dismiss_native.js', 'language_plugins_native.js', 'git_interactions_native.js',
+                           'window_restore_native.js'):
         # These interactions require a normal document window with no first-launch or updater dialog.
         profile.update(version=host_version, didShowWelcomePanel2=True, enableAutoUpdate=False)
     (user_data / 'profile.data').write_text(json.dumps(profile).encode('utf-8').hex(), encoding='ascii')

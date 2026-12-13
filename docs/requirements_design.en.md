@@ -307,7 +307,7 @@ On 2026-09-12, the current requirements ledger was mapped to the existing docume
 | R067.1 | Git and read-only editor cross-view navigation | [Navigation ownership](navigation_history.en.md#section_ae35ffc6283a) | Main resource/independent preview/function panel classification, comparison/version identity and before/after recovery |
 | H001 | Seven types of menus, centered search and reading back | [Design chapter](../enhancements/README.en.md#section_cfd112ecd0d5), [Navigation history](navigation_history.en.md) | Existing interaction and host boundary; R067 supplement link and source code position |
 | H001.1 | Right-click display configuration in top bar | [Design](workspace_interaction.en.md#section_b2a225e95fc3) | Existing component check toggle, user configuration persistence, common menu and exit recovery |
-| H001.2 | Top bar movement keeps window actual size | [Window movement](workspace_interaction.en.md#section_773ab8c7ed32) | 2026-09-20; ordinary drag/maximize restore/active scaling and multi-window isolation |
+| H001.2 | Title bar movement, maximize and restore | [Window movement](workspace_interaction.en.md#section_773ab8c7ed32) | 2026-12-13; main window controls, restored bounds, resizing and window isolation |
 | H002 | Long menu internal scrolling | [Design chapter](../enhancements/README.en.md#section_cfd112ecd0d5) | Existing top bar bottom, available height and wheel rules |
 | H003 | Top bar and application icon restore | [Design chapter](icon_mapping.en.md), [Application icon size](vscode_design_baseline.en.md) | Existing icon slots; geometric value association with design baseline |
 | H004 | Consistent icons for all file types | [Design chapter](icon_mapping.en.md) | Existing Seti shared mapping design |

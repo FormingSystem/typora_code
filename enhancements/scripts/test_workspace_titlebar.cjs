@@ -22,6 +22,34 @@ app.whenReady().then(async()=>{
  await run('binding.dispose();window.binding=qa.install_workspace_titlebar(files,()=>{});void 0');assert.equal(await run('setting_calls.length'),2);
  await run('binding.dispose();document.documentElement.dataset.linuxNoteTitlebar="external";replies[1].resolve();File.option.framelessWindow=true;files.core.app.settings=settings_store;window.binding=qa.install_workspace_titlebar(files,()=>calls.push(["search"]));void 0');await tick();
  assert(await run('binding===qa.install_workspace_titlebar(files,()=>{})&&document.querySelector("#w-close")===original_close'));
+ // Run actual capture handlers while isolating window movement from the test desktop.
+ const restore_calls=await run(`(async()=>{
+   const calls=[],body=document.body;
+   const maximize=()=>{document.querySelector('#w-max').dispatchEvent(new MouseEvent('mouseup',{bubbles:true,button:0}));body.classList.add('typora-maxmized');};
+   const restore=()=>{document.querySelector('#w-restore').click();body.classList.remove('typora-maxmized');};
+   const settle=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+   const original=['outerWidth','outerHeight','screenX','screenY','resizeTo','moveTo'].map(key=>[key,Object.getOwnPropertyDescriptor(window,key)]);
+   const set=(key,value)=>Object.defineProperty(window,key,{value,configurable:true});
+   try{
+    set('screenX',124);set('screenY',85);set('outerWidth',innerWidth+16);set('outerHeight',innerHeight+8);
+    set('resizeTo',(w,h)=>{calls.push(['size',w,h]);set('outerWidth',w+16);set('outerHeight',h+8);});
+    set('moveTo',(x,y)=>{calls.push(['position',x-8,y]);set('screenX',x-8);set('screenY',y);});
+    maximize();restore();await settle();
+    const unchanged=calls.length;
+    maximize();set('screenX',330);set('outerWidth',innerWidth+170);restore();await settle();
+    const first=calls.splice(0);
+    maximize();set('screenY',30);restore();window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'}));await settle();
+    const cancelled=calls.length;
+    maximize();body.classList.remove('typora-maxmized');await settle();
+    body.classList.add('typora-maxmized');set('screenY',44);restore();await settle();
+    return {unchanged,first,cancelled,stale:calls.length,width:innerWidth,height:innerHeight};
+   }finally{
+    body.classList.remove('typora-maxmized');
+    for(const [key,descriptor] of original)if(descriptor)Object.defineProperty(window,key,descriptor);else delete window[key];
+   }
+ })()`);
+ assert.deepEqual(restore_calls.first,[['size',restore_calls.width,restore_calls.height],['position',124,85]]);
+ assert.equal(restore_calls.unchanged+restore_calls.cancelled+restore_calls.stale,0);
  // Typora native document callback will directly query and update the title node; hidden still requires connection, cannot interrupt loading.
  await run(`document.querySelector('#title-text').classList.add('title-modified');document.querySelector('#title-text').textContent='target.md';document.querySelector('#title-text').classList.remove('title-modified');void 0`);
  assert(await run(`document.querySelector('#title-text').isConnected&&document.querySelector('#w-menu-btn').isConnected&&document.querySelector('#title-text').textContent==='target.md'&&document.querySelector('#title-text').getBoundingClientRect().height===0`));

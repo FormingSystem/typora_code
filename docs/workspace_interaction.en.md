@@ -350,6 +350,10 @@ Owner remains workspace_menu_item; shared context and top bar reuse, no addition
 <a id="section_773ab8c7ed32"></a>
 ## H001.2 Top bar movement and window size
 
+The user confirmed incorrect restored bounds. Keep the pre-maximize position and size in memory for one Windows main window button cycle. Leave correct native restores untouched. Correct substantial drift on the same display once. Discard on missing state, a display change, further user input or disposal. Keep long press actions outside the control row. Report ordinary round trips separately from tests that intentionally change the isolated window's restore rectangle.
+
+2026-12-13 review of maximize and restore. Following VS Code 6807068 in `titlebarpart.css` and Electron `titlebarPart.ts`, the 138px control group switches between a single and overlapping frames in the middle 46px slot. Keep the 35px workbench bar, native Typora buttons, long press menu and window state. Compare actual system bounds before and after restoring at different initial positions. Check repeated clicks, glyph centers and hit targets. Never infer restore bounds from the screen size. System maximize messages alone do not exercise these buttons.
+
 2026-09-20 user feedback dragging the blank area of top bar becomes fixed size. The goal is that ordinary window movement only changes position, maximize drag down to restore the original window size; size and maximize state are managed by host window uniformly, not set default width and height in menu or file drag and drop. Keep existing layout, system docking, double-click and window buttons.
 
 Current top bar uses native `app-region:drag`, no frontend code found to set fixed window size; root cause and available host interface pending real test, do not add timer to forcibly change size back. Fix must cover ordinary/maximized/restored, user active zoom, close reopen and multi-window isolation; failure retains original window and document, no restart user window. Native independent copy checks window frame, distinguishes real system movement from renderer simulation.

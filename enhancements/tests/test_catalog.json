@@ -3598,6 +3598,7 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
+        "H001.2",
         "R020",
         "R044",
         "R047.4",
@@ -10431,6 +10432,33 @@
         "DOM event evidence remains distinct from a physical OS mouse gesture."
       ],
       "timeout_ms": 240000,
+      "platform": "win32"
+    },
+    {
+      "id": "TC-window-restore-native-001",
+      "domain": "workspace",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": ["H001.2"],
+      "design": "docs/workspace_interaction.md#h0012-顶栏移动与窗口尺寸",
+      "implementation": [
+        "enhancements/src/workspace_titlebar.ts",
+        "enhancements/src/workspace_titlebar.css",
+        "enhancements/src/workspace_window_restore.ts"
+      ],
+      "related_modules": ["layout", "native_window"],
+      "script": "enhancements/fixtures/window_restore_native.js",
+      "runner": "enhancements/scripts/test_stability_native.ps1",
+      "environment": "Windows, original Typora 1.14.10 or 1.14.18 and an isolated desktop",
+      "preconditions": "The desktop work area must accommodate the normal test window.",
+      "steps": [
+        "Move the test window, check long press geometry and click maximize and restore.",
+        "Repeat after changing only the maximized test HWND's normal placement."
+      ],
+      "expected": [
+        "The glyphs share the center slot. Ordinary outer bounds match exactly. Injected displacement is corrected within three physical pixels at fractional DPI."
+      ],
+      "timeout_ms": 180000,
       "platform": "win32"
     },
     {

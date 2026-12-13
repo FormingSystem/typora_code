@@ -112,6 +112,15 @@ public class isolated_desktop {
 
  [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
  [StructLayout(LayoutKind.Sequential)] public struct rect { public int left,top,right,bottom; }
+ [StructLayout(LayoutKind.Sequential)] public struct placement { public int length,flags,show; public point min,max; public rect normal; }
+ [DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr hwnd,ref placement value);
+ [DllImport("user32.dll")] static extern bool SetWindowPlacement(IntPtr hwnd,ref placement value);
+ public static bool shift_restore_bounds(IntPtr hwnd) {
+   var p=new placement();p.length=Marshal.SizeOf(p);
+   if(!GetWindowPlacement(hwnd,ref p)||p.show!=3)return false;
+   p.normal.left+=71;p.normal.top+=43;p.normal.right+=176;p.normal.bottom+=119;
+   return SetWindowPlacement(hwnd,ref p);
+ }
  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hwnd,int x,int y,int width,int height,bool repaint);
  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd,out rect bounds);
  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hwnd,out rect bounds);
@@ -230,7 +239,7 @@ try {
   $input_path=Join-Path $case_root 'native_input_request.json'
   if(Test-Path -LiteralPath $input_path) {
    try {$input_request=Get-Content -LiteralPath $input_path -Raw -Encoding utf8 | ConvertFrom-Json} catch {$input_request=$null}
-   if($input_request -and $input_request.id -ne $last_input_id -and $input_request.kind -in @('wheel','move','click','ctrl_click','drag','text','key','save_key','go_line_key','switch_application','inspect_window','move_window','focus_window') -and $input_request.width -gt 0 -and $input_request.height -gt 0) {
+   if($input_request -and $input_request.id -ne $last_input_id -and $input_request.kind -in @('wheel','move','click','ctrl_click','drag','text','key','save_key','go_line_key','switch_application','inspect_window','move_window','focus_window','shift_restore_bounds') -and $input_request.width -gt 0 -and $input_request.height -gt 0) {
     $delivered=$false
     $window_details=$null
     $input_window=[isolated_desktop+enum_windows]{param($hwnd,$state)
@@ -259,8 +268,10 @@ try {
        }
        $hit=[IntPtr]::Zero
        [void][isolated_desktop]::SendMessageTimeout($hwnd,0x84,[IntPtr]::Zero,[IntPtr]::new(($y -shl 16) -bor ($x -band 0xffff)),2,1500,[ref]$hit)
-       $script:window_details=@{hwnd=$hwnd.ToInt64();x=$outer.left;y=$outer.top;hit=$hit.ToInt32();screens=$displays.Count;screen=[Windows.Forms.Screen]::FromHandle($hwnd).DeviceName}
+       $script:window_details=@{hwnd=$hwnd.ToInt64();x=$outer.left;y=$outer.top;width=($outer.right-$outer.left);height=($outer.bottom-$outer.top);hit=$hit.ToInt32();screens=$displays.Count;screen=[Windows.Forms.Screen]::FromHandle($hwnd).DeviceName}
        $script:delivered=$true
+      } elseif($input_request.kind -eq 'shift_restore_bounds') {
+       $script:delivered=[isolated_desktop]::shift_restore_bounds($hwnd)
       } elseif($input_request.kind -eq 'focus_window') {
        $script:delivered=[isolated_desktop]::focus_document($desktop,$hwnd)
       } elseif($input_request.kind -eq 'switch_application') {

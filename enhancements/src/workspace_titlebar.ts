@@ -9,6 +9,7 @@ import {acquire_workspace_interaction} from "./workspace_interaction";
 import {workspace_menu,workspace_dialog,type workspace_menu_entry} from "./workspace_widgets";
 import {TITLEBAR_SETTINGS_KEY,read_titlebar_settings,toggle_titlebar_setting,type titlebar_settings,type titlebar_settings_store} from "./workspace_titlebar_settings";
 import css from "./workspace_titlebar.css";
+import {bind_window_restore} from "./workspace_window_restore";
 
 type titlebar_binding={dispose():void};
 let active_binding:titlebar_binding|undefined;
@@ -59,6 +60,7 @@ export function install_workspace_titlebar(files:workspace_file_host,open_files:
   logo.src=new URL("./assets/icon/icon_32x32@2x.png",document.baseURI).href;left.append(logo);
   const menu=create_workspace_titlebar_menu(bar,create_workspace_titlebar_definitions(files,runtime,open_files));left.append(menu.element);cleanup.push(()=>menu.dispose());
   const events=new AbortController();cleanup.push(()=>events.abort());
+  if(platform==="win32")bind_window_restore(traffic,()=>runtime.reqnode?.("electron").webFrame?.getZoomFactor()??1,events.signal);
   const history_button=(name:git_icon_name,label:string,direction:number)=>{
     const button=document.createElement("button");button.type="button";button.dataset.workspaceInteraction="action";button.className="workspace-titlebar-history";
     button.title=label;button.setAttribute("aria-label",label);button.append(git_icon(name));
