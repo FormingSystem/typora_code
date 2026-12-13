@@ -1,0 +1,159 @@
+{
+  "requirements": [
+    "H001.2",
+    "R033",
+    "R006.10"
+  ],
+  "release": "2026.12.13.1",
+  "manifest": "d816d0c307b5382b933e9eeb7b972f5826aa18798036d8f176038c826fbff830",
+  "changes": [
+    "498e758",
+    "5f38c77"
+  ],
+  "environment": "Isolated Windows 11 desktop, two displays. Native HWND messages. Coordinates in physical pixels [x,y,width,height].",
+  "scope": "Ordinary maximize and restore did not reproduce drift. The injected case shifts the test HWND normal placement while maximized. A separate long-press layout check exercises the expanded group.",
+  "prior": {
+    "case": "f66d5fc6752f45b185a1a90d2a26f3e5",
+    "status": "ERROR",
+    "checks": 3,
+    "ordinary": [
+      [
+        3856,
+        16,
+        1741,
+        1057
+      ],
+      [
+        3856,
+        16,
+        1741,
+        1057
+      ]
+    ],
+    "injected": [
+      [
+        16,
+        16,
+        1741,
+        1057
+      ],
+      [
+        87,
+        59,
+        1846,
+        1133
+      ]
+    ]
+  },
+  "typora_1_14_18_zoom120": {
+    "case": "4fa3398b7cf1446b9fb9e2b74bc7c5eb",
+    "status": "PASS",
+    "checks": 14,
+    "ordinary": [
+      [
+        3856,
+        16,
+        1741,
+        1057
+      ],
+      [
+        3856,
+        16,
+        1741,
+        1057
+      ]
+    ],
+    "injected": [
+      [
+        16,
+        16,
+        1741,
+        1057
+      ],
+      [
+        16,
+        16,
+        1742,
+        1058
+      ]
+    ]
+  },
+  "typora_1_14_10": {
+    "case": "7922c53a1722448e904f3b8548025125",
+    "status": "PASS",
+    "checks": 14,
+    "ordinary": [
+      [
+        3856,
+        16,
+        2100,
+        1300
+      ],
+      [
+        3856,
+        16,
+        2100,
+        1300
+      ]
+    ],
+    "injected": [
+      [
+        16,
+        16,
+        2100,
+        1300
+      ],
+      [
+        16,
+        16,
+        2101,
+        1301
+      ]
+    ]
+  },
+  "regression": {
+    "id": "regression_20261213T101545Z_5722e7b767",
+    "status": "needs_review",
+    "selected": {
+      "functional": 160,
+      "unit": 45,
+      "system": 39
+    },
+    "core": "passed",
+    "ui_scripts_passed": 115,
+    "additional": {
+      "passed": 56,
+      "failed": 2,
+      "not_run": 4
+    },
+    "failed": [
+      "TC-terminal-scrollback-native",
+      "TC-dismissal-titlebar-native"
+    ],
+    "retests": [
+      "restore13_review_1",
+      "restore13_review_2"
+    ],
+    "skipped": [
+      "TC-terminal-scrollbar-win10-native",
+      "TC-remote-terminal-native",
+      "TC-remote-workspace-native",
+      "TC-reading-performance-native-001"
+    ],
+    "performance": [
+      [
+        "f833a1e75b1e4c5b942ec6f27808e4db",
+        "passed"
+      ],
+      [
+        "20fe0207ee9d4877bc371eb9728658b6",
+        "passed"
+      ]
+    ]
+  },
+  "delivery": {
+    "local": "verified on disk, restart required",
+    "protected": 9,
+    "isolated_uninstall_checks": 65
+  }
+}

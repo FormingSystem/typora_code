@@ -1587,6 +1587,12 @@ Native traces showed that the second F12 reached the definition query. The serve
 
 The GIF could decode before the first zoom and pan values were written. Capture the baseline after layout and compare the viewport across focus changes. An isolated recovery root also prevents other runners from reclaiming simulated stale payloads. Core and all 115 UI scripts passed. The additional batch passed 53 cases. Its report remains under review because reading performance requires separate early instrumentation. The baseline and candidate each passed 600 scroll steps with identical scripts. An active test host blocked the first isolated uninstall check. All 65 assertions passed after the host exited. Version 2026.12.12.7 was installed and verified. Existing windows require a normal restart. See the [verification record](../enhancements/tests/evidence/language_readiness_20261212.json).
 
+## 2026-12-13 Main window maximize and restore (H001.2)
+
+Holding maximize pushed fullscreen and pin actions into the row, expanding the group from 46px to about 82px. They now open below the original slot. Ordinary button round trips on isolated dual-display hosts 1.14.10 and 1.14.18 preserved exact bounds. They did not reproduce the reported drift. Deliberately shifting the system restore rectangle displaced the old window by 71 and 43 physical pixels and increased its dimensions by 105 and 76 pixels. The new version recovered the position with one extra pixel in each dimension. Correction applies to the main window buttons in an unchanged display environment.
+
+Core and 115 UI scripts passed. The additional batch passed 56 cases. Shell warmup and dismissal passed twice after fixture fixes. Reading performance passed separately. Windows 10 and two SSH cases lacked their required environments. Version 2026.12.13.1 was installed and verified on disk. Restart existing windows normally. [Verification record](../enhancements/tests/evidence/window_restore_20261213.json)
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)
