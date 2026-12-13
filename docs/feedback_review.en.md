@@ -1599,6 +1599,8 @@ In Light Modern, Monaco collapsed two equivalent opaque black entries and displa
 
 Core passed. The initial run passed 114 of 115 UI scripts and 34 of 35 additional cases. The visual preview fixture lacked the highlighter callback. The cursor test confused theme variants, lacked Night assets and lost focus to the update window. The corrected UI script and all six related checks passed separately. Version 2026.12.13.2 was installed and checked on disk. Restart existing windows normally. [Verification record](../enhancements/tests/evidence/source_theme_20261213.json)
 
+C and C++ also passed eight source editor comparisons for type and comment colors. Both received clangd semantic tokens. The first Ctrl-click check timed out with an update window open. Two runs passed after isolating the launch profile. The installed bundle was unchanged.
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)

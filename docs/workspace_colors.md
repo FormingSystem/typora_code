@@ -259,3 +259,5 @@ Typora1.14.15的resources/style/base.css设置.md-fences为.9rem，随html而非
 用户明确以直接打开源文件为主要验收入口。在仓库根目录用 `node enhancements/scripts/import_code_contributions.mjs <vscode-root>` 读取 6807068 源码树中已审查语言包的声明、注入目标和主题入口。四套主题的 JSONC 原件仍固定在 `vendor/vscode_themes`（07f806f），更新语法资产和许可审查独立进行。文件先匹配工程已有规则，未命中再取贡献后缀，不运行 VSIX。可视化预览的源码保留同一个高亮入口。
 
 Monaco 的 ColorMap 以 RGB 去重，TextMate 将 #000000 与 #000000FF 分开编号。编码前统一不透明写法，防止后续常量色号错位。现代浅色常量为 #0070C1，2026 浅色按后续规则为 #0550AE。首个模型请求前注册语法工厂，主题切换通过 Monaco 的色表失效通知更新，按其 tokenizationTextModelPart.tokenizeIfCheap 判断可见行成本，长行及屏幕外分词继续由原调度器处理。TC-source-theme-native 冷启动打开源文件，TC-reading-code-preview-theme-native 在阅读区活动后切换四主题，逐字符核对六种语言，保留 Monaco 括号层级独立着色。代码框按 R074.10 核对实际外框与透明内层。
+
+2026-12-13 补充 C/C++。直接打开 .c 和 .cpp，分别核对模型语言及四个主题的类型与注释颜色。切换期间保留模型、光标和原文。clangd 语义标记由独立原生分析用例核对，词法测试不以语言服务就绪为前提。

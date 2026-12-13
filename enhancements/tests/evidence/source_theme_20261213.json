@@ -58,5 +58,82 @@
     "installed": "checked on disk after read-only uninstall preflight",
     "protected_files": 9,
     "existing_windows": "restart required"
+  },
+  "c_cpp_followup": {
+    "version": "2026.12.13.2",
+    "scope": "Open .c and .cpp directly, compare type and comment colors under four themes and preserve model, cursor and text. Check clangd semantic token delivery separately.",
+    "initial_failure": "Ctrl-click navigation timed out while an update window was open. Disable first-run and update dialogs in the isolated analysis profile.",
+    "repeat_runs": [
+      {
+        "TC-code-analysis-native": {
+          "case": "6a0c2583007141749bcf28175f999162",
+          "checks": 20
+        },
+        "TC-source-theme-native": {
+          "case": "84fa1c6d587540d593d5a39ecc764f12",
+          "checks": 48
+        }
+      },
+      {
+        "TC-code-analysis-native": {
+          "case": "e01c5f01958b4c3bb90845d3afe5c374",
+          "checks": 20
+        },
+        "TC-source-theme-native": {
+          "case": "06a3ff6314fb4ebbbe4713fffb226c49",
+          "checks": 48
+        }
+      }
+    ],
+    "colors": [
+      {
+        "language": "c",
+        "mode": "dark",
+        "type": "rgb(86, 156, 214)",
+        "annotation": "rgb(106, 153, 85)"
+      },
+      {
+        "language": "c",
+        "mode": "dark_2026",
+        "type": "rgb(255, 123, 114)",
+        "annotation": "rgb(139, 148, 158)"
+      },
+      {
+        "language": "c",
+        "mode": "light",
+        "type": "rgb(0, 0, 255)",
+        "annotation": "rgb(0, 128, 0)"
+      },
+      {
+        "language": "c",
+        "mode": "light_2026",
+        "type": "rgb(207, 34, 46)",
+        "annotation": "rgb(110, 119, 129)"
+      },
+      {
+        "language": "cpp",
+        "mode": "dark",
+        "type": "rgb(86, 156, 214)",
+        "annotation": "rgb(106, 153, 85)"
+      },
+      {
+        "language": "cpp",
+        "mode": "dark_2026",
+        "type": "rgb(255, 123, 114)",
+        "annotation": "rgb(139, 148, 158)"
+      },
+      {
+        "language": "cpp",
+        "mode": "light",
+        "type": "rgb(0, 0, 255)",
+        "annotation": "rgb(0, 128, 0)"
+      },
+      {
+        "language": "cpp",
+        "mode": "light_2026",
+        "type": "rgb(207, 34, 46)",
+        "annotation": "rgb(110, 119, 129)"
+      }
+    ]
   }
 }

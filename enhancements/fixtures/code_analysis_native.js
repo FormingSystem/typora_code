@@ -36,6 +36,14 @@
   await pause(200);window.dispatchEvent(new CustomEvent('linux-note-reading-history-travel',{detail:{direction:1}}));await wait(()=>core.app.workspace.activeLeaf.view.file_path===header,'定义跳转前进到目标');assert(true,'源码导航复用前后历史');
   await files.open_file(file,{source:true});model.setValue('int broken(void) { return missing_symbol; }');
   await wait(()=>model.getAllDecorations().some(d=>JSON.stringify(d.options).includes('squiggly-error')),'真实诊断标记');assert(true,'clangd当前内存诊断进入原生源码标记');
+  const cpp_file=path.join(root,'sample.cpp'),cpp_source='namespace demo { int answer() { return 42; } }';
+  fs.writeFileSync(cpp_file,cpp_source,'utf8');
+  await files.open_file(cpp_file);
+  const current_cpp=()=>core.app.workspace.activeLeaf.view;
+  await wait(()=>current_cpp().file_path===cpp_file&&current_cpp().editor?.focused_editor()?.getModel()?.getLanguageId()==='cpp','打开 C++ 源码');
+  const cpp_model=current_cpp().editor.focused_editor().getModel();
+  await wait(()=>cpp_model.tokenization.hasCompleteSemanticTokens(),'C++ 语义着色进入 Monaco');
+  assert(cpp_model.getValue()===cpp_source&&fs.readFileSync(cpp_file,'utf8')===cpp_source,'C++ 语义着色保留内存及磁盘正文');
   core.app.commands.run('typora_code:settings');await wait(()=>document.querySelector('[data-setting="outline.environment"]'),'环境设置入口');document.querySelector('[data-setting="outline.environment"]').click();
   await wait(()=>document.querySelector('[data-field="language"]'),'语言环境表单');
   const form=document.querySelector('[aria-label="选择语言服务与环境"]'),language=form.querySelector('[data-field="language"]');assert([...language.options].some(option=>option.value==='rust'),'Rust语言配置入口');language.value='python';language.dispatchEvent(new Event('change'));

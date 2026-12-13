@@ -8920,7 +8920,7 @@
         "标准运行器准备最终候选及独立宿主"
       ],
       "steps": [
-        "真实语言分析、内存内容和取消/释放；原始宿主主题与配置入口"
+        "核对 C 和 C++ 真实语义标记、内存内容和取消/释放；原始宿主主题与配置入口"
       ],
       "expected": [
         "当前版本符号与语义能力可核对；无文件误写及进程泄漏"
@@ -11113,7 +11113,7 @@
       "environment": "Windows, private original Typora host",
       "preconditions": "Provide the host version supported by the fixture and a built candidate.",
       "steps": [
-        "Open Python, Java, C#, CSS, JavaScript and TypeScript files without opening Markdown first."
+        "Open C, C++, Python, Java, C#, CSS, JavaScript and TypeScript files without opening Markdown first. Check C and C++ type and comment colors, model, cursor and text across four themes."
       ],
       "expected": [
         "Each file opens with its own language ID and distinct painted code and comment tokens. Its model and disk contents stay intact."
