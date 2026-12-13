@@ -2,6 +2,19 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026121302,
+      "version": "2026.12.13.2",
+      "date": "2026-12-13",
+      "notes": [
+        "修复浅色主题中源码常量颜色错位，切换主题时优先为可见代码着色。",
+        "代码块和预览共用 VS Code 语言别名与语法注入，支持更多文件后缀、MIME 写法和 JavaScript、TypeScript 文档注释。"
+      ],
+      "notes_en": [
+        "Fix shifted constant colors in light source themes and prioritize visible code when switching themes.",
+        "Fences and previews share VS Code language aliases and grammar injections, including additional suffixes, MIME names and JavaScript and TypeScript documentation comments."
+      ]
+    },
+    {
       "sequence": 2026121301,
       "version": "2026.12.13.1",
       "date": "2026-12-13",

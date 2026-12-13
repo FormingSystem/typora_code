@@ -93330,7 +93330,7 @@ https://creativecommons.org/licenses/by/4.0/
           return values;
         }
         use(...args) {
-          const extensions = this.defaults.extensions || { renderers: {}, childTokens: {} };
+          const extensions2 = this.defaults.extensions || { renderers: {}, childTokens: {} };
           args.forEach((pack) => {
             const opts = { ...pack };
             opts.async = this.defaults.async || opts.async || false;
@@ -93340,9 +93340,9 @@ https://creativecommons.org/licenses/by/4.0/
                   throw new Error("extension name required");
                 }
                 if ("renderer" in ext) {
-                  const prevRenderer = extensions.renderers[ext.name];
+                  const prevRenderer = extensions2.renderers[ext.name];
                   if (prevRenderer) {
-                    extensions.renderers[ext.name] = function(...args2) {
+                    extensions2.renderers[ext.name] = function(...args2) {
                       let ret = ext.renderer.apply(this, args2);
                       if (ret === false) {
                         ret = prevRenderer.apply(this, args2);
@@ -93350,40 +93350,40 @@ https://creativecommons.org/licenses/by/4.0/
                       return ret;
                     };
                   } else {
-                    extensions.renderers[ext.name] = ext.renderer;
+                    extensions2.renderers[ext.name] = ext.renderer;
                   }
                 }
                 if ("tokenizer" in ext) {
                   if (!ext.level || ext.level !== "block" && ext.level !== "inline") {
                     throw new Error("extension level must be 'block' or 'inline'");
                   }
-                  const extLevel = extensions[ext.level];
+                  const extLevel = extensions2[ext.level];
                   if (extLevel) {
                     extLevel.unshift(ext.tokenizer);
                   } else {
-                    extensions[ext.level] = [ext.tokenizer];
+                    extensions2[ext.level] = [ext.tokenizer];
                   }
                   if (ext.start) {
                     if (ext.level === "block") {
-                      if (extensions.startBlock) {
-                        extensions.startBlock.push(ext.start);
+                      if (extensions2.startBlock) {
+                        extensions2.startBlock.push(ext.start);
                       } else {
-                        extensions.startBlock = [ext.start];
+                        extensions2.startBlock = [ext.start];
                       }
                     } else if (ext.level === "inline") {
-                      if (extensions.startInline) {
-                        extensions.startInline.push(ext.start);
+                      if (extensions2.startInline) {
+                        extensions2.startInline.push(ext.start);
                       } else {
-                        extensions.startInline = [ext.start];
+                        extensions2.startInline = [ext.start];
                       }
                     }
                   }
                 }
                 if ("childTokens" in ext && ext.childTokens) {
-                  extensions.childTokens[ext.name] = ext.childTokens;
+                  extensions2.childTokens[ext.name] = ext.childTokens;
                 }
               });
-              opts.extensions = extensions;
+              opts.extensions = extensions2;
             }
             if (pack.renderer) {
               const renderer = this.defaults.renderer || new _Renderer(this.defaults);
@@ -142590,8 +142590,8 @@ https://creativecommons.org/licenses/by/4.0/
     return result;
   }
   async function getDocumentRangeFormattingEditsUntilResult(workerService, languageFeaturesService, model, range2, options2, token) {
-    const providers5 = languageFeaturesService.documentRangeFormattingEditProvider.ordered(model);
-    for (const provider of providers5) {
+    const providers4 = languageFeaturesService.documentRangeFormattingEditProvider.ordered(model);
+    for (const provider of providers4) {
       const rawEdits = await Promise.resolve(provider.provideDocumentRangeFormattingEdits(model, range2, options2, token)).catch(onUnexpectedExternalError);
       if (isNonEmptyArray(rawEdits)) {
         return await workerService.computeMoreMinimalEdits(model.uri, rawEdits);
@@ -142600,8 +142600,8 @@ https://creativecommons.org/licenses/by/4.0/
     return void 0;
   }
   async function getDocumentFormattingEditsUntilResult(workerService, languageFeaturesService, model, options2, token) {
-    const providers5 = getRealAndSyntheticDocumentFormattersOrdered(languageFeaturesService.documentFormattingEditProvider, languageFeaturesService.documentRangeFormattingEditProvider, model);
-    for (const provider of providers5) {
+    const providers4 = getRealAndSyntheticDocumentFormattersOrdered(languageFeaturesService.documentFormattingEditProvider, languageFeaturesService.documentRangeFormattingEditProvider, model);
+    for (const provider of providers4) {
       const rawEdits = await Promise.resolve(provider.provideDocumentFormattingEdits(model, options2, token)).catch(onUnexpectedExternalError);
       if (isNonEmptyArray(rawEdits)) {
         return await workerService.computeMoreMinimalEdits(model.uri, rawEdits);
@@ -142610,14 +142610,14 @@ https://creativecommons.org/licenses/by/4.0/
     return void 0;
   }
   function getOnTypeFormattingEdits(workerService, languageFeaturesService, model, position2, ch, options2, token) {
-    const providers5 = languageFeaturesService.onTypeFormattingEditProvider.ordered(model);
-    if (providers5.length === 0) {
+    const providers4 = languageFeaturesService.onTypeFormattingEditProvider.ordered(model);
+    if (providers4.length === 0) {
       return Promise.resolve(void 0);
     }
-    if (providers5[0].autoFormatTriggerCharacters.indexOf(ch) < 0) {
+    if (providers4[0].autoFormatTriggerCharacters.indexOf(ch) < 0) {
       return Promise.resolve(void 0);
     }
-    return Promise.resolve(providers5[0].provideOnTypeFormattingEdits(model, position2, ch, options2, token)).catch(onUnexpectedExternalError).then((edits) => {
+    return Promise.resolve(providers4[0].provideOnTypeFormattingEdits(model, position2, ch, options2, token)).catch(onUnexpectedExternalError).then((edits) => {
       return workerService.computeMoreMinimalEdits(model.uri, edits);
     });
   }
@@ -170914,7 +170914,7 @@ https://creativecommons.org/licenses/by/4.0/
     let disposed = false, close_viewer, cancel_load = () => {
     };
     let viewport;
-    const ready2 = new Promise((resolve3, reject) => {
+    const ready = new Promise((resolve3, reject) => {
       const clear = () => {
         image.onload = null;
         image.onerror = null;
@@ -170965,7 +170965,7 @@ https://creativecommons.org/licenses/by/4.0/
     container.addEventListener("keydown", keydown);
     container.addEventListener("dblclick", double_click);
     image.src = url;
-    return { container, ready: ready2, focus: () => container.focus({ preventScroll: true }), dispose() {
+    return { container, ready, focus: () => container.focus({ preventScroll: true }), dispose() {
       if (disposed) return;
       disposed = true;
       cancel_load();
@@ -175107,20 +175107,20 @@ https://creativecommons.org/licenses/by/4.0/
         pasteOnNewLine: e.dataToCopy.isFromEmptySelection,
         mode: null
       };
-      const providers5 = this._languageFeaturesService.documentPasteEditProvider.ordered(model).filter((x) => !!x.prepareDocumentPaste);
-      if (!providers5.length) {
+      const providers4 = this._languageFeaturesService.documentPasteEditProvider.ordered(model).filter((x) => !!x.prepareDocumentPaste);
+      if (!providers4.length) {
         this.setCopyMetadata(e.clipboardData, { defaultPastePayload });
         return;
       }
       const dataTransfer = new VSDataTransfer();
-      const providerCopyMimeTypes = providers5.flatMap((x) => x.copyMimeTypes ?? []);
+      const providerCopyMimeTypes = providers4.flatMap((x) => x.copyMimeTypes ?? []);
       const handle = generateUuid();
       this.setCopyMetadata(e.clipboardData, {
         id: handle,
         providerCopyMimeTypes,
         defaultPastePayload
       });
-      const operations = providers5.map((provider) => {
+      const operations = providers4.map((provider) => {
         return {
           providerMimeTypes: provider.copyMimeTypes,
           operation: createCancelablePromise((token) => provider.prepareDocumentPaste(model, e.dataToCopy.sourceRanges, dataTransfer, token).catch((err) => {
@@ -175420,9 +175420,9 @@ https://creativecommons.org/licenses/by/4.0/
         }
       }
     }
-    async getPasteEdits(providers5, dataTransfer, model, selections, context, token) {
+    async getPasteEdits(providers4, dataTransfer, model, selections, context, token) {
       const disposables = new DisposableStore();
-      const results = await raceCancellation(Promise.all(providers5.map(async (provider) => {
+      const results = await raceCancellation(Promise.all(providers4.map(async (provider) => {
         try {
           const edits2 = await provider.provideDocumentPasteEdits?.(model, selections, dataTransfer, context, token);
           if (edits2) {
@@ -176177,6 +176177,279 @@ https://creativecommons.org/licenses/by/4.0/
     return proxy;
   }
 
+  // vendor/vscode_languages/contributions.json
+  var contributions_default = {
+    aliases: {
+      c: [],
+      cpp: [
+        "c++"
+      ],
+      csharp: [
+        "c#"
+      ],
+      java: [],
+      javascriptreact: [
+        "javascript jsx",
+        "javascript react",
+        "jsx"
+      ],
+      javascript: [
+        "js",
+        "text/javascript"
+      ],
+      typescript: [
+        "ts"
+      ],
+      typescriptreact: [
+        "tsx",
+        "typescript jsx",
+        "typescript react"
+      ],
+      jsonc: [
+        "json with comments"
+      ],
+      json: [
+        "application/json",
+        "application/manifest+json"
+      ],
+      css: [
+        "text/css"
+      ],
+      html: [
+        "application/xhtml+xml",
+        "htm",
+        "text/html",
+        "text/ng-template",
+        "text/template",
+        "text/x-jshtm",
+        "xhtml"
+      ],
+      shellscript: [
+        "bash",
+        "csh",
+        "fish",
+        "ksh",
+        "sh",
+        "shell script",
+        "text/x-shellscript",
+        "zsh"
+      ],
+      makefile: [],
+      python: [
+        "py"
+      ],
+      jsonl: [
+        "json lines"
+      ],
+      snippets: [
+        "code snippets"
+      ]
+    },
+    extensions: {
+      c: [
+        ".c",
+        ".i"
+      ],
+      cpp: [
+        ".c++",
+        ".c++m",
+        ".cc",
+        ".ccm",
+        ".cpp",
+        ".cppm",
+        ".cxx",
+        ".cxxm",
+        ".h",
+        ".h++",
+        ".h.in",
+        ".hh",
+        ".hpp",
+        ".hpp.in",
+        ".hxx",
+        ".ii",
+        ".inl",
+        ".ino",
+        ".ipp",
+        ".ixx",
+        ".mpp",
+        ".mxx",
+        ".tpp",
+        ".txx"
+      ],
+      csharp: [
+        ".cake",
+        ".cs",
+        ".csx"
+      ],
+      java: [
+        ".jav",
+        ".java"
+      ],
+      javascriptreact: [
+        ".jsx"
+      ],
+      javascript: [
+        ".cjs",
+        ".es6",
+        ".js",
+        ".mjs",
+        ".pac"
+      ],
+      typescript: [
+        ".cts",
+        ".mts",
+        ".ts"
+      ],
+      typescriptreact: [
+        ".tsx"
+      ],
+      jsonc: [
+        ".babelrc",
+        ".eslintrc",
+        ".eslintrc.json",
+        ".hintrc",
+        ".jsfmtrc",
+        ".jshintrc",
+        ".jsonc",
+        ".swcrc",
+        ".toolset.jsonc"
+      ],
+      json: [
+        ".bowerrc",
+        ".css.map",
+        ".geojson",
+        ".har",
+        ".ipynb",
+        ".js.map",
+        ".jscsrc",
+        ".jslintrc",
+        ".json",
+        ".jsonld",
+        ".ts.map",
+        ".tsbuildinfo",
+        ".vuerc",
+        ".webmanifest"
+      ],
+      css: [
+        ".css"
+      ],
+      html: [
+        ".asp",
+        ".aspx",
+        ".ejs",
+        ".htm",
+        ".html",
+        ".jshtm",
+        ".jsp",
+        ".mdoc",
+        ".rhtml",
+        ".shtml",
+        ".volt",
+        ".xht",
+        ".xhtml"
+      ],
+      shellscript: [
+        ".bash",
+        ".bash_aliases",
+        ".bash_login",
+        ".bash_logout",
+        ".bash_profile",
+        ".bashrc",
+        ".csh",
+        ".cshrc",
+        ".ebuild",
+        ".eclass",
+        ".fish",
+        ".ksh",
+        ".profile",
+        ".sh",
+        ".tcshrc",
+        ".xprofile",
+        ".xsession",
+        ".xsessionrc",
+        ".yash_profile",
+        ".yashrc",
+        ".zlogin",
+        ".zlogout",
+        ".zprofile",
+        ".zsh",
+        ".zsh-theme",
+        ".zshenv",
+        ".zshrc"
+      ],
+      makefile: [
+        ".mak",
+        ".mk"
+      ],
+      python: [
+        ".cpy",
+        ".gyp",
+        ".gypi",
+        ".ipy",
+        ".py",
+        ".pyi",
+        ".pyt",
+        ".pyw",
+        ".rpy"
+      ],
+      jsonl: [
+        ".jsonl",
+        ".ndjson"
+      ],
+      snippets: [
+        ".code-snippets"
+      ]
+    },
+    injections: {
+      "source.ts": [
+        "documentation.injection.ts"
+      ],
+      "source.tsx": [
+        "documentation.injection.ts"
+      ],
+      "source.js": [
+        "documentation.injection.js.jsx"
+      ],
+      "source.js.jsx": [
+        "documentation.injection.js.jsx"
+      ]
+    }
+  };
+
+  // src/code_contributions.ts
+  var hints = /* @__PURE__ */ new Map([
+    ["clike", "c"],
+    ["csrc", "c"],
+    ["c++src", "cpp"],
+    ["c-sharp", "csharp"],
+    ["python3", "python"],
+    ["make", "makefile"],
+    ["shellscript", "shell"]
+  ]);
+  var extensions = contributions_default.extensions;
+  function contributed_suffixes(language44) {
+    return extensions[language44 === "shell" ? "shellscript" : language44] ?? [];
+  }
+  for (const [id, names] of Object.entries(contributions_default.aliases)) {
+    const language44 = id === "shellscript" ? "shell" : id;
+    for (const name of [...names, ...contributed_suffixes(language44).map((value) => value.slice(1))]) if (!hints.has(name)) hints.set(name, language44);
+  }
+  function language_for_hint(value, languages2) {
+    const hint = value.trim().toLowerCase().replace(/^\./u, "");
+    const name = hint.replace(/^(?:text|application)\/(?:x-)?/u, "");
+    const language44 = hints.get(hint) ?? hints.get(name) ?? name;
+    return Object.hasOwn(languages2, language44) ? language44 : void 0;
+  }
+  function grammar_injections(scope) {
+    const targets = contributions_default.injections;
+    const parts = scope.split(".");
+    const result = /* @__PURE__ */ new Set();
+    for (let i = 1; i <= parts.length; i++) {
+      for (const injection of targets[parts.slice(0, i).join(".")] ?? []) result.add(injection);
+    }
+    return [...result];
+  }
+
   // src/file_language.ts
   var FILE_LANGUAGE_RULES = [
     { language: "markdown", label: "Markdown", suffixes: [".md", ".markdown", ".mdown", ".mkdn", ".mkd"] },
@@ -176237,6 +176510,7 @@ https://creativecommons.org/licenses/by/4.0/
     { language: "plaintext", label: workspace_text("file_language_binary_file"), category: "binary", suffixes: [".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".bmp", ".pdf", ".exe", ".dll", ".so", ".a", ".o", ".class", ".pyc", ".wasm", ".woff", ".woff2", ".ttf", ".mp3", ".mp4", ".wav", ".bin", ".dtb"] }
   ];
   var suffix_rules = FILE_LANGUAGE_RULES.flatMap((rule) => (rule.suffixes || []).map((suffix) => ({ rule, suffix }))).sort((left, right) => right.suffix.length - left.suffix.length || Number(Boolean(right.rule.case_sensitive)) - Number(Boolean(left.rule.case_sensitive)));
+  var contributed_rules = FILE_LANGUAGE_RULES.flatMap((rule) => rule.case_sensitive ? [] : contributed_suffixes(rule.language).map((suffix) => ({ rule, suffix }))).sort((left, right) => right.suffix.length - left.suffix.length);
   function basename3(file_path) {
     return file_path.replace(/\\/g, "/").split("/").pop() || "";
   }
@@ -176284,6 +176558,9 @@ https://creativecommons.org/licenses/by/4.0/
     }
     for (const { rule: rule2, suffix } of suffix_rules) {
       if ((rule2.case_sensitive ? name : lower_name).endsWith(rule2.case_sensitive ? suffix : suffix.toLowerCase())) return from_rule(rule2, "suffix", suffix);
+    }
+    for (const { rule: rule2, suffix } of contributed_rules) {
+      if (lower_name.endsWith(suffix)) return from_rule(rule2, "suffix", suffix);
     }
     const language44 = shebang_language(first_line);
     const rule = language44 && FILE_LANGUAGE_RULES.find((candidate) => candidate.language === language44);
@@ -176484,15 +176761,15 @@ https://creativecommons.org/licenses/by/4.0/
     const variant = light ? theme.light : {};
     const parts = file_path.replace(/\\/g, "/").toLowerCase().split("/");
     const name = parts.at(-1) || "";
-    const names = { ...theme.fileNames, ...variant.fileNames }, extensions = { ...theme.fileExtensions, ...variant.fileExtensions }, languages2 = { ...theme.languageIds, ...variant.languageIds };
+    const names = { ...theme.fileNames, ...variant.fileNames }, extensions2 = { ...theme.fileExtensions, ...variant.fileExtensions }, languages2 = { ...theme.languageIds, ...variant.languageIds };
     const parent = parts.at(-2);
     if (parent && names[parent + "/" + name]) return names[parent + "/" + name];
     if (names[name]) return names[name];
     const suffixes = name.split(".");
     for (let index = 1; index < suffixes.length; index++) {
       const suffix = suffixes.slice(index).join(".");
-      if (parent && extensions[parent + "/" + suffix]) return extensions[parent + "/" + suffix];
-      if (extensions[suffix]) return extensions[suffix];
+      if (parent && extensions2[parent + "/" + suffix]) return extensions2[parent + "/" + suffix];
+      if (extensions2[suffix]) return extensions2[suffix];
     }
     const language44 = detect_file_language(file_path);
     return languages2[language44] || (language44 === "jsonc" ? languages2.json : void 0) || variant.file || theme.file;
@@ -181738,7 +182015,7 @@ https://creativecommons.org/licenses/by/4.0/
       return values;
     }
     use(...args) {
-      const extensions = this.defaults.extensions || { renderers: {}, childTokens: {} };
+      const extensions2 = this.defaults.extensions || { renderers: {}, childTokens: {} };
       args.forEach((pack) => {
         const opts = { ...pack };
         opts.async = this.defaults.async || opts.async || false;
@@ -181748,9 +182025,9 @@ https://creativecommons.org/licenses/by/4.0/
               throw new Error("extension name required");
             }
             if ("renderer" in ext) {
-              const prevRenderer = extensions.renderers[ext.name];
+              const prevRenderer = extensions2.renderers[ext.name];
               if (prevRenderer) {
-                extensions.renderers[ext.name] = function(...args2) {
+                extensions2.renderers[ext.name] = function(...args2) {
                   let ret = ext.renderer.apply(this, args2);
                   if (ret === false) {
                     ret = prevRenderer.apply(this, args2);
@@ -181758,40 +182035,40 @@ https://creativecommons.org/licenses/by/4.0/
                   return ret;
                 };
               } else {
-                extensions.renderers[ext.name] = ext.renderer;
+                extensions2.renderers[ext.name] = ext.renderer;
               }
             }
             if ("tokenizer" in ext) {
               if (!ext.level || ext.level !== "block" && ext.level !== "inline") {
                 throw new Error("extension level must be 'block' or 'inline'");
               }
-              const extLevel = extensions[ext.level];
+              const extLevel = extensions2[ext.level];
               if (extLevel) {
                 extLevel.unshift(ext.tokenizer);
               } else {
-                extensions[ext.level] = [ext.tokenizer];
+                extensions2[ext.level] = [ext.tokenizer];
               }
               if (ext.start) {
                 if (ext.level === "block") {
-                  if (extensions.startBlock) {
-                    extensions.startBlock.push(ext.start);
+                  if (extensions2.startBlock) {
+                    extensions2.startBlock.push(ext.start);
                   } else {
-                    extensions.startBlock = [ext.start];
+                    extensions2.startBlock = [ext.start];
                   }
                 } else if (ext.level === "inline") {
-                  if (extensions.startInline) {
-                    extensions.startInline.push(ext.start);
+                  if (extensions2.startInline) {
+                    extensions2.startInline.push(ext.start);
                   } else {
-                    extensions.startInline = [ext.start];
+                    extensions2.startInline = [ext.start];
                   }
                 }
               }
             }
             if ("childTokens" in ext && ext.childTokens) {
-              extensions.childTokens[ext.name] = ext.childTokens;
+              extensions2.childTokens[ext.name] = ext.childTokens;
             }
           });
-          opts.extensions = extensions;
+          opts.extensions = extensions2;
         }
         if (pack.renderer) {
           const renderer = this.defaults.renderer || new _Renderer2(this.defaults);
@@ -183503,8 +183780,8 @@ https://creativecommons.org/licenses/by/4.0/
     return groups.length > 0 ? groups[0] : [];
   }
   async function getDocumentSemanticTokens(registry, model, lastProvider, lastResultId, token) {
-    const providers5 = getDocumentSemanticTokensProviders(registry, model);
-    const results = await Promise.all(providers5.map(async (provider) => {
+    const providers4 = getDocumentSemanticTokensProviders(registry, model);
+    const results = await Promise.all(providers4.map(async (provider) => {
       let result;
       let error = null;
       try {
@@ -183541,13 +183818,13 @@ https://creativecommons.org/licenses/by/4.0/
       this.tokens = tokens;
     }
   };
-  function getDocumentRangeSemanticTokensProviders(providers5, model) {
-    const groups = providers5.orderedGroups(model);
+  function getDocumentRangeSemanticTokensProviders(providers4, model) {
+    const groups = providers4.orderedGroups(model);
     return groups.length > 0 ? groups[0] : [];
   }
   async function getDocumentRangeSemanticTokens(registry, model, range2, token) {
-    const providers5 = getDocumentRangeSemanticTokensProviders(registry, model);
-    const results = await Promise.all(providers5.map(async (provider) => {
+    const providers4 = getDocumentRangeSemanticTokensProviders(registry, model);
+    const results = await Promise.all(providers4.map(async (provider) => {
       let result;
       try {
         result = await provider.provideDocumentRangeSemanticTokens(model, range2, token);
@@ -183578,11 +183855,11 @@ https://creativecommons.org/licenses/by/4.0/
       return void 0;
     }
     const { documentSemanticTokensProvider } = accessor.get(ILanguageFeaturesService);
-    const providers5 = _getDocumentSemanticTokensProviderHighestGroup(documentSemanticTokensProvider, model);
-    if (!providers5) {
+    const providers4 = _getDocumentSemanticTokensProviderHighestGroup(documentSemanticTokensProvider, model);
+    if (!providers4) {
       return accessor.get(ICommandService).executeCommand("_provideDocumentRangeSemanticTokensLegend", uri);
     }
-    return providers5[0].getLegend();
+    return providers4[0].getLegend();
   });
   CommandsRegistry.registerCommand("_provideDocumentSemanticTokens", async (accessor, ...args) => {
     const [uri] = args;
@@ -183621,16 +183898,16 @@ https://creativecommons.org/licenses/by/4.0/
       return void 0;
     }
     const { documentRangeSemanticTokensProvider } = accessor.get(ILanguageFeaturesService);
-    const providers5 = getDocumentRangeSemanticTokensProviders(documentRangeSemanticTokensProvider, model);
-    if (providers5.length === 0) {
+    const providers4 = getDocumentRangeSemanticTokensProviders(documentRangeSemanticTokensProvider, model);
+    if (providers4.length === 0) {
       return void 0;
     }
-    if (providers5.length === 1) {
-      return providers5[0].getLegend();
+    if (providers4.length === 1) {
+      return providers4[0].getLegend();
     }
     if (!range2 || !Range.isIRange(range2)) {
       console.warn("provideDocumentRangeSemanticTokensLegend might be out-of-sync with provideDocumentRangeSemanticTokens unless a range argument is passed in");
-      return providers5[0].getLegend();
+      return providers4[0].getLegend();
     }
     const result = await getDocumentRangeSemanticTokens(documentRangeSemanticTokensProvider, model, Range.lift(range2), CancellationToken.None);
     if (!result) {
@@ -188155,9 +188432,7 @@ https://creativecommons.org/licenses/by/4.0/
   // src/reading_code_theme.ts
   var code_languages = { c: "source.c", cpp: "source.cpp", ...grammars_default.languages, shell: grammars_default.languages.shellscript };
   function normalize_code_language(value) {
-    const hint = value.trim().toLowerCase(), aliases2 = { "c++": "cpp", cc: "cpp", cxx: "cpp", h: "cpp", hpp: "cpp", "h++": "cpp", clike: "c", csrc: "c", "text/x-csrc": "c", "text/x-c++src": "cpp", js: "javascript", ts: "typescript", sh: "shell", bash: "shell", shellscript: "shell", make: "makefile", "c#": "csharp", cs: "csharp", py: "python" };
-    const language44 = aliases2[hint] || hint;
-    return code_languages[language44] ? language44 : void 0;
+    return language_for_hint(value, code_languages);
   }
   var modes = ["light", "dark", "dark_2026", "light_2026"];
   var initial_code_stack = () => [import_vscode_textmate.INITIAL, import_vscode_textmate.INITIAL, import_vscode_textmate.INITIAL, import_vscode_textmate.INITIAL];
@@ -188173,6 +188448,21 @@ https://creativecommons.org/licenses/by/4.0/
   function metadata_class(mode, metadata) {
     return "vsc-".concat(mode, "-fg-").concat(metadata >>> 15 & 511, " vsc-").concat(mode, "-bg-").concat(metadata >>> 24 & 255, " vsc-").concat(mode, "-style-").concat(metadata >>> 11 & 15);
   }
+  function token_theme(mode) {
+    const { colors, tokenColors } = resolved_default[mode];
+    const rules = [
+      { settings: { foreground: colors["editor.foreground"], background: colors["editor.background"] } },
+      ...tokenColors.filter((rule) => rule.scope)
+    ];
+    return { settings: rules.map(({ scope, settings }) => ({
+      scope,
+      settings: {
+        ...settings,
+        foreground: settings.foreground?.replace(/^(#[a-f0-9]{6})ff$/iu, "$1"),
+        background: settings.background?.replace(/^(#[a-f0-9]{6})ff$/iu, "$1")
+      }
+    })) };
+  }
   function load_code_themes() {
     return loading ||= (async () => {
       await (0, import_vscode_oniguruma.loadWASM)(onig_default.buffer);
@@ -188182,7 +188472,7 @@ https://creativecommons.org/licenses/by/4.0/
       sources.set(fallback2.scopeName, (0, import_vscode_textmate.parseRawGrammar)(JSON.stringify(fallback2), "fallback.json"));
       const semantic = { scopeName: "source.semantic-fallback", patterns: Object.entries(semantic_scopes).sort((a, b2) => b2[0].length - a[0].length).map(([key4, name]) => ({ match: "\\b".concat(key4.replaceAll(".", "\\."), "\\b"), name })) };
       sources.set(semantic.scopeName, (0, import_vscode_textmate.parseRawGrammar)(JSON.stringify(semantic), "semantic.json"));
-      const registries = modes.map((mode) => new import_vscode_textmate.Registry({ theme: { settings: [{ settings: { foreground: resolved_default[mode].colors["editor.foreground"], background: resolved_default[mode].colors["editor.background"] } }, ...resolved_default[mode].tokenColors.filter((rule) => rule.scope)] }, onigLib: Promise.resolve({ createOnigScanner: (patterns) => new import_vscode_oniguruma.OnigScanner(patterns), createOnigString: (text4) => new import_vscode_oniguruma.OnigString(text4) }), loadGrammar: async (scope) => sources.get(scope) || null }));
+      const registries = modes.map((mode) => new import_vscode_textmate.Registry({ theme: token_theme(mode), onigLib: Promise.resolve({ createOnigScanner: (patterns) => new import_vscode_oniguruma.OnigScanner(patterns), createOnigString: (text4) => new import_vscode_oniguruma.OnigString(text4) }), getInjections: grammar_injections, loadGrammar: async (scope) => sources.get(scope) || null }));
       const grammars = await Promise.all(registries.map(async (registry) => ({ grammars: Object.fromEntries(await Promise.all(Object.entries(code_languages).map(async ([id, scope]) => [id, await registry.loadGrammarWithConfiguration(scope, 0, { balancedBracketSelectors: ["*"], unbalancedBracketSelectors: [] })]))), fallback: await registry.loadGrammar(fallback2.scopeName), semantic: await registry.loadGrammar(semantic.scopeName) })));
       const css = [];
       modes.forEach((mode, index) => {
@@ -188243,10 +188533,8 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/monaco_code_theme.ts
-  var ready;
   var loading2;
   var current = "";
-  var providers3 = [];
   var theme_users2 = 0;
   var release_theme2;
   function acquire_monaco_code_theme() {
@@ -188265,39 +188553,73 @@ https://creativecommons.org/licenses/by/4.0/
     };
   }
   var grammar_state = class _grammar_state {
-    constructor(stack = import_vscode_textmate2.INITIAL) {
+    constructor(mode, stack = import_vscode_textmate2.INITIAL) {
+      this.mode = mode;
       this.stack = stack;
     }
     clone() {
       return this;
     }
     equals(other) {
-      return other instanceof _grammar_state && this.stack.equals(other.stack);
+      return other instanceof _grammar_state && this.mode === other.mode && this.stack.equals(other.stack);
     }
   };
+  function highlight_visible_code() {
+    for (const editor2 of editor.getEditors()) {
+      const model = editor2.getModel();
+      if (!model?.tokenization || !Object.hasOwn(code_languages, model.getLanguageId())) continue;
+      for (const range2 of editor2.getVisibleRanges()) {
+        for (let line = range2.startLineNumber; line <= range2.endLineNumber; line++) {
+          if (!model.tokenization.hasAccurateTokensForLine(line)) model.tokenization.tokenizeIfCheap(line);
+        }
+      }
+    }
+  }
   function sync_monaco_code_theme() {
+    if (!current) return;
     const mode = workspace_code_theme();
-    if (!ready) return;
     if (current === mode) return;
     current = mode;
-    const profile = ready.profiles[mode];
-    for (const provider of providers3.splice(0)) provider.dispose();
-    for (const language44 of Object.keys(code_languages).filter((id) => languages.getLanguages().some((item) => item.id === id))) {
-      const grammar = profile.grammars[language44], language_id = languages.getEncodedLanguageId(language44);
-      providers3.push(languages.setTokensProvider(language44, { getInitialState: () => new grammar_state(), tokenizeEncoded(line, state) {
-        const result = grammar.tokenizeLine2(line, state.stack), tokens = result.tokens.slice();
-        for (let index = 1; index < tokens.length; index += 2) tokens[index] = tokens[index] & ~255 | language_id;
-        return { tokens, endState: new grammar_state(result.ruleStack) };
-      } }));
-    }
     editor.setTheme("typora-code-" + mode.replace("_", "-"));
+    highlight_visible_code();
+  }
+  function grammar_provider(data, language44) {
+    const language_id = languages.getEncodedLanguageId(language44);
+    return {
+      getInitialState: () => new grammar_state(current),
+      tokenizeEncoded(line, state) {
+        const previous = state;
+        const grammar = data.profiles[current].grammars[language44];
+        const result = grammar.tokenizeLine2(line, previous.mode === current ? previous.stack : import_vscode_textmate2.INITIAL);
+        const tokens = result.tokens;
+        for (let index = 1; index < tokens.length; index += 2) tokens[index] = tokens[index] & ~255 | language_id;
+        return { tokens, endState: new grammar_state(current, result.ruleStack) };
+      }
+    };
+  }
+  function register_grammars(loading_data) {
+    const languages2 = new Map(languages.getLanguages().map((item) => [item.id, item]));
+    const direct = [];
+    for (const language44 of Object.keys(code_languages)) {
+      const existing = languages2.get(language44);
+      if (!existing) languages.register({ id: language44 });
+      if (existing?.loader) {
+        languages.registerTokensProviderFactory(language44, {
+          create: () => loading_data.then((data) => grammar_provider(data, language44))
+        });
+      } else direct.push(language44);
+    }
+    return (data) => {
+      for (const id of direct) languages.setTokensProvider(id, grammar_provider(data, id));
+    };
   }
   function initialize_monaco_code_theme() {
     return loading2 ??= (async () => {
       for (const mode of ["light", "dark", "light_2026", "dark_2026"]) editor.defineTheme("typora-code-" + mode.replace("_", "-"), { base: mode.startsWith("dark") ? "vs-dark" : "vs", inherit: true, colors: resolved_default[mode].colors, rules: [] });
       editor.setTheme("typora-code-" + workspace_code_theme().replace("_", "-"));
-      await Promise.all(languages.getLanguages().filter((item) => !!code_languages[item.id]).map((item) => item.loader?.()));
-      ready = await load_code_themes();
+      const loading_data = load_code_themes();
+      const register_direct = register_grammars(loading_data);
+      const data = await loading_data;
       languages.registerDocumentSemanticTokensProvider("*", {
         getLegend: () => ({ tokenTypes: SEMANTIC_TYPES, tokenModifiers: SEMANTIC_MODIFIERS }),
         onDidChange: observe_source_semantics,
@@ -188309,10 +188631,13 @@ https://creativecommons.org/licenses/by/4.0/
         }
       });
       for (const mode of ["light", "dark", "light_2026", "dark_2026"]) {
-        const profile = ready.profiles[mode];
+        const profile = data.profiles[mode];
         editor.defineTheme("typora-code-" + mode.replace("_", "-"), { base: mode.startsWith("dark") ? "vs-dark" : "vs", inherit: true, colors: resolved_default[mode].colors, rules: profile.rules, encodedTokensColors: profile.colors.slice(1) });
       }
-      if (theme_users2) sync_monaco_code_theme();
+      current = workspace_code_theme();
+      register_direct(data);
+      editor.setTheme("typora-code-" + current.replace("_", "-"));
+      highlight_visible_code();
     })().catch((error) => {
       loading2 = void 0;
       console.error(workspace_text("monaco_code_theme_code_theme_loading_failed_retaining_basic_coloring"), error);
@@ -188881,13 +189206,13 @@ https://creativecommons.org/licenses/by/4.0/
   registerEditorAction(GrowSelectionAction);
   registerEditorAction(ShrinkSelectionAction);
   async function provideSelectionRanges(registry, model, positions, options2, token) {
-    const providers5 = registry.all(model).concat(new WordSelectionRangeProvider(options2.selectSubwords));
-    if (providers5.length === 1) {
-      providers5.unshift(new BracketSelectionRangeProvider());
+    const providers4 = registry.all(model).concat(new WordSelectionRangeProvider(options2.selectSubwords));
+    if (providers4.length === 1) {
+      providers4.unshift(new BracketSelectionRangeProvider());
     }
     const work = [];
     const allRawRanges = [];
-    for (const provider of providers5) {
+    for (const provider of providers4) {
       work.push(Promise.resolve(provider.provideSelectionRanges(model, positions, token)).then((allProviderRanges) => {
         if (isNonEmptyArray(allProviderRanges) && allProviderRanges.length === positions.length) {
           for (let i = 0; i < positions.length; i++) {
@@ -195308,9 +195633,9 @@ https://creativecommons.org/licenses/by/4.0/
   var foldingContext = {};
   var ID_SYNTAX_PROVIDER = "syntax";
   var SyntaxRangeProvider = class {
-    constructor(editorModel, providers5, handleFoldingRangesChange, foldingRangesLimit, fallbackRangeProvider) {
+    constructor(editorModel, providers4, handleFoldingRangesChange, foldingRangesLimit, fallbackRangeProvider) {
       this.editorModel = editorModel;
-      this.providers = providers5;
+      this.providers = providers4;
       this.handleFoldingRangesChange = handleFoldingRangesChange;
       this.foldingRangesLimit = foldingRangesLimit;
       this.fallbackRangeProvider = fallbackRangeProvider;
@@ -195319,7 +195644,7 @@ https://creativecommons.org/licenses/by/4.0/
       if (fallbackRangeProvider) {
         this.disposables.add(fallbackRangeProvider);
       }
-      for (const provider of providers5) {
+      for (const provider of providers4) {
         if (typeof provider.onDidChange === "function") {
           this.disposables.add(provider.onDidChange(handleFoldingRangesChange));
         }
@@ -195341,9 +195666,9 @@ https://creativecommons.org/licenses/by/4.0/
       this.disposables.dispose();
     }
   };
-  function collectSyntaxRanges(providers5, model, cancellationToken) {
+  function collectSyntaxRanges(providers4, model, cancellationToken) {
     let rangeData = null;
-    const promises = providers5.map((provider, i) => {
+    const promises = providers4.map((provider, i) => {
       return Promise.resolve(provider.provideFoldingRanges(model, foldingContext, cancellationToken)).then((ranges2) => {
         if (cancellationToken.isCancellationRequested) {
           return;
@@ -196684,9 +197009,9 @@ https://creativecommons.org/licenses/by/4.0/
     const indentRangeProvider = new IndentRangeProvider(model, languageConfigurationService, foldingLimitReporter);
     let rangeProvider = indentRangeProvider;
     if (strategy !== "indentation") {
-      const providers5 = FoldingController.getFoldingRangeProviders(languageFeaturesService, model);
-      if (providers5.length) {
-        rangeProvider = new SyntaxRangeProvider(model, providers5, () => {
+      const providers4 = FoldingController.getFoldingRangeProviders(languageFeaturesService, model);
+      if (providers4.length) {
+        rangeProvider = new SyntaxRangeProvider(model, providers4, () => {
         }, foldingLimitReporter, indentRangeProvider);
       }
     }
@@ -218442,8 +218767,7 @@ https://creativecommons.org/licenses/by/4.0/
   var diagram_serial = 0;
   async function highlight_preview_code(code) {
     const hint = (code.className.match(/language-([^\s]+)/u)?.[1] || "plaintext").toLowerCase();
-    const aliases2 = { js: "javascript", ts: "typescript", sh: "shell", bash: "shell", py: "python", yml: "yaml", "c++": "cpp", ps1: "powershell" };
-    const language44 = aliases2[hint] || (languages.getLanguages().some((item) => item.id === hint) ? hint : detect_file_language("preview.".concat(hint)));
+    const language44 = languages.getLanguages().some((item) => item.id === hint) ? hint : detect_file_language("preview.".concat(hint));
     const text4 = code.textContent || "";
     const precise = normalize_code_language(hint) || normalize_code_language(language44);
     if (precise) {
@@ -218487,7 +218811,7 @@ https://creativecommons.org/licenses/by/4.0/
     code.replaceChildren(fragment);
   }
   function create_preview_diagrams() {
-    const visuals = create_visual_code_previews();
+    const visuals = create_visual_code_previews(highlight_preview_code);
     let frame3, loading3;
     const vector_sizes = /* @__PURE__ */ new Map();
     const entries3 = /* @__PURE__ */ new Set();
@@ -221002,10 +221326,10 @@ https://creativecommons.org/licenses/by/4.0/
       }
       pending_from = null;
     };
-    const wait_for = async (ready2, signal = controller.signal) => {
+    const wait_for = async (ready, signal = controller.signal) => {
       const started = Date.now();
       if (disposed || signal.aborted) return false;
-      while (!ready2()) {
+      while (!ready()) {
         if (disposed || signal.aborted || Date.now() - started > 15e3) return false;
         await reading_delay(40, signal);
       }
@@ -224460,7 +224784,7 @@ https://creativecommons.org/licenses/by/4.0/
       const preview_only = () => typeof leaf.view.isEditor === "function" && !leaf.view.isEditor();
       if (workspace.activeLeaf === leaf && preview_only()) return false;
       if (workspace.activeLeaf !== leaf || native_open_pending || !native_matches()) {
-        const ready2 = await new Promise((resolve3) => {
+        const ready = await new Promise((resolve3) => {
           let settled = false, activating = false;
           let stop_open = () => {
           }, stop_active = () => {
@@ -224492,7 +224816,7 @@ https://creativecommons.org/licenses/by/4.0/
           }
           if (workspace.activeLeaf !== leaf) cancel();
         });
-        if (!ready2) return false;
+        if (!ready) return false;
       }
       if (preview_only()) return false;
       if (!binding.active || !native_matches()) return false;
@@ -225579,7 +225903,7 @@ https://creativecommons.org/licenses/by/4.0/
     const unwatch = observe_mermaid_theme(() => {
       if (!interactive_visual(format3) && (format3 !== "svg" || rendered_theme !== theme_key())) run();
     });
-    return { root, snapshot() {
+    return { root, source_view, snapshot() {
       if (format3 !== "svg" || root.dataset.visualState !== "ready") return;
       const blob = cached_blob || (svg4 ? new Blob([svg4], { type: "image/svg+xml" }) : void 0);
       return blob ? { blob, theme: rendered_theme } : void 0;
@@ -225634,7 +225958,7 @@ https://creativecommons.org/licenses/by/4.0/
       root.remove();
     } };
   }
-  function create_visual_code_previews() {
+  function create_visual_code_previews(highlight) {
     const views = /* @__PURE__ */ new Set();
     let disposed = false, media;
     const clear = () => {
@@ -225657,8 +225981,13 @@ https://creativecommons.org/licenses/by/4.0/
       const view = create_visual_code_view(format3, code.textContent || "", { media });
       views.add(view);
       if (show_source) pre.before(view.root);
-      else pre.replaceWith(view.root);
+      else {
+        pre.replaceWith(view.root);
+        view.source_view.replaceChildren(code);
+      }
       view.start();
+      await highlight(code).catch(() => {
+      });
       return true;
     }, clear, dispose() {
       disposed = true;
@@ -227740,7 +228069,7 @@ https://creativecommons.org/licenses/by/4.0/
       names.add(item.name);
     }
   }
-  function create_pull_request_url(config, branch, providers5) {
+  function create_pull_request_url(config, branch, providers4) {
     if (!branch || !config.destination_branch) throw new Error(git_graph_text("pr.error.branches_required"));
     const host = parse_url(config.host);
     if (!["https:", "http:"].includes(host.protocol) || host.username || host.password || host.search || host.hash) throw new Error(git_graph_text("pr.error.host_invalid"));
@@ -227771,7 +228100,7 @@ https://creativecommons.org/licenses/by/4.0/
       url2.searchParams.set("dest", "".concat(config.destination_owner, "/").concat(config.destination_repository, "::").concat(config.destination_branch));
       result = url2.href;
     } else {
-      const provider = providers5.find((item) => item.name === config.provider);
+      const provider = providers4.find((item) => item.name === config.provider);
       if (!provider) throw new Error(git_graph_text("pr.error.provider_unavailable"));
       result = provider.template_url.replace(/\$([1-8])/gu, (_2, index) => fields[Number(index) - 1]);
     }
@@ -229749,7 +230078,7 @@ https://creativecommons.org/licenses/by/4.0/
         silent: true,
         env: { ...runtime3.process_api.env, ELECTRON_RUN_AS_NODE: "1", NODE_OPTIONS: "" }
       });
-      let ready2 = false;
+      let ready = false;
       let stopped = false;
       let stderr = "";
       const send = (message) => {
@@ -229789,7 +230118,7 @@ https://creativecommons.org/licenses/by/4.0/
         }
       };
       const on_abort = () => {
-        if (!ready2) reject(new Error(workspace_text("terminal_pty_client_terminal_start_has_been_canceled")));
+        if (!ready) reject(new Error(workspace_text("terminal_pty_client_terminal_start_has_been_canceled")));
         proxy.kill();
       };
       const clear_abort = () => runtime3.signal?.removeEventListener("abort", on_abort);
@@ -229800,7 +230129,7 @@ https://creativecommons.org/licenses/by/4.0/
       child.on("message", (message) => {
         if (stopped) return;
         if (message.type === "ready") {
-          ready2 = true;
+          ready = true;
           clearTimeout(timeout2);
           clear_abort();
           proxy.pid = message.pid;
@@ -229812,7 +230141,7 @@ https://creativecommons.org/licenses/by/4.0/
           callbacks.exit(message.exit_code);
         } else if (message.type === "error") {
           clearTimeout(timeout2);
-          if (!ready2) reject(new Error(message.message));
+          if (!ready) reject(new Error(message.message));
           else callbacks.error(message.message);
           proxy.kill();
         }
@@ -229820,14 +230149,14 @@ https://creativecommons.org/licenses/by/4.0/
       child.on("error", (error) => {
         clear_abort();
         clearTimeout(timeout2);
-        if (!ready2) reject(error);
+        if (!ready) reject(error);
         else callbacks.error(error.message);
         stopped = true;
       });
       child.on("exit", (code) => {
         clear_abort();
         clearTimeout(timeout2);
-        if (!ready2) reject(new Error(workspace_text("terminal_pty_client_terminal_host_start_failed") + stderr));
+        if (!ready) reject(new Error(workspace_text("terminal_pty_client_terminal_host_start_failed") + stderr));
         else if (!stopped) callbacks.exit(code);
         stopped = true;
       });
@@ -244333,7 +244662,7 @@ https://creativecommons.org/licenses/by/4.0/
   };
 
   // src/git_commit_web.ts
-  var providers4 = {
+  var providers3 = {
     "github.com": { name: "GitHub", route: "commit" },
     "gitee.com": { name: "Gitee", route: "commit" },
     "gitlab.com": { name: "GitLab", route: "-/commit", nested: true },
@@ -244354,7 +244683,7 @@ https://creativecommons.org/licenses/by/4.0/
     }
     if (segments.some((part) => !part || part === "." || part === ".." || /[\x00-\x1f\x7f/\\]/u.test(part))) return;
     try {
-      const parsed = new URL(input), provider = Object.hasOwn(providers4, parsed.hostname.toLowerCase()) ? providers4[parsed.hostname.toLowerCase()] : void 0;
+      const parsed = new URL(input), provider = Object.hasOwn(providers3, parsed.hostname.toLowerCase()) ? providers3[parsed.hostname.toLowerCase()] : void 0;
       if (!provider || !provider.nested && segments.length !== 2 || segments.length < 2) return;
       if (provider.web_host && parsed.protocol !== "ssh:") return;
       if (parsed.protocol !== "ssh:" && parsed.port) return;
@@ -246527,12 +246856,12 @@ https://creativecommons.org/licenses/by/4.0/
       if (this.sidebar.dataset.repositoryState === state) return;
       this.repository_view_state = state;
       this.sidebar.dataset.repositoryState = state;
-      const ready2 = state === "ready";
-      this.empty_view.hidden = ready2;
+      const ready = state === "ready";
+      this.empty_view.hidden = ready;
       this.empty_message.textContent = state === "loading" ? git_graph_text("graph.loading_repository") : state === "empty" ? workspace_text("git_source_control_the_currently_open_folder_does_not_contain_git_repository") : workspace_text("git_source_control_cannot_read_git_repository");
       this.initialize_button.hidden = this.discover_button.hidden = state !== "empty";
       this.retry_button.hidden = state !== "error";
-      (ready2 ? this.changes_body : this.empty_view).append(this.notice);
+      (ready ? this.changes_body : this.empty_view).append(this.notice);
       this.apply_history_layout();
     }
     clear_changes() {
@@ -246610,11 +246939,11 @@ https://creativecommons.org/licenses/by/4.0/
       this.save_layout();
     }
     apply_history_layout() {
-      const ready2 = this.repository_view_state === "ready";
-      this.repositories_view.hidden = !ready2 || !this.show_repositories;
+      const ready = this.repository_view_state === "ready";
+      this.repositories_view.hidden = !ready || !this.show_repositories;
       this.changes_pane.hidden = !this.show_changes;
       this.history.container.hidden = !this.show_history;
-      this.sections.hidden = !ready2 || !this.show_changes && !this.show_history;
+      this.sections.hidden = !ready || !this.show_changes && !this.show_history;
       this.sections.setAttribute("data-show-changes", String(this.show_changes));
       this.sections.setAttribute("data-show-history", String(this.show_history));
       this.sections.setAttribute("data-history-open", String(this.history_open));
@@ -271210,7 +271539,7 @@ https://creativecommons.org/licenses/by/4.0/
         stop_state = current2.subscribe_state(() => paint(current2));
       } else paint(current2);
     };
-    const ready2 = (event, show2) => {
+    const ready = (event, show2) => {
       event.preventDefault();
       event.stopPropagation();
       const current2 = current_panel(), repository_epoch = current2.repository_epoch;
@@ -271226,14 +271555,14 @@ https://creativecommons.org/licenses/by/4.0/
         await show2(current2, available);
       })().catch((error) => current2.report(error));
     };
-    branch.onclick = (event) => ready2(event, (current2) => current2.branch_picker.open());
-    branch.oncontextmenu = (event) => ready2(event, (current2) => {
+    branch.onclick = (event) => ready(event, (current2) => current2.branch_picker.open());
+    branch.oncontextmenu = (event) => ready(event, (current2) => {
       const state = current2.state;
       if (state.head) current2.target_menu(event, state.branch ? "branch" : "commit", state.branch || state.head, state.head);
       else current2.configured_menu(event, "status_unborn", [{ id: "unborn", title: git_graph_text("status.branch_has_no_commits", { branch: state.branch }), disabled: true, action: () => {
       } }, { id: "select_repository", title: git_graph_text("status.select_repository"), action: () => current2.manage_repositories() }]);
     });
-    const sync_menu = (event) => ready2(event, (current2) => {
+    const sync_menu = (event) => ready(event, (current2) => {
       const state = current2.state;
       const upstream = snapshot_root === current2.root && snapshot?.branch === state.branch ? snapshot.upstream : "";
       current2.configured_menu(event, "status_sync", [
@@ -271246,13 +271575,13 @@ https://creativecommons.org/licenses/by/4.0/
         { id: "refresh_status", title: git_graph_text("status.refresh"), separator: true, action: () => void current2.refresh(false) }
       ]);
     });
-    sync.onclick = (event) => ready2(event, async (current2, available) => {
+    sync.onclick = (event) => ready(event, async (current2, available) => {
       refresh();
       if (!available() || snapshot_root !== current2.root || !snapshot || sync.disabled) return;
       await current2.network_action("sync");
     });
     sync.oncontextmenu = sync_menu;
-    graph.oncontextmenu = (event) => ready2(event, (current2) => current2.background_menu(event));
+    graph.oncontextmenu = (event) => ready(event, (current2) => current2.background_menu(event));
     const dispose2 = () => {
       if (disposed) return;
       disposed = true;
@@ -272098,6 +272427,19 @@ https://creativecommons.org/licenses/by/4.0/
   var release_default = {
     schema: 1,
     releases: [
+      {
+        sequence: 2026121302,
+        version: "2026.12.13.2",
+        date: "2026-12-13",
+        notes: [
+          "\u4FEE\u590D\u6D45\u8272\u4E3B\u9898\u4E2D\u6E90\u7801\u5E38\u91CF\u989C\u8272\u9519\u4F4D\uFF0C\u5207\u6362\u4E3B\u9898\u65F6\u4F18\u5148\u4E3A\u53EF\u89C1\u4EE3\u7801\u7740\u8272\u3002",
+          "\u4EE3\u7801\u5757\u548C\u9884\u89C8\u5171\u7528 VS Code \u8BED\u8A00\u522B\u540D\u4E0E\u8BED\u6CD5\u6CE8\u5165\uFF0C\u652F\u6301\u66F4\u591A\u6587\u4EF6\u540E\u7F00\u3001MIME \u5199\u6CD5\u548C JavaScript\u3001TypeScript \u6587\u6863\u6CE8\u91CA\u3002"
+        ],
+        notes_en: [
+          "Fix shifted constant colors in light source themes and prioritize visible code when switching themes.",
+          "Fences and previews share VS Code language aliases and grammar injections, including additional suffixes, MIME names and JavaScript and TypeScript documentation comments."
+        ]
+      },
       {
         sequence: 2026121301,
         version: "2026.12.13.1",
@@ -278306,7 +278648,7 @@ https://creativecommons.org/licenses/by/4.0/
     const images = bind_reading_markdown_images(reader);
     let selected;
     let selected_block;
-    let ready2 = false, loaded_text = "";
+    let ready = false, loaded_text = "";
     let targets = /* @__PURE__ */ new Map();
     let source_decorations = [];
     let source_scroll;
@@ -278314,7 +278656,7 @@ https://creativecommons.org/licenses/by/4.0/
     let positions = [];
     const publish_position = () => {
       scroll_frame = 0;
-      if (disposed || !ready2 || !selected || !options2.visible_match || !body.getClientRects().length) return;
+      if (disposed || !ready || !selected || !options2.visible_match || !body.getClientRects().length) return;
       const view = editor2?.focused_editor();
       if (geometry_dirty) {
         const top = body.getBoundingClientRect().top;
@@ -278572,7 +278914,7 @@ https://creativecommons.org/licenses/by/4.0/
     };
     const show2 = async (file, match2, hash2 = "", live = false) => {
       close_menu?.();
-      if (ready2 && selected?.file === file && !hash2) {
+      if (ready && selected?.file === file && !hash2) {
         selected = { file, match: match2 };
         paint_anchor();
         reveal_match();
@@ -278580,7 +278922,7 @@ https://creativecommons.org/licenses/by/4.0/
         Object.assign(body.dataset, { previewLine: String(match2.line), previewColumn: String(match2.column), previewEndLine: String(match2.end_line), previewEndColumn: String(match2.end_column), previewText: match2.text });
         return true;
       }
-      ready2 = false;
+      ready = false;
       visible_id = "";
       targets.clear();
       positions = [];
@@ -278646,7 +278988,7 @@ https://creativecommons.org/licenses/by/4.0/
           reveal_match();
         }
         if (!disposed && request === generation) {
-          ready2 = true;
+          ready = true;
           invalidate_positions();
           Object.assign(body.dataset, { previewPath: file.file_path, previewKind: is_markdown_file(file.file_path) ? "markdown" : "source", previewLine: String(match2.line), previewColumn: String(match2.column), previewEndLine: String(match2.end_line), previewEndColumn: String(match2.end_column), previewText: match2.text });
           return true;
@@ -278664,13 +279006,13 @@ https://creativecommons.org/licenses/by/4.0/
       images.clear();
       diagrams.clear();
       selected = { file, match: match2 };
-      ready2 = false;
+      ready = false;
       visible_id = "";
       targets.clear();
       if (editor2) paint_anchor();
       else await render_markdown(loaded_text, match2, request, true);
       if (disposed || generation !== request) return false;
-      ready2 = true;
+      ready = true;
       invalidate_positions();
       return true;
     };
@@ -278745,7 +279087,7 @@ https://creativecommons.org/licenses/by/4.0/
       images.clear();
       diagrams.clear();
       find_target.clear();
-      ready2 = false;
+      ready = false;
       visible_id = "";
       targets.clear();
       positions = [];
@@ -282548,7 +282890,7 @@ https://creativecommons.org/licenses/by/4.0/
         if (current2() && !activation.signal.aborted && intent === intent_revision) notice(error);
       }
     };
-    const ready2 = (async () => {
+    const ready = (async () => {
       while (!disposed && document.documentElement.dataset.linuxNoteTyporaEnhancements === "loading") await new Promise((resolve3) => setTimeout(resolve3, 30));
       if (disposed) return;
       if (owns_session && runtime3._options?.initFilePath && !activation_controller.signal.aborted) {
@@ -282563,7 +282905,7 @@ https://creativecommons.org/licenses/by/4.0/
       paused = false;
     })();
     return {
-      ready: ready2,
+      ready,
       suspend() {
         restore_controller.abort();
         activation_controller.abort();
@@ -285936,7 +286278,7 @@ https://creativecommons.org/licenses/by/4.0/
     }
     const status2 = workspace_element("div", "workspace-link-web-status");
     status2.setAttribute("role", "status");
-    let disposed = false, ready2 = false, current2 = url, failed = false, timer;
+    let disposed = false, ready = false, current2 = url, failed = false, timer;
     const listeners14 = [];
     const listen = (name, handler) => {
       const guarded = (event) => {
@@ -285947,13 +286289,13 @@ https://creativecommons.org/licenses/by/4.0/
     };
     let find_id = 0, find_current = 0, find_total = 0, find_report;
     const find_state = (value) => {
-      if (ready2) void frame3.send("typora-code-preview-find-state", value).catch(() => {
+      if (ready) void frame3.send("typora-code-preview-find-state", value).catch(() => {
       });
     };
     const find_target = {
       search(query, direction, repeat, report2) {
         find_report = report2;
-        if (!ready2 || failed) {
+        if (!ready || failed) {
           report2({ current: 0, total: 0, error: workspace_text("preview_find_wait") });
           return;
         }
@@ -285978,7 +286320,7 @@ https://creativecommons.org/licenses/by/4.0/
       clear() {
         find_id = find_current = find_total = 0;
         find_report = void 0;
-        if (ready2) {
+        if (ready) {
           try {
             frame3.stopFindInPage("clearSelection");
           } catch {
@@ -286015,7 +286357,7 @@ https://creativecommons.org/licenses/by/4.0/
       timer = window.setTimeout(() => report("waiting", workspace_text("preview_web_the_web_page_response_is_slow_you_can_reload_it_or_open_it_i")), 15e3);
     };
     const update2 = () => {
-      if (!ready2) return;
+      if (!ready) return;
       try {
         current2 = frame3.getURL() || current2;
       } catch {
@@ -286023,13 +286365,13 @@ https://creativecommons.org/licenses/by/4.0/
       on_change();
     };
     listen("dom-ready", () => {
-      ready2 = true;
+      ready = true;
       update2();
     });
     listen("did-start-navigation", (event) => {
       if (event.isMainFrame !== false && !event.isInPlace) {
         find_target.clear();
-        ready2 = false;
+        ready = false;
       }
     });
     listen("did-start-loading", start);
@@ -286065,7 +286407,7 @@ https://creativecommons.org/licenses/by/4.0/
       report("error", workspace_text("preview_web_the_web_page_process_has_exited_please_reload"));
     });
     const can_travel = (direction) => {
-      if (disposed || !ready2) return false;
+      if (disposed || !ready) return false;
       try {
         return direction < 0 ? frame3.canGoBack() : frame3.canGoForward();
       } catch {
@@ -286080,7 +286422,7 @@ https://creativecommons.org/licenses/by/4.0/
         else frame3.goForward();
       }
     }, reload() {
-      if (!disposed && ready2) frame3.reload();
+      if (!disposed && ready) frame3.reload();
     }, dispose() {
       if (disposed) return;
       find_target.clear();
@@ -286088,7 +286430,7 @@ https://creativecommons.org/licenses/by/4.0/
       clearTimeout(timer);
       for (const [name, handler] of listeners14) frame3.removeEventListener(name, handler);
       try {
-        if (ready2) frame3.stop();
+        if (ready) frame3.stop();
       } catch {
       }
       frame3.remove();
@@ -287619,7 +287961,7 @@ https://creativecommons.org/licenses/by/4.0/
       analysis_changed();
       notify3();
     };
-    const ready2 = registry.migrate().then(() => {
+    const ready = registry.migrate().then(() => {
       if (!disposed) {
         reconcile();
         watcher = fs2.watch(root, { persistent: false }, (_event, name) => {
@@ -287636,7 +287978,7 @@ https://creativecommons.org/licenses/by/4.0/
       }
     });
     const change = async (id, value, removing = false) => {
-      await ready2;
+      await ready;
       if (!removing && removals.has(id)) throw Error(workspace_text("language_support_removing"));
       await registry.update(id, value);
       failures.delete(id);
@@ -287661,7 +288003,7 @@ https://creativecommons.org/licenses/by/4.0/
       return promise;
     };
     const service = {
-      ready: ready2,
+      ready,
       catalog: () => manager.catalog(),
       list: () => manager.catalog().map((entry) => ({ ...entry, ...options2(entry.id), record: manager.current(entry.id), busy: jobs.has(entry.id) || removals.has(entry.id), removing: removals.has(entry.id), error: failures.get(entry.id)?.message || "", message: removals.has(entry.id) ? workspace_text("language_support_removing") : messages.get(entry.id) || "" })),
       profile,
@@ -287701,7 +288043,7 @@ https://creativecommons.org/licenses/by/4.0/
       }
     };
     core.app.language_support = service;
-    void ready2.catch((error) => new core.Notice(String(error.message || error)));
+    void ready.catch((error) => new core.Notice(String(error.message || error)));
     return service;
   }
 
