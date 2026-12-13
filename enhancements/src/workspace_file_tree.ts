@@ -1,3 +1,4 @@
+import {create_ignore_decorations} from "./workspace_git_ignore";
 import {register_workspace_dismissal,type workspace_dismiss_layer} from './workspace_focus';
 import type {workspace_file_operation,workspace_file_operation_state} from './workspace_file_operation';
 import {is_native_trash_error} from './workspace_native_trash';
@@ -79,6 +80,10 @@ export function create_workspace_file_tree(options: workspace_file_tree_options)
   let root: explorer_node | undefined, selected_path = "", visible = false, disposed = false, generation = 0, serial = 0;
   let flat_nodes: explorer_node[] = [], render_frame = 0, reveal_request = 0;
   const display_ranges = new Map<explorer_node, {index:number; end:number; parent?:explorer_node}>();
+  const decorations = options.selection ? undefined : create_ignore_decorations((path,ignored)=>{
+    const node = nodes.get(path);
+    if (node) row_views.get(node)?.label.classList.toggle("is-git-ignored",ignored);
+  });
   let sticky_nodes = new Map<explorer_node, number>();
   let edit_dismissal:workspace_dismiss_layer|undefined;
   let rename_state: {node: explorer_node; input: HTMLInputElement; busy: boolean; focus_requested: boolean; creating?: boolean} | undefined;
@@ -161,6 +166,7 @@ export function create_workspace_file_tree(options: workspace_file_tree_options)
   function watch(node: explorer_node) {
     if (options.selection || !visible || disposed || (!node.expanded && !node.compact_parent) || node.watcher) return;
     const stop=directories.service.subscribe(options.context_root(),change=>{
+      if (node === root && change.path && /(?:^|[\\/])(?:\.gitignore|\.git(?:[\\/](?:index|info[\\/]exclude))?)$/iu.test(change.path)) decorations?.invalidate();
       if(!change.names||change.source===container||change.directory&&change.directory!==node.path)return;
       if(node.refresh_timer)window.clearTimeout(node.refresh_timer);
       node.refresh_timer=window.setTimeout(()=>{node.refresh_timer=undefined;if(visible&&(node.expanded||node.compact_parent))void load_children(node,true,false,true);},250);
@@ -209,6 +215,20 @@ export function create_workspace_file_tree(options: workspace_file_tree_options)
       if (position < offset) break;
     }
     return result;
+  }
+  function decorate_names(shown:Set<explorer_node>) {
+    if (!decorations || !root || !visible || disposed) return;
+    const rows = new Map<string,{cwd:string;relative:string}>();
+    for (const node of shown) {
+      let parent = node.parent;
+      // Loaded directories already expose nested repository boundaries.
+      while (parent && parent !== root && !parent.link && !nodes.has(path_api.join(parent.path,".git"))) parent = parent.parent;
+      if (!parent || parent.link) continue;
+      const relative = path_api.relative(parent.path,node.path).split(path_api.sep).join("/");
+      if (relative === ".git" || relative.startsWith(".git/")) continue;
+      rows.set(node.path,{cwd:parent.path,relative:"./"+relative});
+    }
+    decorations.update(root.path,rows);
   }
   function render() {
     if (disposed || render_frame) return;
@@ -288,6 +308,7 @@ export function create_workspace_file_tree(options: workspace_file_tree_options)
         const position = sticky_position === undefined ? normal_index++ : sticky_index++;
         if (parent.children[position] !== row) parent.insertBefore(row, parent.children[position] || null);
       }
+      decorate_names(shown);
       if (focused_input?.isConnected && document.activeElement !== focused_input) { focused_input.focus({preventScroll: true}); focused_input.setSelectionRange(selection![0], selection![1]); }
       if (rename_state?.focus_requested && rename_state.input.isConnected) {
         const {input, node} = rename_state; rename_state.focus_requested = false;
@@ -525,11 +546,13 @@ export function create_workspace_file_tree(options: workspace_file_tree_options)
     const requested = options.context_root();
     if (!requested || !path_api.isAbsolute(requested)) {
       drag.reset();
+      decorations?.reset();
       if (root) { generation++; close_branch(root, true); root = undefined; clear_edit();selection_paths.clear();compare_path="";root_name.textContent = workspace_text("file_tree_folder_not_opened"); selected_path = ""; rebuild(); }
       set_status(workspace_text("file_tree_open_a_folder_to_browse_all_files")); return;
     }
     const file_path = path_api.normalize(requested);
-    if (root?.path === file_path) { if (force) {set_status("");await load_children(root, true);} return; }
+    if (root?.path === file_path) { if (force) {decorations?.invalidate();set_status("");await load_children(root, true);} return; }
+    decorations?.reset();
     generation++;operation_error='';
     drag.reset();
     clear_edit(); selection_paths.clear();compare_path="";
@@ -541,6 +564,7 @@ export function create_workspace_file_tree(options: workspace_file_tree_options)
   }
   async function refresh() {
     await sync_root(); if (!root) return;
+    decorations?.invalidate();
     const expanded = [...nodes.values()].filter(node => node.directory && (node.expanded || node.compact_parent));
     // Refresh expanded directories in sequence to avoid issuing a large number of requests simultaneously to network drives or large directories.
     for (const node of expanded) if (!disposed && nodes.get(node.path) === node) await load_children(node, true);
@@ -582,8 +606,8 @@ export function create_workspace_file_tree(options: workspace_file_tree_options)
   }
   async function set_visible(value:boolean) {
     visible=value;
-    if(!value){drag.reset();if(!rename_state?.busy){cancel_edit();render();}if(root)close_branch(root);return;}
-    await sync_root();if(root)watch_visible(root);
+    if(!value){decorations?.reset();drag.reset();if(!rename_state?.busy){cancel_edit();render();}if(root)close_branch(root);return;}
+    await sync_root();if(root)watch_visible(root);render();
   }
   async function replay_history(redo:boolean){
     if(!root||operation_busy()||rename_state||!options.replay_file_history)return;
@@ -654,6 +678,7 @@ export function create_workspace_file_tree(options: workspace_file_tree_options)
     }));
   }
   function dispose() {
+    decorations?.reset();
     drag.dispose();
     file_icon_style.remove();selection_model.dispose();
     if (disposed) return; disposed = true;directories.dispose();interaction.remove(); generation++; visible = false;

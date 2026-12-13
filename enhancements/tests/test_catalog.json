@@ -171,6 +171,33 @@
       "timeout_ms": 240000
     },
     {
+      "id": "TC-files-ignore-unit",
+      "domain": "files",
+      "level": "unit",
+      "purpose": "implementation",
+      "requirements": [
+        "R037.2"
+      ],
+      "design": "docs/explorer_history.md",
+      "implementation": [
+        "enhancements/src/workspace_git_ignore.ts"
+      ],
+      "related_modules": [
+        "explorer",
+        "git"
+      ],
+      "script": "enhancements/scripts/test_workspace_git_ignore.mjs",
+      "environment": "Node规则/临时工作区",
+      "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
+      "steps": [
+        "Exercise NUL records, negations, viewport batching, exit status, cancellation and stale replies."
+      ],
+      "expected": [
+        "Only current positive matches affect rendered paths."
+      ],
+      "timeout_ms": 240000
+    },
+    {
       "id": "TC-files-004",
       "domain": "files",
       "level": "unit",
@@ -2423,7 +2450,8 @@
         "R002.1",
         "R002.2",
         "R028.3",
-        "R088"
+        "R088",
+        "R037.2"
       ],
       "design": "docs/file_operations.md",
       "implementation": [
@@ -2458,7 +2486,8 @@
         "2000行虚拟文件树，展开/根切换/迟到读取及销毁",
         "Use trusted clicks on a non-focusing outline control and the document to cancel rename without writes or swallowing the destination click; retain inside clicks and remove pending create/hide state.",
         "Exercise production drag events against real temporary files: move/copy, invalid targets, cancellation and 20 round trips; native fixture explorer_drag_native.js separately checks source/Markdown drafts and subsequent saves.",
-        "R028.3: nested sticky ancestors in 1000-child folders; direct collapse, bounded DOM and repeated scrolling; native suite uses 20 trusted collapse clicks."
+        "R028.3: nested sticky ancestors in 1000-child folders; direct collapse, bounded DOM and repeated scrolling; native suite uses 20 trusted collapse clicks.",
+        "Use a real Git index and open an ignored child with the mouse, refresh rules and switch roots."
       ],
       "expected": [
         "取消不写入；回收成功后刷新；配置关闭时无确认框；无重复监听或过期结果",
@@ -8335,6 +8364,41 @@
       ],
       "expected": [
         "每组一个未编辑预览；常驻及编辑内容保留，原生正文即时显示，预览斜体可辨识"
+      ],
+      "timeout_ms": 90000,
+      "platform": "win32"
+    },
+    {
+      "id": "TC-files-ignore-native",
+      "domain": "files",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": [
+        "R037.2"
+      ],
+      "design": "docs/explorer_history.md",
+      "implementation": [
+        "enhancements/src/workspace_git_ignore.ts",
+        "enhancements/src/workspace_file_tree.ts",
+        "enhancements/src/workspace_colors.css",
+        "enhancements/src/workspace_explorer.css"
+      ],
+      "related_modules": [
+        "explorer",
+        "git"
+      ],
+      "script": "enhancements/fixtures/explorer_ignore_native.js",
+      "environment": [
+        "Windows Typora 1.14.10"
+      ],
+      "preconditions": [
+        "原生隔离宿主和当前构建"
+      ],
+      "steps": [
+        "Open a repository, expand ignored entries, change theme, move selection, edit rules and force-add a file."
+      ],
+      "expected": [
+        "Labels follow Git and the light and dark theme colors while preserving keyboard selection."
       ],
       "timeout_ms": 90000,
       "platform": "win32"

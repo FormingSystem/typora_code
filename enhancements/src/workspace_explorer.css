@@ -18,6 +18,8 @@
 
 .workspace-explorer-icon { flex:none; width:16px; height:16px; vertical-align:middle; }
 .workspace-explorer-chevron { flex:none; display:inline-flex; justify-content:flex-start; width:calc(var(--workspace-disclosure-size) + var(--workspace-tree-twistie-gap)); }
+.workspace-explorer-name.is-git-ignored { color:var(--vscode-gitDecoration-ignoredResourceForeground); }
+.workspace-explorer-tree:focus .is-selected > .workspace-explorer-name.is-git-ignored { color:inherit; }
 .workspace-explorer-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .workspace-explorer-note { font:11px var(--font-family,Arial,sans-serif); color:#777; margin-left:auto; }
 .workspace-explorer-note.is-error { color:#d33; }

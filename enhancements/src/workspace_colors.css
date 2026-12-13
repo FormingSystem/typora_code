@@ -22,6 +22,7 @@
   --workspace-markdown-border:#0000002E;
   --workspace-markdown-table-header:#000000B0;
   --vscode-foreground:#202020;
+  --vscode-gitDecoration-ignoredResourceForeground:#8E8E90;
   --vscode-descriptionForeground:#606060;
   --vscode-focusBorder:#0069CC;
   --vscode-button-background:#0069CC;
@@ -111,6 +112,7 @@
   --workspace-markdown-border:#FFFFFF2E;
   --workspace-markdown-table-header:rgba(255,255,255,.69);
   --vscode-foreground:#bfbfbf;
+  --vscode-gitDecoration-ignoredResourceForeground:#8C8C8C;
   --vscode-descriptionForeground:#8C8C8C;
   --vscode-focusBorder:#3994BCB3;
   --vscode-button-background:#297AA0;
