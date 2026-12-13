@@ -111,7 +111,69 @@
       "scope": "source.cmake"
     }
   ],
-  "bundle_sha256": "476b09b5b3681a0b01b62e4287ff5b225714585aaa8fd79b33f5acd50c7da502",
+  "bundle_sha256": "73c501a9f17087466747fe51b284aef8b7a8b3973993b6fd089df5b8533f7b78",
   "notice_source_sha256": "7304d2af99f430661904b9ea43459ac5ae682ead9e115613b85581d4f78902cc",
-  "notices_sha256": "5d21c13c1b2c3f170af260b6fa10abfc2b4d8c6e6912a08b9b87937c6713f4a5"
+  "notices_sha256": "06dc8d4f92a9eacaa661316637d16287ca02ae09ff35562d144f4365aeb7ec7b",
+  "additional_sources": [
+    {
+      "language": "powershell",
+      "scope": "source.powershell",
+      "path": "./syntaxes/powershell.tmLanguage.json",
+      "sha256": "c378247df619245cfb1b994f3264968d4816c6f44c73477538a46c36c8acc7a2",
+      "repository": "https://github.com/microsoft/vscode",
+      "commit": "68070681e87284e2f22728f15fe3f3651fbf932b",
+      "upstream": "https://github.com/PowerShell/EditorSyntax/commit/23eed76d483c887a1608609e9dd57e09666411cc",
+      "package": "powershell"
+    },
+    {
+      "language": "linkerscript",
+      "scope": "source.ld",
+      "path": "./syntaxes/linkerscript.json",
+      "sha256": "21418f97ffd1d855c77fe194b2ba70c0e7fbc43eb7d8edd6f900863978d2525d",
+      "repository": "https://github.com/TheNetAdmin/vscode-linkerscript",
+      "version": "1.0.4",
+      "contributes": {
+        "languages": [
+          {
+            "id": "linkerscript",
+            "aliases": [
+              "LinkerScript",
+              "linkerscript"
+            ],
+            "extensions": [
+              ".ld",
+              ".dld",
+              ".lds"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "language": "arm",
+      "scope": "source.arm",
+      "path": "./syntaxes/arm.tmlanguage.json",
+      "sha256": "27a9650895716e8a700059044c3fe985fe7c1018f0e88beb7ab8c3937c28d780",
+      "repository": "https://github.com/dan-c-underwood/vscode-arm",
+      "version": "1.7.4",
+      "contributes": {
+        "languages": [
+          {
+            "id": "arm",
+            "aliases": [
+              "ARM",
+              "arm",
+              "Arm"
+            ],
+            "extensions": [
+              ".s",
+              ".S",
+              ".asm",
+              ".sx"
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

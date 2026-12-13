@@ -2,6 +2,19 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026121303,
+      "version": "2026.12.13.3",
+      "date": "2026-12-13",
+      "notes": [
+        "GNU ld 链接脚本、PowerShell 和 ARM 汇编与 Shell 共用四套 VS Code 主题，源码、Markdown 代码块和预览同步着色。",
+        "打开 .s、.S 等汇编文件时，根据开头的指令和寄存器识别 ARM，无法判断时保留通用汇编模式。"
+      ],
+      "notes_en": [
+        "GNU ld, PowerShell and ARM assembly join Shell in using the four VS Code themes across source files, Markdown fences and previews.",
+        "Recognize ARM instructions and registers near the start of .s, .S and other assembly files. Keep generic assembly when the architecture is unclear."
+      ]
+    },
+    {
       "sequence": 2026121302,
       "version": "2026.12.13.2",
       "date": "2026-12-13",
