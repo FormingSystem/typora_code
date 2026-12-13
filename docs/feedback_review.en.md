@@ -1607,6 +1607,12 @@ On isolated Typora 1.14.10, opening .ld, .sh, .ps1, .s and .S files and switchin
 
 Core checks, 115 UI tests and 43 additional checks passed. The isolated install, removal and reinstall cycle and local 2026.12.13.3 verification passed. The native profile changed during regression and matched the install-time backup. Restart existing windows normally to load the update. [Evidence](../enhancements/tests/evidence/toolchain_theme_20261213.json)
 
+## 2026-12-13 Git ignored entries in Explorer (R037.2)
+
+Explorer previously omitted Git ignore checks. On isolated Typora 1.14.10, ignored folder and file labels used #8E8E90 in light mode and #8C8C8C in dark mode. Checks covered descendants, keyboard selection, rule changes, forced tracking and an Electron workspace switch with identical filenames. An initial .cache match came from global rules after the local pattern was removed. The fixture now isolates both rule sources.
+
+Core checks, 115 UI tests and 38 additional checks passed. Two remote tests lacked a dedicated SSH environment. Isolated installation, removal, reinstallation and local 2026.12.13.4 verification passed. Restart existing windows normally. [Evidence](../enhancements/tests/evidence/explorer_ignore_20261213.json)
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)

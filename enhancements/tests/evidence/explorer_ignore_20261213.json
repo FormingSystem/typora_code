@@ -1,0 +1,65 @@
+{
+  "requirement": "R037.2",
+  "version": "2026.12.13.4",
+  "manifest_sha256": "2a2e2b9d77927b5a98d6b76092f3c6e5be4a333bb2afa899277781c20b35ad9c",
+  "baseline": "dcd5c6a",
+  "feature": "a89ebac",
+  "release": "2080305",
+  "targeted": {
+    "run": "ignored_tree_third",
+    "passed": [
+      "TC-files-ignore-unit",
+      "TC-files-008",
+      "TC-files-ignore-native"
+    ]
+  },
+  "regression": {
+    "run": "regression_20261213T140918Z_02a94705e0",
+    "status": "needs_review",
+    "selected": {
+      "unit": 46,
+      "functional": 160,
+      "system": 16
+    },
+    "core": "passed",
+    "ui_passed": 115,
+    "additional_passed": 38,
+    "not_run": [
+      "TC-remote-terminal-native",
+      "TC-remote-workspace-native"
+    ],
+    "reason": "Dedicated SSH test host and login configuration unavailable.",
+    "candidate_unchanged": true
+  },
+  "native": {
+    "host": "Windows private desktop, Typora 1.14.10",
+    "case": "0616e7d2e598464dba4d34155bbc7305",
+    "checks": 12,
+    "light": {
+      "ordinary": "#202020",
+      "ignored": "#8E8E90"
+    },
+    "dark": {
+      "ordinary": "#BFBFBF",
+      "ignored": "#8C8C8C"
+    }
+  },
+  "review": [
+    "A global .cache/ rule survived removal of the local pattern. The isolated repository now pins a separate excludes file and checks that it remains effective.",
+    "The Electron fixture now uses two independent repositories for the same-name switch, avoiding dependence on an earlier rename. The duplicate local declaration was removed.",
+    "After the gate, only a trailing blank line in the new unit test was removed. Its rerun passed."
+  ],
+  "delivery": {
+    "isolated_cycle": "passed",
+    "uninstall_assertions": 65,
+    "local_readonly_preflight": "passed before and after installation",
+    "local_check": "passed",
+    "verified": {
+      "workbench": 216,
+      "terminal": 24,
+      "themes": 5,
+      "protected_unchanged": 9
+    },
+    "existing_windows": "restart required"
+  }
+}
