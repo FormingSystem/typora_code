@@ -26,12 +26,19 @@ function generate(root){
  const scopes={c:'source.c',cpp:'source.cpp',...bundle.languages};
  const available=new Set([...Object.keys(bundle.grammars),...Object.values(scopes)]);
  const packages=new Set(['cpp','theme-defaults']);
- for(const entry of read(path.join(languages,'SOURCE.json')).files){
+ const manifest=read(path.join(languages,'SOURCE.json'));
+ for(const entry of manifest.files){
   if(entry.path.startsWith('extensions/'))packages.add(entry.path.split('/')[1]);
  }
  const hints={},extensions={},injections={},definitions=new Map();
- for(const id of packages){
-  const data=read(path.join(root,'extensions',id,'package.json')).contributes;
+ const declarations=[];
+ for(const entry of manifest.additional_sources){
+  if(scopes[entry.language]!==entry.scope)throw Error('Missing grammar '+entry.language);
+  if(entry.package)packages.add(entry.package);
+  else declarations.push(entry.contributes);
+ }
+ for(const id of packages)declarations.push(read(path.join(root,'extensions',id,'package.json')).contributes);
+ for(const data of declarations){
   for(const theme of data.themes??[])definitions.set(theme.id,theme.path);
   for(const language of data.languages??[]){
    if(!Object.hasOwn(scopes,language.id))continue;

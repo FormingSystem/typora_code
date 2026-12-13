@@ -143,7 +143,8 @@
       "requirements": [
         "R002",
         "R042",
-        "R074.14"
+        "R074.14",
+        "R074.15"
       ],
       "design": "docs/file_operations.md",
       "implementation": [
@@ -161,7 +162,8 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "Classify file names, shebangs and byte-order marks including GBK and UTF-32 samples."
+        "Classify file names, shebangs and byte-order marks including GBK and UTF-32 samples.",
+        "Distinguish ARM from generic assembly and recognize linker and script suffixes."
       ],
       "expected": [
         "Explicit filename mappings take precedence and text is not classified as binary solely because it is not UTF-8."
@@ -1850,7 +1852,8 @@
         "R068.2",
         "R074.7",
         "R074.9",
-        "R074.14"
+        "R074.14",
+        "R074.15"
       ],
       "design": "docs/workspace_colors.md#r0749-vs-code默认主题与语法配色2026-10-04",
       "implementation": [
@@ -1858,7 +1861,10 @@
         "enhancements/src/textmate_style.ts",
         "enhancements/src/code_contributions.ts",
         "enhancements/vendor/vscode_languages/contributions.json",
-        "enhancements/src/reading_code_theme.ts"
+        "enhancements/src/reading_code_theme.ts",
+        "enhancements/vendor/vscode_languages/grammars.json",
+        "enhancements/vendor/vscode_languages/SOURCE.json",
+        "enhancements/vendor/vscode_languages/THIRD_PARTY_NOTICES.txt"
       ],
       "related_modules": [
         "outline",
@@ -1872,7 +1878,8 @@
       "steps": [
         "Resolve aliases, MIME names and injected JSDoc scopes across four profiles.",
         "Tokenize sample code with the packaged grammar and overlay semantic token ranges.",
-        "生产双主题元数据的默认色、函数色与1000行宏状态重建"
+        "生产双主题元数据的默认色、函数色与1000行宏状态重建",
+        "Check instruction, register, immediate, command, string and comment scopes across four themes."
       ],
       "expected": [
         "Overlapping ranges retain lexical fallback while valid adjacent tokens remain visible."
@@ -9767,7 +9774,8 @@
         "R068.12",
         "R074.7",
         "R074.9",
-        "R074.14"
+        "R074.14",
+        "R074.15"
       ],
       "design": "docs/workspace_colors.md#r0749-vs-code默认主题与语法配色2026-10-04",
       "implementation": [
@@ -9793,7 +9801,8 @@
       ],
       "steps": [
         "Compare actual native fence characters and computed colors with production search and split readers in bash, tex, js, c and cpp under four theme identities.",
-        "Compare Python, Java, C#, CSS, JS and TS source editor colors with the corresponding reader and verify model identity."
+        "Compare Python, Java, C#, CSS, JS and TS source editor colors with the corresponding reader and verify model identity.",
+        "Verify ARM, ld, PowerShell and Bash fence modes and compare rendered reader colors."
       ],
       "expected": [
         "Identical source text, foreground and background; no preview CodeMirror instances; source files unchanged."
@@ -11097,7 +11106,8 @@
       "level": "system",
       "purpose": "implementation",
       "requirements": [
-        "R074.14"
+        "R074.14",
+        "R074.15"
       ],
       "design": "docs/workspace_colors.md#r07414-code-contributions",
       "implementation": [
@@ -11113,7 +11123,8 @@
       "environment": "Windows, private original Typora host",
       "preconditions": "Provide the host version supported by the fixture and a built candidate.",
       "steps": [
-        "Open C, C++, Python, Java, C#, CSS, JavaScript and TypeScript files without opening Markdown first. Check C and C++ type and comment colors, model, cursor and text across four themes."
+        "Open C, C++, Python, Java, C#, CSS, JavaScript and TypeScript files without opening Markdown first. Check C and C++ type and comment colors, model, cursor and text across four themes.",
+        "Check function and comment colors in ld, Shell, PowerShell and ARM .s and .S files in all four themes without resetting the model or cursor."
       ],
       "expected": [
         "Each file opens with its own language ID and distinct painted code and comment tokens. Its model and disk contents stay intact."

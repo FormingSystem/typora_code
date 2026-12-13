@@ -133,12 +133,26 @@ for(const [id,hints] of Object.entries({
  python:['py','pyi','python3','text/x-python'], java:['java','text/x-java'],
  csharp:['C#','cs','csx','text/x-csharp'],css:['CSS','text/css'],
  javascript:['js','mjs','application/javascript'],typescript:['ts','mts','text/typescript'],
- javascriptreact:['jsx'],typescriptreact:['TSX'],shell:['bash','zsh'],cpp:['text/x-c++src'],
+ javascriptreact:['jsx'],typescriptreact:['TSX'],shell:['sh','bash','zsh'],
+ powershell:['powershell','pwsh','ps1','psd1','psm1'],arm:['arm','armasm','arm-asm'],linkerscript:['ld','lds','ldscript'],cpp:['text/x-c++src'],
 })){
  for(const hint of hints)assert.equal(production.normalize_code_language(hint),id,hint);
 }
-for(const hint of ['constructor','__proto__','not-a-language',''])assert.equal(production.normalize_code_language(hint),undefined);
+for(const hint of ['constructor','__proto__','not-a-language','','s','asm'])assert.equal(production.normalize_code_language(hint),undefined);
 for(const [mode,profile] of Object.entries(themed.profiles)){
+ for(const [id,source,roles] of [
+  ['arm','mov r0, #42 @ note',{'mov':'support.function.mnemonic','r0':'storage.register','#42':'constant.numeric','note':'comment.'}],
+  ['linkerscript','ENTRY(start) /* note */',{'ENTRY':'support.function.builtin','note':'comment.block'}],
+  ['shell','echo "hello" # note',{'echo':'support.function.builtin','hello':'string.quoted','note':'comment.line'}],
+  ['powershell','Write-Host "hello" # note',{'Write-Host':'support.function.powershell','hello':'string.quoted','note':'comment.line'}]
+ ]){
+  const {tokens}=profile.grammars[id].tokenizeLine(source,production.initial_code_stack()[0]);
+  for(const [sample,scope] of Object.entries(roles)){
+   const offset=source.indexOf(sample);
+   const token=tokens.find(item=>item.startIndex<=offset&&item.endIndex>offset);
+   assert(token?.scopes.some(value=>value.startsWith(scope)),mode+' '+id+' '+sample+' '+token?.scopes);
+  }
+ }
  const rgb=profile.colors.slice(1).map(color=>color.slice(0,7).toUpperCase());
  assert.equal(new Set(rgb).size,rgb.length,mode+' Monaco RGB IDs match TextMate IDs');
  if(mode.startsWith('light')){

@@ -3,6 +3,7 @@ import contributions from '../vendor/vscode_languages/contributions.json';
 // Host spellings supplement the identifiers and aliases contributed by extensions.
 const hints = new Map<string,string>([
   ['clike','c'], ['csrc','c'], ['c++src','cpp'], ['c-sharp','csharp'],
+  ['ldscript','linkerscript'], ['armasm','arm'], ['arm-asm','arm'],
   ['python3','python'], ['make','makefile'], ['shellscript','shell'],
 ]);
 const extensions:Record<string,string[]>=contributions.extensions;
@@ -11,7 +12,11 @@ export function contributed_suffixes(language:string):readonly string[]{
 }
 for (const [id,names] of Object.entries(contributions.aliases)) {
   const language = id === 'shellscript' ? 'shell' : id;
-  for (const name of [...names,...contributed_suffixes(language).map(value=>value.slice(1))]) if (!hints.has(name)) hints.set(name,language);
+  for (const name of [...names,...contributed_suffixes(language).map(value=>value.slice(1))]) {
+    // Generic assembly fences do not identify the instruction set.
+    if (language === 'arm' && (name === 'asm' || name === 's')) continue;
+    if (!hints.has(name)) hints.set(name,language);
+  }
 }
 
 export function language_for_hint(value:string, languages:Record<string,string>):string|undefined {

@@ -1,5 +1,7 @@
 {
   "aliases": {
+    "linkerscript": [],
+    "arm": [],
     "c": [],
     "cpp": [
       "c++"
@@ -63,9 +65,24 @@
     ],
     "snippets": [
       "code snippets"
+    ],
+    "powershell": [
+      "ps",
+      "ps1",
+      "pwsh"
     ]
   },
   "extensions": {
+    "linkerscript": [
+      ".dld",
+      ".ld",
+      ".lds"
+    ],
+    "arm": [
+      ".asm",
+      ".s",
+      ".sx"
+    ],
     "c": [
       ".c",
       ".i"
@@ -218,6 +235,13 @@
     ],
     "snippets": [
       ".code-snippets"
+    ],
+    "powershell": [
+      ".ps1",
+      ".psd1",
+      ".psm1",
+      ".psrc",
+      ".pssc"
     ]
   },
   "injections": {

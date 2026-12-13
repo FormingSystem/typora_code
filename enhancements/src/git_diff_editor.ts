@@ -45,7 +45,7 @@ import "monaco-editor/languages/definitions/java/register";
 import { createTokenizationSupport } from "monaco-editor/languages/features/json/tokenization";
 import worker_source from "linux_note_monaco_worker";
 import { workspace_element as el, workspace_menu, type workspace_menu_entry } from "./workspace_widgets";
-import { detect_file_language } from "./file_language";
+import { detect_file_language, LANGUAGE_PREFIX_LENGTH } from "./file_language";
 import { register_file_languages } from "./workspace_languages";
 import { git_graph_text as text } from "./git_graph_i18n";
 
@@ -107,7 +107,7 @@ export class git_diff_editor {
     const model = (source: string, side: string) => {
       if (source.includes("\0")) throw new Error(text("diff.binary_file"));
       const uri = monaco.Uri.from({scheme: "linux-note-git", path: `/${++serial}/${side}/${data.file || data.title}`});
-      const language = detect_file_language(data.file || data.title, source.split(/\r?\n/u, 1)[0]);
+      const language = detect_file_language(data.file || data.title, source.slice(0, LANGUAGE_PREFIX_LENGTH));
       const result = monaco.editor.createModel(source, language, uri); this.models.push(result); model_users.set(result, 1); return result;
     };
     const original = shared_model && data.right == null ? shared_model : model(data.left, "original");

@@ -10,7 +10,19 @@ const {FILE_LANGUAGE_RULES, match_file_language, detect_file_language, is_markdo
 assert.equal(decode_file_bytes(Uint8Array.from([0xef,0xbb,0xbf,0xef,0xbb,0xbf,0x61])).text,'\ufeffa');
 assert.equal(decode_file_bytes(Uint8Array.from([0xff,0xfe,0xff,0xfe,0x61,0x00])).text,'\ufeffa');
 assert.equal(decode_file_bytes(Uint8Array.from([0xfe,0xff,0xfe,0xff,0x00,0x61])).text,'\ufeffa');
+for (const file of ['start.s','startup.S','vectors.asm','entry.inc']) {
+  for (const code of ['/* header */\n.syntax unified\n.text', '.thumb_func', 'mov r0, #42', 'bx lr', 'push {r4, lr}', 'ldr x0, [x1]']) {
+    assert.equal(detect_file_language(file,code),'arm',file+' '+code);
+  }
+  for (const code of ['mov sp, bp','mov r8, r9','/* .thumb */\nret','; bx lr\nmov eax, 1','// .syntax unified\nnop',' '.repeat(4096)+'.arm']) {
+    assert.equal(detect_file_language(file,code),'asm',file+' '+code);
+  }
+}
 const cases = [
+  ["memory.ld","linkerscript",".ld"], ["layout.lds","linkerscript",".lds"], ["boot.ld.S","linkerscript",".ld.s"],
+  ["memory.lds.in","linkerscript",".lds.in"], ["unknown.x","plaintext",""], ["arm.arm.s","arm",".arm.s"],
+  ["entry.armasm","arm",".armasm"], ["entry.sx","arm",".sx"], ["build.sh","shell",".sh"], ["run.bash","shell",".bash"],
+  ["env.ps1","powershell",".ps1"], ["cmd.psm1","powershell",".psm1"], ["cfg.psd1","powershell",".psd1"],
   ["script.ipy","python",".ipy"], ["source.jav","java",".jav"], ["build.cake","csharp",".cake"],
   ["module.es6","javascript",".es6"], ["app.ts","typescript",".ts"], ["theme.css","css",".css"],
   ["index.d.ts", "typescript", ".d.ts"], ["index.d.mts", "typescript", ".d.mts"], ["index.d.cts", "typescript", ".d.cts"],

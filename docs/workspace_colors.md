@@ -261,3 +261,12 @@ Typora1.14.15的resources/style/base.css设置.md-fences为.9rem，随html而非
 Monaco 的 ColorMap 以 RGB 去重，TextMate 将 #000000 与 #000000FF 分开编号。编码前统一不透明写法，防止后续常量色号错位。现代浅色常量为 #0070C1，2026 浅色按后续规则为 #0550AE。首个模型请求前注册语法工厂，主题切换通过 Monaco 的色表失效通知更新，按其 tokenizationTextModelPart.tokenizeIfCheap 判断可见行成本，长行及屏幕外分词继续由原调度器处理。TC-source-theme-native 冷启动打开源文件，TC-reading-code-preview-theme-native 在阅读区活动后切换四主题，逐字符核对六种语言，保留 Monaco 括号层级独立着色。代码框按 R074.10 核对实际外框与透明内层。
 
 2026-12-13 补充 C/C++。直接打开 .c 和 .cpp，分别核对模型语言及四个主题的类型与注释颜色。切换期间保留模型、光标和原文。clangd 语义标记由独立原生分析用例核对，词法测试不以语言服务就绪为前提。
+
+<a id="r07415-code-tools"></a>
+## R074.15 链接脚本、Shell、PowerShell 与 ARM 汇编着色
+
+2026-12-13 用户追问常用工具链文件的 VS Code 主题接入。Shell 已有语法，PowerShell、GNU ld、ARM 需要补入离线语法及许可。源码、Markdown 正文和预览继续使用 R074.14 的共享 TextMate 注册表和四套配色。只打包声明式数据，不运行扩展代码，不新增任意 VSIX 主题安装入口。
+
+保留已知文件关联和首行解释器识别。共享汇编后缀只读取有限的开头文本，出现特征指令、寄存器操作数或明确文件名才选择 ARM；其余仍是通用汇编。避免将所有 .x 文件归入链接脚本。验收直接打开后切换主题，检查实际颜色、立即数、指令、注释、解释器别名、非 ARM 对照、模型、光标和文件字节。
+
+PowerShell 沿用固定版 VS Code 的 EditorSyntax。GNU ld 和 ARM 分别采用 LinkerScript 1.0.4 与 vscode-arm 1.7.4 的 MIT 语法，来源和校验值见 `enhancements/vendor/vscode_languages/SOURCE.json`。明确后缀 .ld、.lds、.ld.S、.arm、.armasm 优先；.s、.S、.asm、.inc 只分析前 4096 个字符。无法判断时可用现有语言模式选择器切换，Markdown 围栏用 ld、arm、powershell 或 bash 明确语言。

@@ -22,7 +22,7 @@ import { validate_workspace_entries, create_workspace_entry, transfer_workspace_
 import type { graph_core, graph_leaf } from "./git_graph_host";
 import { git_diff_editor } from "./git_diff_editor";
 import { workspace_element as el, workspace_button as button, workspace_menu, workspace_dialog,dispose_workspace_widgets } from "./workspace_widgets";
-import { FILE_LANGUAGE_RULES, is_markdown_file, detect_file_language } from "./file_language";
+import { FILE_LANGUAGE_RULES, is_markdown_file, detect_file_language, LANGUAGE_PREFIX_LENGTH } from "./file_language";
 import { create_text_document, save_text_document_as } from "./workspace_text_document";
 import {decode_file_bytes} from "./file_language";
 import {capture_position, apply_position} from "./reading_positions";
@@ -654,8 +654,10 @@ export function bind_workspace_files(core: graph_core): workspace_file_host {
         if (view.editor) { view.editor.data.file = target; view.editor.data.title = path_api.basename(target); view.editor.data.left_label = target; }
         if(view.editor) {
           const model=view.editor.models[0];
-          const first_line=model.getLineContent(1),language=detect_file_language(target,first_line);
-          if(detect_file_language(previous_path,first_line)!==language)monaco.editor.setModelLanguage(model,language);
+          const end=model.getPositionAt(LANGUAGE_PREFIX_LENGTH);
+          const prefix=model.getValueInRange({startLineNumber:1,startColumn:1,endLineNumber:end.lineNumber,endColumn:end.column});
+          const language=detect_file_language(target,prefix);
+          if(detect_file_language(previous_path,prefix)!==language)monaco.editor.setModelLanguage(model,language);
         }
         if(became_markdown)renamed_markdown_leaves.add(view.leaf);
         else if(!is_markdown_file(target))renamed_markdown_leaves.delete(view.leaf);

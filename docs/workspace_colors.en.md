@@ -284,3 +284,12 @@ The user confirmed that directly opened source files are the primary case. Run `
 Monaco interns RGB values while TextMate distinguishes #000000 and #000000FF. Normalize opaque token colors before assigning IDs so Light Modern constants remain #0070C1 and Light 2026 overrides remain #0550AE. Register lazy providers before the first model request. Changing the palette invalidates Monaco token state through the color map. Only ask Monaco to tokenize cheap visible lines, preserving its long-line and background scheduling. Visual preview source uses the same highlighter. TC-source-theme-native checks first opens, TC-reading-code-preview-theme-native compares six languages in four themes after reader activity. Check stable rendered characters, allowing Monaco's bracket pair colors, and sample the painted fence behind the transparent CodeMirror layer.
 
 2026-12-13 C and C++ coverage. Open .c and .cpp files directly and check the model language, type and comment colors across the four themes. Preserve model, cursor and text. The native analysis test checks clangd semantic tokens separately so lexical checks do not require a running language server.
+
+<a id="r07415-code-tools"></a>
+## R074.15 Linker scripts, Shell, PowerShell and ARM assembly
+
+2026-12-13. Reuse the four VS Code palettes and the existing TextMate registry in Monaco, Markdown and previews. Shell already uses the shell grammar. Add offline PowerShell, GNU ld and ARM grammars and notices. Only declarative data is bundled. Installing arbitrary VSIX themes and executing scripts are outside this change.
+
+Preserve explicit file mappings and interpreter detection. Use a bounded text prefix for shared assembly suffixes. Only select ARM on distinctive directives, register operands or an explicit file name. Generic assembly remains available. Never assign all .x files to linker scripts. Verify actual source editor colors on theme changes, immediate values, directives, comments, interpreter aliases and non-ARM controls. Retain the model, cursor and original bytes.
+
+PowerShell uses EditorSyntax from the pinned VS Code snapshot. GNU ld and ARM use the MIT grammars from LinkerScript 1.0.4 and vscode-arm 1.7.4. See `enhancements/vendor/vscode_languages/SOURCE.json` for sources and hashes. Explicit suffixes such as .ld, .lds, .ld.S, .arm and .armasm take priority. Only the first 4096 characters of .s, .S, .asm and .inc are inspected. Use the existing language selector when ambiguous, or ld, arm, powershell and bash for explicit Markdown fence labels.

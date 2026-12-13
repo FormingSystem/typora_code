@@ -38,6 +38,8 @@ export const FILE_LANGUAGE_RULES: readonly file_language_rule[] = [
   { language: "cmake", label: "CMake", filenames: ["CMakeLists.txt"], suffixes: [".cmake"] },
   { language: "kconfig", label: "Kconfig", filenames: ["Kconfig"], filename_prefixes: ["Kconfig."] },
   { language: "dts", label: workspace_text("file_language_device_tree"), suffixes: [".dts", ".dtsi", ".dtso"] },
+  { language: "linkerscript", label: "GNU ld", suffixes: [".ld", ".lds", ".dld", ".ld.in", ".lds.in", ".ld.s", ".lds.s"] },
+  { language: "arm", label: "ARM Assembly", suffixes: [".arm", ".armasm", ".arm.s", ".sx"] },
   { language: "asm", label: workspace_text("file_language_assembly"), suffixes: [".s", ".asm", ".inc"] },
   { language: "dockerfile", label: "Dockerfile", filenames: ["Dockerfile", "Containerfile"], filename_prefixes: ["Dockerfile.", "Containerfile."], suffixes: [".dockerfile", ".containerfile"] },
   { language: "ini", label: workspace_text("file_language_ini_environment_variables"), filenames: [".env", ".gitconfig", ".gitmodules", ".editorconfig", ".npmrc", ".yarnrc"], filename_prefixes: [".env."], suffixes: [".ini", ".cfg", ".conf", ".properties", ".service", ".socket", ".timer", ".desktop"] },
@@ -114,7 +116,16 @@ function shebang_language(first_line: string): string | undefined {
   return;
 }
 
-export function match_file_language(file_path: string, first_line = ""): file_language_match {
+// Shared assembly suffixes also occur in x86 and RISC-V projects.
+export const LANGUAGE_PREFIX_LENGTH = 4096;
+
+function arm_assembly(prefix:string):boolean {
+  const code=prefix.slice(0, LANGUAGE_PREFIX_LENGTH).replace(/\/\*[\s\S]*?(?:\*\/|$)/gu,'').replace(/(?:\/\/|[;@]).*$/gmu,'');
+  return /^[ \t]*(?:\.(?:thumb(?:_func)?\b|arm\b|syntax\s+unified\b|cpu\s+(?:cortex|arm)|arch\s+arm)|(?:code16|code32|thumb|preserve8)\b)/imu.test(code)
+    || /^[ \t]*(?:[\w.]+:\s*)?(?:bx\s+lr\b|(?:push|pop)\s*\{[^}]*\b(?:lr|pc)\b|(?:movs?|adds?|subs?|cmp|ldr\w*|str\w*)\s+(?:r[0-7]|r(?:1[0-5]|[89])(?=\s*,\s*#)|[xw](?:[12]?\d|30)|lr|pc)\s*,)/imu.test(code);
+}
+
+export function match_file_language(file_path: string, source_prefix = ""): file_language_match {
   const name = basename(file_path), lower_name = name.toLowerCase();
   for (const rule of FILE_LANGUAGE_RULES) {
     const candidate = rule.case_sensitive ? name : lower_name;
@@ -125,18 +136,23 @@ export function match_file_language(file_path: string, first_line = ""): file_la
     if (prefix) return from_rule(rule, "filename", prefix + "*");
   }
   for (const {rule, suffix} of suffix_rules) {
-    if ((rule.case_sensitive ? name : lower_name).endsWith(rule.case_sensitive ? suffix : suffix.toLowerCase())) return from_rule(rule, "suffix", suffix);
+    if (!(rule.case_sensitive ? name : lower_name).endsWith(rule.case_sensitive ? suffix : suffix.toLowerCase())) continue;
+    if (rule.language==="asm" && arm_assembly(source_prefix)) {
+      const arm=FILE_LANGUAGE_RULES.find(item=>item.language==="arm")!;
+      return from_rule(arm,"suffix",suffix);
+    }
+    return from_rule(rule, "suffix", suffix);
   }
   for(const {rule,suffix} of contributed_rules){
     if(lower_name.endsWith(suffix))return from_rule(rule,"suffix",suffix);
   }
-  const language = shebang_language(first_line);
+  const language = shebang_language(source_prefix);
   const rule = language && FILE_LANGUAGE_RULES.find(candidate => candidate.language === language);
   if (rule) return from_rule(rule, "shebang", "#!");
   return {language: "plaintext", label: workspace_text("file_language_plain_text"), category: "text", matched_by: "fallback", pattern: ""};
 }
 
-export function detect_file_language(file_path: string, first_line = ""): string { return match_file_language(file_path, first_line).language; }
+export function detect_file_language(file_path: string, source_prefix = ""): string { return match_file_language(file_path, source_prefix).language; }
 export function is_markdown_file(file_path: string): boolean { return detect_file_language(file_path) === "markdown"; }
 
 export type decoded_file = { text: string; encoding: string; bom: boolean };

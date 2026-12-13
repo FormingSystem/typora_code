@@ -14,6 +14,11 @@
  const cases=[
   ['c','c','int answer(void) { return 42; } // note','int'],
   ['cpp','cpp','namespace demo { int answer() { return 42; } } // note','int'],
+  ['ld','linkerscript','ENTRY(start) /* note */','ENTRY'],
+  ['sh','shell','echo "hello" # note','echo'],
+  ['ps1','powershell','Write-Host "hello" # note','Write-Host'],
+  ['s','arm','mov r0, #42 @ note','mov'],
+  ['S','arm','.syntax unified\nmov r0, #42 @ note','mov'],
   ['py','python','def greet(name): return "hello" # note','def'],
   ['java','java','public class Demo { String text = "hello"; } // note','class'],
   ['cs','csharp','public class Demo { string text = "hello"; } // note','class'],
@@ -24,7 +29,7 @@
  try{
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')),'window ready');
   for(const [extension,language,source,keyword] of cases){
-   const target=path.join(base,'workspace','palette.'+extension);
+   const target=path.join(base,'workspace',extension==='S'?'startup.S':'palette.'+extension);
    fs.writeFileSync(target,source,'utf8');
    await files.open_file(target);
    const active=()=>core.app.workspace.activeLeaf.view;
@@ -39,19 +44,21 @@
    assert(comment&&marker.color!==comment.color,'comment and language role '+language);
    assert(model.getValue()===source&&fs.readFileSync(target,'utf8')===source,'source retained '+language);
    samples.push({language,marker,comment});
-   if(language!=='c'&&language!=='cpp')continue;
+   const function_role=['arm','linkerscript','powershell','shell'].includes(language);
+   if(!function_role&&language!=='c'&&language!=='cpp')continue;
    editor.setPosition({lineNumber:1,column:5});
    for(const [theme,mode,type_color,comment_color] of palettes){
     ClientCommand.setTheme(theme,theme);
     await wait(()=>document.documentElement.dataset.workspaceCodeTheme===mode,'theme '+mode);
-    await wait(()=>model.tokenization.hasAccurateTokensForLine(1),'tokens '+language+' '+mode);
+    await wait(()=>model.tokenization.hasAccurateTokensForLine(model.getLineCount()),'tokens '+language+' '+mode);
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const type_node=tokens().find(node=>node.textContent.trim()===keyword);
     const note=tokens().find(node=>node.textContent.includes('note'));
     const type=type_node&&getComputedStyle(type_node).color;
     const annotation=note&&getComputedStyle(note).color;
     samples.push({language,mode,type,annotation});
-    assert(type===type_color&&annotation===comment_color,'palette '+language+' '+mode+' '+type+' '+annotation);
+    const function_color=mode.startsWith('light')?'rgb(121, 94, 38)':'rgb(220, 220, 170)';
+    assert(type===(function_role?function_color:type_color)&&annotation===comment_color,'palette '+language+' '+mode+' '+type+' '+annotation);
     assert(editor.getModel()===model&&editor.getPosition().column===5,'model and cursor '+language+' '+mode);
     assert(model.getValue()===source&&fs.readFileSync(target,'utf8')===source,'text '+language+' '+mode);
    }

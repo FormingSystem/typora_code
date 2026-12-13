@@ -14,6 +14,9 @@
  sources.html='<div class="sample">hello</div>';
  sources.css='/* comment */\n.sample { color: red; }';
  sources.makefile='# comment\nall: main\n    @echo hello';
+ sources.ld='ENTRY(start) /* comment */';
+ sources.arm='mov r0, #42 @ comment';
+ sources.powershell='Write-Host "hello" # comment';
  sources.unknown_fixture='plain value <thing>\nsecond line 42';
  const themes=[['vscode_default_dark.css','dark'],['vscode_2026_default_dark.css','dark_2026'],['vscode_default_light.css','light'],['vscode_2026_default_light.css','light_2026']];
  const directory=path.join(base,'workspace');
@@ -38,7 +41,7 @@
    const fence=()=>document.querySelector('#write .md-fences[lang="'+language+'"] .CodeMirror');
    document.querySelector('#write .md-fences[lang="'+language+'"]').scrollIntoView({block:'center'});
    await wait(()=>fence()?.CodeMirror,'native '+language);const cm=fence().CodeMirror;
-   if(language==='c'||language==='cpp')await wait(()=>cm.getOption('mode')==='linux-note-vscode-textmate-'+language,'TextMate '+language);
+   if(['c','cpp','arm','powershell','ld','bash'].includes(language))await wait(()=>cm.getOption('mode')==='linux-note-vscode-textmate-'+({ld:'linkerscript',bash:'shell'}[language]||language),'TextMate '+language);
    const reveal_code=root=>{
     const node=root.querySelector('code.language-'+language);
     (node.closest('.visual-code-view')||node).scrollIntoView({block:'center'});
