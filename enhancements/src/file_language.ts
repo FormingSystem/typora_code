@@ -1,3 +1,4 @@
+import {contributed_suffixes} from './code_contributions';
 import {workspace_text} from "./workspace_i18n";
 /** The file name rules only decide the displayed language, not whether the file appears in the Explorer. */
 export type file_language_rule = {
@@ -75,6 +76,11 @@ export type file_language_match = { language: string; label: string; category: "
 const suffix_rules = FILE_LANGUAGE_RULES.flatMap(rule => (rule.suffixes || []).map(suffix => ({rule, suffix})))
   .sort((left, right) => right.suffix.length - left.suffix.length || Number(Boolean(right.rule.case_sensitive)) - Number(Boolean(left.rule.case_sensitive)));
 
+// Preserve explicit project associations, including compound and case-sensitive names.
+const contributed_rules = FILE_LANGUAGE_RULES.flatMap(rule => rule.case_sensitive ? [] :
+  contributed_suffixes(rule.language).map(suffix => ({rule,suffix})))
+  .sort((left,right)=>right.suffix.length-left.suffix.length);
+
 function basename(file_path: string): string { return file_path.replace(/\\/g, "/").split("/").pop() || ""; }
 
 function from_rule(rule: file_language_rule, matched_by: file_language_match["matched_by"], pattern: string): file_language_match {
@@ -120,6 +126,9 @@ export function match_file_language(file_path: string, first_line = ""): file_la
   }
   for (const {rule, suffix} of suffix_rules) {
     if ((rule.case_sensitive ? name : lower_name).endsWith(rule.case_sensitive ? suffix : suffix.toLowerCase())) return from_rule(rule, "suffix", suffix);
+  }
+  for(const {rule,suffix} of contributed_rules){
+    if(lower_name.endsWith(suffix))return from_rule(rule,"suffix",suffix);
   }
   const language = shebang_language(first_line);
   const rule = language && FILE_LANGUAGE_RULES.find(candidate => candidate.language === language);

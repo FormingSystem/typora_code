@@ -45,7 +45,7 @@ export function create_visual_code_view(format:string,source:string,options:visu
  const activate=(event:MouseEvent)=>{if(!interactive_visual(format)&&options.edit_source&&event.button===0){event.preventDefault();event.stopPropagation();options.edit_source();}};
  root.addEventListener('mousedown',activate);
  const unwatch=observe_mermaid_theme(()=>{if(!interactive_visual(format)&&(format!=='svg'||rendered_theme!==theme_key()))run();});
- return {root,snapshot(){if(format!=='svg'||root.dataset.visualState!=='ready')return;const blob=cached_blob||(svg?new Blob([svg],{type:'image/svg+xml'}):undefined);return blob?{blob,theme:rendered_theme}:undefined;},start(snapshot?:svg_snapshot){
+ return {root,source_view,snapshot(){if(format!=='svg'||root.dataset.visualState!=='ready')return;const blob=cached_blob||(svg?new Blob([svg],{type:'image/svg+xml'}):undefined);return blob?{blob,theme:rendered_theme}:undefined;},start(snapshot?:svg_snapshot){
   if(snapshot&&format==='svg'&&snapshot.theme===theme_key()){
    const blob=snapshot.blob;rendered_theme=snapshot.theme;
    cached_blob=blob;cached_url=URL.createObjectURL(blob);const current=revision,image=new Image(),host=el('div');host.attachShadow({mode:'closed'}).append(image);
@@ -57,7 +57,7 @@ export function create_visual_code_view(format:string,source:string,options:visu
 }
 
 /** Each reader owns one media layer for all its diagram views. */
-export function create_visual_code_previews(){
+export function create_visual_code_previews(highlight:(code:HTMLElement)=>Promise<void>){
  const views=new Set<ReturnType<typeof create_visual_code_view>>();let disposed=false,media:ReturnType<typeof bind_reading_media_entries>|undefined;
  const clear=()=>{for(const view of views)view.dispose();views.clear();media?.dispose();media=undefined;};
  return {async render(code:HTMLElement,_width:number,show_source:boolean,current:()=>boolean){
@@ -65,6 +65,14 @@ export function create_visual_code_previews(){
   const pre=code.closest('pre');if(!pre)return false;
   for(const old of views)if(!old.root.isConnected){old.dispose();views.delete(old);}
   const owner=pre.getRootNode();media??=bind_reading_media_entries(owner instanceof ShadowRoot?owner:document.body);const view=create_visual_code_view(format,code.textContent||'',{media});views.add(view);
-  if(show_source)pre.before(view.root);else pre.replaceWith(view.root);view.start();return true;
+  if(show_source)pre.before(view.root);
+  else {
+   pre.replaceWith(view.root);
+   view.source_view.replaceChildren(code);
+  }
+  view.start();
+  // Keep the original text if the host has no highlighter for this format.
+  await highlight(code).catch(()=>{});
+  return true;
  },clear,dispose(){disposed=true;clear();}};
 }

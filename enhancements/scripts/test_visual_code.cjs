@@ -77,8 +77,9 @@ app.whenReady().then(async()=>{
  await ev(`(async()=>{const root=document.getElementById('out');root.innerHTML=qa.visual_marked.parse('Inline $x^2$ .\\n\\n$$\\n\\frac{1}{2}\\n$$');await qa.render_visual_math(root,()=>true);})()`);
  assert.equal(await ev('document.querySelectorAll(".katex").length'),2);checks.push('inline-and-block-math');
  for(let i=0;i<20;i++){
-  await ev(`window.preview?.dispose();document.getElementById('out').innerHTML='<pre><code class="language-svg"></code></pre>';document.querySelector('code').textContent=${JSON.stringify(samples.svg)};window.preview=qa.create_visual_code_previews();void 0;`);
+  await ev(`window.preview?.dispose();document.getElementById('out').innerHTML='<pre><code class="language-svg"></code></pre>';document.querySelector('code').textContent=${JSON.stringify(samples.svg)};window.preview=qa.create_visual_code_previews(async code=>{code.dataset.highlighted=code.textContent;});void 0;`);
   await ev(`preview.render(document.querySelector('code'),600,false,()=>true)`);
+  assert.equal(await ev('document.querySelector(".visual-code-view pre code").dataset.highlighted'),samples.svg,'SVG source reaches the reader highlighter intact');
   for(let n=0;n<200&&await ev('!document.querySelector("[data-visual-state=ready]")');n++)await pause(10);
   assert.equal(await ev('document.querySelector(".visual-code-view").dataset.visualState'),'ready');
  }
@@ -122,7 +123,8 @@ app.whenReady().then(async()=>{
  await cycle_native('document.body.style.color="rgb(55,33,11)"');
  assert.equal(await ev('native.querySelectorAll("iframe").length'),1,'changed rendering color invalidates the snapshot');
  await ev('native_binding.dispose();native.remove()');assert.equal(await ev('document.querySelectorAll(".visual-code-enlarge").length'),0,'media entries cleaned');checks.push('native-reading-focus-hover-offscreen-cleanup');
- await ev(`window.shadow_host=document.createElement('div');document.getElementById('out').append(shadow_host);window.qa_shadow_root=shadow_host.attachShadow({mode:'open'});qa_shadow_root.innerHTML='<div id="scroll" style="height:220px;width:400px;overflow:auto"><div style="height:120px"></div><pre><code class="language-svg"></code></pre><div style="height:600px"></div></div>';qa_shadow_root.querySelector('code').textContent=${JSON.stringify(samples.svg)};window.shadow_preview=qa.create_visual_code_previews();shadow_preview.render(qa_shadow_root.querySelector('code'),400,false,()=>true);`);
+ await ev(`window.shadow_host=document.createElement('div');document.getElementById('out').append(shadow_host);window.qa_shadow_root=shadow_host.attachShadow({mode:'open'});qa_shadow_root.innerHTML='<div id="scroll" style="height:220px;width:400px;overflow:auto"><div style="height:120px"></div><pre><code class="language-svg"></code></pre><div style="height:600px"></div></div>';qa_shadow_root.querySelector('code').textContent=${JSON.stringify(samples.svg)};window.shadow_preview=qa.create_visual_code_previews(async code=>{code.dataset.highlighted=code.textContent;});shadow_preview.render(qa_shadow_root.querySelector('code'),400,false,()=>true);`);
+ assert.equal(await ev('qa_shadow_root.querySelector(".visual-code-view pre code").dataset.highlighted'),samples.svg,'shadow reader retains the original source');
  for(let n=0;n<200&&await ev('!qa_shadow_root.querySelector("[data-visual-state=ready]")');n++)await pause(10);
  await pause(100);const overlay_top=await ev('document.querySelector(".visual-code-enlarge").parentElement.getBoundingClientRect().top');
  await ev('qa_shadow_root.getElementById("scroll").scrollTop=60');await pause(100);

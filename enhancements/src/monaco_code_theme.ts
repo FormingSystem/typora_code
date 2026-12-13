@@ -7,8 +7,8 @@ import {load_code_themes,workspace_code_theme,code_languages} from './reading_co
 import themes from '../vendor/vscode_themes/resolved.json';
 import {observe_workspace_theme} from './workspace_theme';
 
-let ready:Awaited<ReturnType<typeof load_code_themes>>|undefined,loading:Promise<void>|undefined,current='';
-const providers:monaco.IDisposable[]=[];
+let loading:Promise<void>|undefined,current='';
+
 let theme_users=0,release_theme:(()=>void)|undefined;
 /** Keep the shared subscription only while an editor owns the theme. */
 export function acquire_monaco_code_theme(){
@@ -18,36 +18,80 @@ export function acquire_monaco_code_theme(){
  return()=>{if(disposed)return;disposed=true;if(--theme_users===0){release_theme?.();release_theme=undefined;}};
 }
 class grammar_state implements monaco.languages.IState {
- constructor(readonly stack:StateStack=INITIAL){}
+ constructor(readonly mode:string,readonly stack:StateStack=INITIAL){}
  clone(){return this;}
- equals(other:monaco.languages.IState){return other instanceof grammar_state&&this.stack.equals(other.stack);}
+ equals(other:monaco.languages.IState){return other instanceof grammar_state&&this.mode===other.mode&&this.stack.equals(other.stack);}
 }
-/** All Monaco surfaces share the theme; the provider re-registers so that after the theme color table changes, the old token becomes invalid. */
-export function sync_monaco_code_theme(){
- const mode=workspace_code_theme();
- if(!ready)return;
- if(current===mode)return;
- current=mode;const profile=ready.profiles[mode];
- for(const provider of providers.splice(0))provider.dispose();
- for(const language of Object.keys(code_languages).filter(id=>monaco.languages.getLanguages().some(item=>item.id===id))){
-  const grammar=profile.grammars[language],language_id=monaco.languages.getEncodedLanguageId(language);
-  providers.push(monaco.languages.setTokensProvider(language,{getInitialState:()=>new grammar_state(),tokenizeEncoded(line,state){
-   const result=grammar.tokenizeLine2(line,(state as grammar_state).stack),tokens=result.tokens.slice();
-   // The TextMate registration table does not hold the Monaco language ID; other standard token metadata is retained.
-   for(let index=1;index<tokens.length;index+=2)tokens[index]=(tokens[index]&~255)|language_id;
-   return {tokens,endState:new grammar_state(result.ruleStack)};
-  }}));
+
+// Monaco exposes these on its bundled model, but omits them from the standalone API types.
+type token_model = monaco.editor.ITextModel & {
+ tokenization?: {tokenizeIfCheap(line:number):void;hasAccurateTokensForLine(line:number):boolean};
+};
+
+function highlight_visible_code(){
+ for(const editor of monaco.editor.getEditors()){
+  const model=editor.getModel() as token_model|null;
+  if(!model?.tokenization||!Object.hasOwn(code_languages,model.getLanguageId()))continue;
+  for(const range of editor.getVisibleRanges()){
+   for(let line=range.startLineNumber;line<=range.endLineNumber;line++){
+    if(!model.tokenization.hasAccurateTokensForLine(line))model.tokenization.tokenizeIfCheap(line);
+   }
+  }
  }
- monaco.editor.setTheme('typora-code-'+mode.replace('_','-'));
 }
+
+/** Monaco invalidates all registered languages when it installs a new color map. */
+export function sync_monaco_code_theme(){
+ if(!current)return;
+ const mode=workspace_code_theme();
+ if(current===mode)return;
+ current=mode;
+ monaco.editor.setTheme('typora-code-'+mode.replace('_','-'));
+ highlight_visible_code();
+}
+
+type code_data=Awaited<ReturnType<typeof load_code_themes>>;
+function grammar_provider(data:code_data,language:string):monaco.languages.EncodedTokensProvider {
+ const language_id=monaco.languages.getEncodedLanguageId(language);
+ return {
+  getInitialState:()=>new grammar_state(current),
+  tokenizeEncoded(line,state){
+   const previous=state as grammar_state;
+   const grammar=data.profiles[current].grammars[language];
+   const result=grammar.tokenizeLine2(line,previous.mode===current?previous.stack:INITIAL);
+   const tokens=result.tokens;
+   for(let index=1;index<tokens.length;index+=2)tokens[index]=(tokens[index]&~255)|language_id;
+   return {tokens,endState:new grammar_state(current,result.ruleStack)};
+  }
+ };
+}
+
+function register_grammars(loading_data:Promise<code_data>){
+ const languages=new Map(monaco.languages.getLanguages().map(item=>[item.id,item]));
+ const direct:string[]=[];
+ for(const language of Object.keys(code_languages)){
+  const existing=languages.get(language);
+  if(!existing)monaco.languages.register({id:language});
+  // Claim the lazy language before the first model requests its tokenizer.
+  if(existing?.loader){
+   monaco.languages.registerTokensProviderFactory(language,{
+    create:()=>loading_data.then(data=>grammar_provider(data,language))
+   });
+  }else direct.push(language);
+ }
+ return (data:code_data)=>{
+  for(const id of direct)monaco.languages.setTokensProvider(id,grammar_provider(data,id));
+ };
+}
+
 export function initialize_monaco_code_theme(){
  return loading??=(async()=>{
   // The first frame uses the same official surface color; syntax and WASM async readiness are completed before supplementing token rules.
   for(const mode of ['light','dark','light_2026','dark_2026'] as const)monaco.editor.defineTheme('typora-code-'+mode.replace('_','-'),{base:mode.startsWith('dark')?'vs-dark':'vs',inherit:true,colors:themes[mode].colors,rules:[]});
   monaco.editor.setTheme('typora-code-'+workspace_code_theme().replace('_','-'));
-  // Let Monaco lazy loading complete first, to prevent its Monarch from occurring after covering the official syntax.
-  await Promise.all(monaco.languages.getLanguages().filter(item=>!!code_languages[item.id]).map(item=>item.loader?.()));
-  ready=await load_code_themes();
+  const loading_data=load_code_themes();
+  const register_direct=register_grammars(loading_data);
+  const data=await loading_data;
   monaco.languages.registerDocumentSemanticTokensProvider('*',{
    getLegend:()=>({tokenTypes:SEMANTIC_TYPES,tokenModifiers:SEMANTIC_MODIFIERS}),
    onDidChange:observe_source_semantics,
@@ -55,9 +99,12 @@ export function initialize_monaco_code_theme(){
    releaseDocumentSemanticTokens(){}
   });
   for(const mode of ['light','dark','light_2026','dark_2026'] as const){
-   const profile=ready.profiles[mode];
+   const profile=data.profiles[mode];
    monaco.editor.defineTheme('typora-code-'+mode.replace('_','-'),{base:mode.startsWith('dark')?'vs-dark':'vs',inherit:true,colors:themes[mode].colors,rules:profile.rules,encodedTokensColors:profile.colors.slice(1)});
   }
-  if(theme_users)sync_monaco_code_theme();
+  current=workspace_code_theme();
+  register_direct(data);
+  monaco.editor.setTheme('typora-code-'+current.replace('_','-'));
+  highlight_visible_code();
  })().catch(error=>{loading=undefined;console.error(workspace_text("monaco_code_theme_code_theme_loading_failed_retaining_basic_coloring"),error);});
 }

@@ -128,3 +128,35 @@ const encoded=data=>semantics.convert_semantic_tokens({data,token_types:['variab
 assert.equal(encoded([0,0,6,0,0,0,2,2,0,0]).length,0,'overlapping tokens must retain lexical fallback');
 assert.equal(encoded([0,0,2,0,0,0,2,2,0,0,1,0,3,0,0]).length,15,'adjacent and next-line tokens remain valid');
 console.log('PASS common-language TextMate scopes and overlapping semantic-token fallback');
+
+for(const [id,hints] of Object.entries({
+ python:['py','pyi','python3','text/x-python'], java:['java','text/x-java'],
+ csharp:['C#','cs','csx','text/x-csharp'],css:['CSS','text/css'],
+ javascript:['js','mjs','application/javascript'],typescript:['ts','mts','text/typescript'],
+ javascriptreact:['jsx'],typescriptreact:['TSX'],shell:['bash','zsh'],cpp:['text/x-c++src'],
+})){
+ for(const hint of hints)assert.equal(production.normalize_code_language(hint),id,hint);
+}
+for(const hint of ['constructor','__proto__','not-a-language',''])assert.equal(production.normalize_code_language(hint),undefined);
+for(const [mode,profile] of Object.entries(themed.profiles)){
+ const rgb=profile.colors.slice(1).map(color=>color.slice(0,7).toUpperCase());
+ assert.equal(new Set(rgb).size,rgb.length,mode+' Monaco RGB IDs match TextMate IDs');
+ if(mode.startsWith('light')){
+  for(const id of ['javascript','typescript']){
+   const result=profile.grammars[id].tokenizeLine2('const value = 1;',production.initial_code_stack()[0]);
+   const offset=result.tokens.findIndex((value,index)=>index%2===0&&value===6);
+   assert(offset>=0);
+   assert.equal(rgb[((result.tokens[offset+1]>>>15)&511)-1],mode==='light'?'#0070C1':'#0550AE',mode+' '+id+' constant');
+  }
+ }
+ for(const id of ['javascript','typescript','javascriptreact','typescriptreact']){
+  const grammar=profile.grammars[id];
+  const start=grammar.tokenizeLine('/**',production.initial_code_stack()[0]);
+  const body=grammar.tokenizeLine(' * @param {string} name Description',start.ruleStack);
+  assert(body.tokens.some(token=>token.scopes.includes('storage.type.class.jsdoc')),mode+' '+id+' injected tag');
+  assert(body.tokens.some(token=>token.scopes.includes('entity.name.type.instance.jsdoc')),mode+' '+id+' injected type');
+  const end=grammar.tokenizeLine(' */',body.ruleStack);
+  assert(!grammar.tokenizeLine('const answer = 42;',end.ruleStack).tokens.some(token=>token.scopes.some(scope=>scope.startsWith('comment.'))));
+ }
+}
+console.log('PASS shared VS Code aliases and injected documentation scopes in all four profiles');

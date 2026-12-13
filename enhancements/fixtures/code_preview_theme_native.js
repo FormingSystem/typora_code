@@ -7,6 +7,8 @@
  const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);};
  const sources={bash:'#!/bin/bash\n# comment\nname="hello"\nif [ "$name" ]; then\n  echo "$name" 42\nfi',tex:'% comment\n\\begin{equation}\n  x = \\frac{42}{2}\n\\end{equation}',js:'/* multi\n\nline comment */\nfunction greet(name) {\n  const value = "hello";\n  return name + value + 42;\n}',c:'#define COUNT 42\nint main(void) {\n  const char *s = "hello"; // comment\n  return COUNT;\n}',cpp:'#include <vector>\nstd::vector<int> values;\nconst char *s = "hello"; // comment\nint count = 42;'};
  sources.cmake='# SPDX-License-Identifier: Apache-2.0\nexecute_process(COMMAND ${PYTHON_EXECUTABLE} OUTPUT_VARIABLE WORDSIZE)\nif(WORDSIZE STREQUAL "32")\nendif()';
+ sources.python='def greet(name: str):\n    return "hello" # comment';
+ sources.ts='const value: string = "hello"; // comment';
  sources.csharp='// comment\npublic class Sample { string name = "hello"; }';
  sources.java='// comment\nclass Sample { String name = "hello"; }';
  sources.html='<div class="sample">hello</div>';
@@ -15,7 +17,7 @@
  sources.unknown_fixture='plain value <thing>\nsecond line 42';
  const themes=[['vscode_default_dark.css','dark'],['vscode_2026_default_dark.css','dark_2026'],['vscode_default_light.css','light'],['vscode_2026_default_light.css','light_2026']];
  const directory=path.join(base,'workspace');
- const characters=root=>{const out=[],walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){const color=getComputedStyle(node.parentElement).color;for(const value of node.nodeValue.replace(/\u00a0/g,' ').replace(/\u200b/g,''))out.push({value,color});}return out;};
+ const characters=root=>{const out=[],walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){const color=getComputedStyle(node.parentElement).color;for(const value of node.nodeValue.replace(/\u00a0/g,' ').replace(/\u200b/g,''))out.push({value,color,bracket:node.parentElement.className.includes('bracket-highlighting-')});}return out;};
  try{
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')),'window ready');
   reqnode(path.join(_options.userDataPath,'typora_code/assets/update/workspace_update_service.cjs')).check_update=async()=>undefined;
@@ -37,9 +39,13 @@
    document.querySelector('#write .md-fences[lang="'+language+'"]').scrollIntoView({block:'center'});
    await wait(()=>fence()?.CodeMirror,'native '+language);const cm=fence().CodeMirror;
    if(language==='c'||language==='cpp')await wait(()=>cm.getOption('mode')==='linux-note-vscode-textmate-'+language,'TextMate '+language);
-   reader.querySelector('code.language-'+language).scrollIntoView({block:'center'});
+   const reveal_code=root=>{
+    const node=root.querySelector('code.language-'+language);
+    (node.closest('.visual-code-view')||node).scrollIntoView({block:'center'});
+   };
+   reveal_code(reader);
    if(language!=='unknown_fixture')await wait(()=>reader.querySelector('code.language-'+language+' span'),'split tokens '+language);else await pause(150);
-   shadow.querySelector('code.language-'+language).scrollIntoView({block:'center'});
+   reveal_code(shadow);
    for(const [theme,identity] of themes){
     ClientCommand.setTheme(theme,theme);await wait(()=>document.documentElement.dataset.workspaceCodeTheme===identity,'theme '+identity);await pause(250);
     cm.refresh();await pause(80);
@@ -50,15 +56,16 @@
     assert([...fence().querySelectorAll('pre.CodeMirror-line')].every(line=>getComputedStyle(line).marginBottom==='0px'),'native line boxes exclude Markdown paragraph spacing '+language+' '+identity);
     const native=[...fence().querySelectorAll('.CodeMirror-code .CodeMirror-line')].flatMap((line,index)=>[...(index?[{value:'\n',color:null}]:[]),...characters(line)]);
     assert(native.map(item=>item.value).join('')===source,'native source '+language+' '+identity+' '+JSON.stringify(native.map(item=>item.value).join('')));
+    assert(getComputedStyle(fence()).backgroundColor==='rgba(0, 0, 0, 0)','transparent editor on the Markdown fence '+language+' '+identity);
     const results=[];
     for(const [kind,code] of [['split',reader.querySelector('code.language-'+language)],['search',shadow.querySelector('code.language-'+language)]]){
      const actual=characters(code);if(actual.at(-1)?.value==='\n')actual.pop();
      assert(actual.map(item=>item.value).join('')===source,kind+' source '+language+' '+identity);
      const differences=actual.flatMap((item,index)=>item.value!=='\n'&&item.color!==native[index]?.color?[{index,value:item.value,actual:item.color,expected:native[index]?.color}]:[]);
      results.push({kind,differences,background:getComputedStyle(code.closest('pre')).backgroundColor,tokens:[...code.querySelectorAll('span')].map(span=>({text:span.textContent,cls:span.className,color:getComputedStyle(span).color}))});
-     samples.push({language,identity,kind,differences,mode:cm.getOption('mode'),native_bg:getComputedStyle(fence()).backgroundColor,preview_bg:getComputedStyle(code.closest('pre')).backgroundColor});
+     samples.push({language,identity,kind,differences,mode:cm.getOption('mode'),native_bg:getComputedStyle(fence().closest('.md-fences')).backgroundColor,preview_bg:getComputedStyle(code.closest('pre')).backgroundColor});
      assert(!differences.length,kind+' colors '+language+' '+identity+' '+JSON.stringify(differences.slice(0,8)));
-     assert(getComputedStyle(code.closest('pre')).backgroundColor===getComputedStyle(fence()).backgroundColor,kind+' background '+language+' '+identity);
+     assert(getComputedStyle(code.closest('pre')).backgroundColor===getComputedStyle(fence().closest('.md-fences')).backgroundColor,kind+' background '+language+' '+identity);
     }
     assert(!reader.querySelector('.CodeMirror')&&!shadow.querySelector('.CodeMirror'),'readers have no editors '+language+' '+identity);
     assert(File.editor.getMarkdown().trim()===text.trim(),'main document retained '+language+' '+identity);
@@ -66,9 +73,32 @@
    }
 
   }
+  const files_by_language={python:'py',java:'java',csharp:'cs',css:'css',js:'js',ts:'ts'};
+  for(const [language,extension] of Object.entries(files_by_language)){
+   const target=path.join(directory,'palette.'+extension),source=sources[language];
+   fs.writeFileSync(target,source,'utf8');
+   await files.open_file(target,{source:true});
+   const active=()=>core.app.workspace.activeLeaf.view;
+   await wait(()=>active().file_path===target&&active().editor?.focused_editor()?.getModel(),'source '+language);
+   const editor=active().editor.focused_editor(),model=editor.getModel();
+   const code=reader.querySelector('code.language-'+language);
+   for(const [theme,identity] of themes){
+    ClientCommand.setTheme(theme,theme);
+    await wait(()=>document.documentElement.dataset.workspaceCodeTheme===identity,'source theme '+identity);
+    await wait(()=>model.tokenization.hasAccurateTokensForLine(model.getLineCount()),'visible tokens '+language+' '+identity);
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const expected=characters(code).filter(item=>item.value.trim());
+    const actual=[...editor.getDomNode().querySelectorAll('.view-lines .view-line')].flatMap(characters).filter(item=>item.value.trim());
+    const differences=expected.flatMap((item,index)=>(item.color===actual[index]?.color||actual[index]?.bracket&&'(){}[]'.includes(item.value))&&item.value===actual[index]?.value?[]:[{index,item,actual:actual[index]}]);
+    samples.push({language,identity,kind:'source',differences});
+    assert(expected.length>0&&new Set(expected.map(item=>item.color)).size>=3,'distinct roles '+language+' '+identity);
+    assert(model===editor.getModel()&&model.getValue()===source,'retain model '+language+' '+identity);
+    assert(actual.length===expected.length&&!differences.length,'source colors '+language+' '+identity+' '+JSON.stringify(differences.slice(0,3)));
+   }
+  }
   renderer.release(reader);holder.remove();assert(document.querySelectorAll('#typora-code-official-code-theme').length===1,'one shared theme owner after all theme switches');
   assert(fs.readFileSync(file,'utf8')===text&&fs.readFileSync(reading_file,'utf8')===text,'source file bytes retained');
   fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage:'code_preview_colors'}));await pause(500);
   fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,samples,initial_mode_count},null,2));
- }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',error:String(error.stack||error),checks,samples,diagnostic:{markdown:File.editor.getMarkdown(),path:File.bundle.filePath,reader:document.querySelector('.typ-markdown-preview')?.outerHTML,shadow:document.querySelector('.workspace-lookup-markdown')?.shadowRoot?.innerHTML.slice(-12000),cm:typeof window.CodeMirror,resolver:typeof window.getCodeMirrorMode,modes:Object.keys(window.CodeMirror?.modes||{}),native:document.querySelector('#write .CodeMirror')?.CodeMirror?.getOption('mode')}},null,2));}
+ }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',error:String(error.stack||error),checks,samples,diagnostic:{markdown:File.editor.getMarkdown(),path:File.bundle.filePath,cm:typeof window.CodeMirror,resolver:typeof window.getCodeMirrorMode,modes:Object.keys(window.CodeMirror?.modes||{}),native:document.querySelector('#write .CodeMirror')?.CodeMirror?.getOption('mode')}},null,2));}
 })();

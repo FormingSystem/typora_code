@@ -248,3 +248,14 @@ Typora1.14.15的resources/style/base.css设置.md-fences为.9rem，随html而非
 范围包含四个自有主题下的普通代码块、行号、字号调整、窗口比例、折叠/展开和换行；独立源码编辑器及链接预览不引入新行为。失败不改正文，取消/销毁沿原所有者。验收行首左右拖选、首字符点击、编辑撤销与保存字节、主题和字号往返，分别记录原生可信输入与物理桌面边界。未经复现的其他问题继续调查，不宣称全部隐藏缺陷已排除。
 
 原生复现确认：拖选得到完整`set -e`，但蓝色选区比首字符向右12px。Typora1.14.15的`window/frame.js`中paddingH（压缩名Ln）用无class的`<pre>x</pre>`读取左右内边距并缓存；选区绘制使用该值。原生base.css定义内部pre为0 4px，自有主题只排除了CodeMirror-line/line-like，遗漏无class测量节点，使缓存变成16px；textHeight使用的50行无class pre也受上下内边距影响。修复所有代码表面/段落间距/字号选择器，排除整个`.CodeMirror`后代范围，保留外框GitHub16px内边距和原生4px行内边距。测量、模型和输入处理不修改，也不额外刷新补偿。
+
+<a id="r07414-code-contributions"></a>
+## R074.14 共享 VS Code 主题与语言贡献
+
+2026-12-13 用户反馈 Python、Java、C#、CSS、JavaScript 和 TypeScript 等语言适配不一致。现有正文、预览分别判断别名，部分语法已打包却没有注入。保留四个主题槽、离线资源及模型、选择和撤销所有者，开发期统一读取 VS Code 声明式贡献。主题按 JSONC 的 include 链解析，使用 TextMate 规则、别名、后缀、MIME 和语法注入。范围前缀查找依据 VS Code 6807068 的 TMGrammarFactory.ts。保留宿主特殊别名及未覆盖语言的原有回退，不执行扩展脚本，不伪造语言服务器结果。
+
+用随包主题原件核对四套配色、文档注释、未知提示及语言别名。在实际编辑器和预览中核对字符颜色及切换后的正文。输入无效时在写入产物前停止生成。
+
+用户明确以直接打开源文件为主要验收入口。在仓库根目录用 `node enhancements/scripts/import_code_contributions.mjs <vscode-root>` 读取 6807068 源码树中已审查语言包的声明、注入目标和主题入口。四套主题的 JSONC 原件仍固定在 `vendor/vscode_themes`（07f806f），更新语法资产和许可审查独立进行。文件先匹配工程已有规则，未命中再取贡献后缀，不运行 VSIX。可视化预览的源码保留同一个高亮入口。
+
+Monaco 的 ColorMap 以 RGB 去重，TextMate 将 #000000 与 #000000FF 分开编号。编码前统一不透明写法，防止后续常量色号错位。现代浅色常量为 #0070C1，2026 浅色按后续规则为 #0550AE。首个模型请求前注册语法工厂，主题切换通过 Monaco 的色表失效通知更新，按其 tokenizationTextModelPart.tokenizeIfCheap 判断可见行成本，长行及屏幕外分词继续由原调度器处理。TC-source-theme-native 冷启动打开源文件，TC-reading-code-preview-theme-native 在阅读区活动后切换四主题，逐字符核对六种语言，保留 Monaco 括号层级独立着色。代码框按 R074.10 核对实际外框与透明内层。

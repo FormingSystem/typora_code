@@ -11,6 +11,8 @@ assert.equal(decode_file_bytes(Uint8Array.from([0xef,0xbb,0xbf,0xef,0xbb,0xbf,0x
 assert.equal(decode_file_bytes(Uint8Array.from([0xff,0xfe,0xff,0xfe,0x61,0x00])).text,'\ufeffa');
 assert.equal(decode_file_bytes(Uint8Array.from([0xfe,0xff,0xfe,0xff,0x00,0x61])).text,'\ufeffa');
 const cases = [
+  ["script.ipy","python",".ipy"], ["source.jav","java",".jav"], ["build.cake","csharp",".cake"],
+  ["module.es6","javascript",".es6"], ["app.ts","typescript",".ts"], ["theme.css","css",".css"],
   ["index.d.ts", "typescript", ".d.ts"], ["index.d.mts", "typescript", ".d.mts"], ["index.d.cts", "typescript", ".d.cts"],
   ["index.test.ts", "typescript", ".ts"], ["a.test.custom.ts", "typescript", ".ts"], ["theme.module.css", "css", ".module.css"],
   [".env.local", "ini", ".env.*"], [".env.development.local", "ini", ".env.*"], ["Dockerfile.dev", "dockerfile", "Dockerfile.*"],

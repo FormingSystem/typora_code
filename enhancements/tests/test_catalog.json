@@ -142,11 +142,13 @@
       "purpose": "implementation",
       "requirements": [
         "R002",
-        "R042"
+        "R042",
+        "R074.14"
       ],
       "design": "docs/file_operations.md",
       "implementation": [
-        "enhancements/src/file_language.ts"
+        "enhancements/src/file_language.ts",
+        "enhancements/src/code_contributions.ts"
       ],
       "related_modules": [
         "explorer",
@@ -1847,11 +1849,15 @@
         "H008",
         "R068.2",
         "R074.7",
-        "R074.9"
+        "R074.9",
+        "R074.14"
       ],
       "design": "docs/workspace_colors.md#r0749-vs-code默认主题与语法配色2026-10-04",
       "implementation": [
+        "enhancements/scripts/import_code_contributions.mjs",
         "enhancements/src/textmate_style.ts",
+        "enhancements/src/code_contributions.ts",
+        "enhancements/vendor/vscode_languages/contributions.json",
         "enhancements/src/reading_code_theme.ts"
       ],
       "related_modules": [
@@ -1864,6 +1870,7 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
+        "Resolve aliases, MIME names and injected JSDoc scopes across four profiles.",
         "Tokenize sample code with the packaged grammar and overlay semantic token ranges.",
         "生产双主题元数据的默认色、函数色与1000行宏状态重建"
       ],
@@ -9759,12 +9766,17 @@
       "requirements": [
         "R068.12",
         "R074.7",
-        "R074.9"
+        "R074.9",
+        "R074.14"
       ],
       "design": "docs/workspace_colors.md#r0749-vs-code默认主题与语法配色2026-10-04",
       "implementation": [
+        "enhancements/src/monaco_code_theme.ts",
+        "enhancements/src/visual_code_view.ts",
         "enhancements/src/reading_native_code.ts",
         "enhancements/src/workspace_markdown_preview_render.ts",
+        "enhancements/src/code_contributions.ts",
+        "enhancements/vendor/vscode_languages/contributions.json",
         "enhancements/src/reading_code_theme.ts",
         "enhancements/src/workspace_markdown_theme.ts"
       ],
@@ -9780,7 +9792,8 @@
         "独立测试目录及最终构建"
       ],
       "steps": [
-        "Compare actual native fence characters and computed colors with production search and split readers in bash, tex, js, c and cpp under four theme identities."
+        "Compare actual native fence characters and computed colors with production search and split readers in bash, tex, js, c and cpp under four theme identities.",
+        "Compare Python, Java, C#, CSS, JS and TS source editor colors with the corresponding reader and verify model identity."
       ],
       "expected": [
         "Identical source text, foreground and background; no preview CodeMirror instances; source files unchanged."
@@ -11079,12 +11092,46 @@
       ]
     },
     {
+      "id": "TC-source-theme-native",
+      "domain": "reading",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": [
+        "R074.14"
+      ],
+      "design": "docs/workspace_colors.md#r07414-code-contributions",
+      "implementation": [
+        "enhancements/src/monaco_code_theme.ts",
+        "enhancements/src/file_language.ts",
+        "enhancements/src/reading_code_theme.ts"
+      ],
+      "related_modules": [
+        "Monaco",
+        "TextMate"
+      ],
+      "script": "enhancements/fixtures/source_theme_native.js",
+      "environment": "Windows, private original Typora host",
+      "preconditions": "Provide the host version supported by the fixture and a built candidate.",
+      "steps": [
+        "Open Python, Java, C#, CSS, JavaScript and TypeScript files without opening Markdown first."
+      ],
+      "expected": [
+        "Each file opens with its own language ID and distinct painted code and comment tokens. Its model and disk contents stay intact."
+      ],
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "requires_environment": [
+        "TYPORA_NATIVE_TEST_ROOT"
+      ]
+    },
+    {
       "id": "TC-code-theme-native",
       "domain": "reading",
       "level": "system",
       "purpose": "implementation",
       "requirements": [
-        "R068.2"
+        "R068.2",
+        "R074.14"
       ],
       "design": "docs/reading_code_blocks.md",
       "implementation": [

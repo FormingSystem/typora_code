@@ -1,0 +1,237 @@
+{
+  "aliases": {
+    "c": [],
+    "cpp": [
+      "c++"
+    ],
+    "csharp": [
+      "c#"
+    ],
+    "java": [],
+    "javascriptreact": [
+      "javascript jsx",
+      "javascript react",
+      "jsx"
+    ],
+    "javascript": [
+      "js",
+      "text/javascript"
+    ],
+    "typescript": [
+      "ts"
+    ],
+    "typescriptreact": [
+      "tsx",
+      "typescript jsx",
+      "typescript react"
+    ],
+    "jsonc": [
+      "json with comments"
+    ],
+    "json": [
+      "application/json",
+      "application/manifest+json"
+    ],
+    "css": [
+      "text/css"
+    ],
+    "html": [
+      "application/xhtml+xml",
+      "htm",
+      "text/html",
+      "text/ng-template",
+      "text/template",
+      "text/x-jshtm",
+      "xhtml"
+    ],
+    "shellscript": [
+      "bash",
+      "csh",
+      "fish",
+      "ksh",
+      "sh",
+      "shell script",
+      "text/x-shellscript",
+      "zsh"
+    ],
+    "makefile": [],
+    "python": [
+      "py"
+    ],
+    "jsonl": [
+      "json lines"
+    ],
+    "snippets": [
+      "code snippets"
+    ]
+  },
+  "extensions": {
+    "c": [
+      ".c",
+      ".i"
+    ],
+    "cpp": [
+      ".c++",
+      ".c++m",
+      ".cc",
+      ".ccm",
+      ".cpp",
+      ".cppm",
+      ".cxx",
+      ".cxxm",
+      ".h",
+      ".h++",
+      ".h.in",
+      ".hh",
+      ".hpp",
+      ".hpp.in",
+      ".hxx",
+      ".ii",
+      ".inl",
+      ".ino",
+      ".ipp",
+      ".ixx",
+      ".mpp",
+      ".mxx",
+      ".tpp",
+      ".txx"
+    ],
+    "csharp": [
+      ".cake",
+      ".cs",
+      ".csx"
+    ],
+    "java": [
+      ".jav",
+      ".java"
+    ],
+    "javascriptreact": [
+      ".jsx"
+    ],
+    "javascript": [
+      ".cjs",
+      ".es6",
+      ".js",
+      ".mjs",
+      ".pac"
+    ],
+    "typescript": [
+      ".cts",
+      ".mts",
+      ".ts"
+    ],
+    "typescriptreact": [
+      ".tsx"
+    ],
+    "jsonc": [
+      ".babelrc",
+      ".eslintrc",
+      ".eslintrc.json",
+      ".hintrc",
+      ".jsfmtrc",
+      ".jshintrc",
+      ".jsonc",
+      ".swcrc",
+      ".toolset.jsonc"
+    ],
+    "json": [
+      ".bowerrc",
+      ".css.map",
+      ".geojson",
+      ".har",
+      ".ipynb",
+      ".js.map",
+      ".jscsrc",
+      ".jslintrc",
+      ".json",
+      ".jsonld",
+      ".ts.map",
+      ".tsbuildinfo",
+      ".vuerc",
+      ".webmanifest"
+    ],
+    "css": [
+      ".css"
+    ],
+    "html": [
+      ".asp",
+      ".aspx",
+      ".ejs",
+      ".htm",
+      ".html",
+      ".jshtm",
+      ".jsp",
+      ".mdoc",
+      ".rhtml",
+      ".shtml",
+      ".volt",
+      ".xht",
+      ".xhtml"
+    ],
+    "shellscript": [
+      ".bash",
+      ".bash_aliases",
+      ".bash_login",
+      ".bash_logout",
+      ".bash_profile",
+      ".bashrc",
+      ".csh",
+      ".cshrc",
+      ".ebuild",
+      ".eclass",
+      ".fish",
+      ".ksh",
+      ".profile",
+      ".sh",
+      ".tcshrc",
+      ".xprofile",
+      ".xsession",
+      ".xsessionrc",
+      ".yash_profile",
+      ".yashrc",
+      ".zlogin",
+      ".zlogout",
+      ".zprofile",
+      ".zsh",
+      ".zsh-theme",
+      ".zshenv",
+      ".zshrc"
+    ],
+    "makefile": [
+      ".mak",
+      ".mk"
+    ],
+    "python": [
+      ".cpy",
+      ".gyp",
+      ".gypi",
+      ".ipy",
+      ".py",
+      ".pyi",
+      ".pyt",
+      ".pyw",
+      ".rpy"
+    ],
+    "jsonl": [
+      ".jsonl",
+      ".ndjson"
+    ],
+    "snippets": [
+      ".code-snippets"
+    ]
+  },
+  "injections": {
+    "source.ts": [
+      "documentation.injection.ts"
+    ],
+    "source.tsx": [
+      "documentation.injection.ts"
+    ],
+    "source.js": [
+      "documentation.injection.js.jsx"
+    ],
+    "source.js.jsx": [
+      "documentation.injection.js.jsx"
+    ]
+  }
+}

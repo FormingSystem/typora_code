@@ -16,8 +16,7 @@ let diagram_serial = 0;
 /** Native fences and readers share token roles; no preview editor is created. */
 export async function highlight_preview_code(code: HTMLElement): Promise<void> {
   const hint = (code.className.match(/language-([^\s]+)/u)?.[1] || "plaintext").toLowerCase();
-  const aliases: Record<string,string> = {js:"javascript",ts:"typescript",sh:"shell",bash:"shell",py:"python",yml:"yaml","c++":"cpp",ps1:"powershell"};
-  const language = aliases[hint] || (monaco.languages.getLanguages().some(item=>item.id===hint) ? hint : detect_file_language(`preview.${hint}`));
+  const language = monaco.languages.getLanguages().some(item=>item.id===hint) ? hint : detect_file_language(`preview.${hint}`);
   const text = code.textContent || "";
   const precise=normalize_code_language(hint)||normalize_code_language(language);
   if(precise){
@@ -48,7 +47,7 @@ export async function highlight_preview_code(code: HTMLElement): Promise<void> {
 
 /** Each preview has an isolated Mermaid instance to avoid chart instructions polluting the currently rendering central document configuration. */
 export function create_preview_diagrams() {
-  const visuals=create_visual_code_previews();
+  const visuals=create_visual_code_previews(highlight_preview_code);
   let frame:HTMLIFrameElement|undefined, loading:Promise<diagram_api>|undefined;
   const vector_sizes=new Map<HTMLElement,ReturnType<typeof bind_reading_vector_size>>();
   const entries=new Set<{element:HTMLElement;source:string;width:number;current:()=>boolean;revision:number}>();

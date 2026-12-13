@@ -7,10 +7,14 @@ import macro from '../vendor/vscode_cpp/syntaxes/cpp.embedded.macro.tmLanguage.j
 import platform from '../vendor/vscode_cpp/syntaxes/platform.tmLanguage.json';
 import themes from '../vendor/vscode_themes/resolved.json';
 import language_catalog from '../vendor/vscode_languages/grammars.json';
-export const code_languages:Record<string,string>={c:'source.c',cpp:'source.cpp',...language_catalog.languages,shell:language_catalog.languages.shellscript};
-export function normalize_code_language(value:string):string|undefined{const hint=value.trim().toLowerCase(),aliases:Record<string,string>={'c++':'cpp',cc:'cpp',cxx:'cpp',h:'cpp',hpp:'cpp','h++':'cpp',clike:'c',csrc:'c','text/x-csrc':'c','text/x-c++src':'cpp',js:'javascript',ts:'typescript',sh:'shell',bash:'shell',shellscript:'shell',make:'makefile','c#':'csharp',cs:'csharp',py:'python'};const language=aliases[hint]||hint;return code_languages[language]?language:undefined;}
+import {language_for_hint,grammar_injections} from './code_contributions';
 import {code_editor_state_css} from './reading_code_editor_colors';
 import {observe_workspace_theme,workspace_theme_mode} from './workspace_theme';
+
+export const code_languages:Record<string,string>={c:'source.c',cpp:'source.cpp',...language_catalog.languages,shell:language_catalog.languages.shellscript};
+export function normalize_code_language(value:string):string|undefined{
+ return language_for_hint(value,code_languages);
+}
 
 const modes=['light','dark','dark_2026','light_2026'] as const;
 export type code_stack=[StateStack,StateStack,StateStack,StateStack];
@@ -30,6 +34,21 @@ const fallback_scopes:Record<string,string>={comment:'comment',string:'string',n
 // Fix the semantic category of VS Code tokenClassificationRegistry in the fallback scope.
 export const semantic_scopes:Record<string,string>={namespace:'entity.name.namespace',type:'entity.name.type',class:'entity.name.type.class',enum:'entity.name.type.enum',interface:'entity.name.type.interface',struct:'entity.name.type.struct',typeParameter:'entity.name.type.parameter',parameter:'variable.parameter',variable:'variable.other.readwrite',property:'variable.other.property',enumMember:'variable.other.enummember',function:'entity.name.function',method:'entity.name.function.member',macro:'entity.name.function.preprocessor',event:'variable.other.event',decorator:'entity.name.decorator','variable.readonly':'variable.other.constant','property.readonly':'variable.other.constant.property','type.defaultLibrary':'support.type','class.defaultLibrary':'support.class','function.defaultLibrary':'support.function','variable.defaultLibrary':'support.variable',keyword:'keyword.control'};
 function metadata_class(mode:string,metadata:number){return `vsc-${mode}-fg-${(metadata>>>15)&511} vsc-${mode}-bg-${(metadata>>>24)&255} vsc-${mode}-style-${(metadata>>>11)&15}`;}
+// Monaco interns RGB colors. Give equivalent opaque TextMate colors one ID before encoding.
+function token_theme(mode:typeof modes[number]):IRawTheme {
+ const {colors,tokenColors}=themes[mode];
+ const rules:IRawTheme['settings']=[
+  {settings:{foreground:colors['editor.foreground'],background:colors['editor.background']}},
+  ...tokenColors.filter(rule=>rule.scope)
+ ];
+ return {settings:rules.map(({scope,settings})=>({
+  scope,settings:{
+   ...settings,
+   foreground:settings.foreground?.replace(/^(#[a-f0-9]{6})ff$/iu,'$1'),
+   background:settings.background?.replace(/^(#[a-f0-9]{6})ff$/iu,'$1')
+  }
+ }))};
+}
 /** Each configuration has independent token metadata; switching only affects CSS, and does not reuse other configurations' ruleStack/colorMap. */
 export function load_code_themes(){return loading ||= (async()=>{
  await loadWASM(wasm.buffer);
@@ -39,7 +58,7 @@ export function load_code_themes(){return loading ||= (async()=>{
  sources.set(fallback.scopeName,parseRawGrammar(JSON.stringify(fallback),'fallback.json'));
  const semantic={scopeName:'source.semantic-fallback',patterns:Object.entries(semantic_scopes).sort((a,b)=>b[0].length-a[0].length).map(([key,name])=>({match:`\\b${key.replaceAll(".","\\.")}\\b`,name}))};
  sources.set(semantic.scopeName,parseRawGrammar(JSON.stringify(semantic),'semantic.json'));
- const registries=modes.map(mode=>new Registry({theme:{settings:[{settings:{foreground:themes[mode].colors['editor.foreground'],background:themes[mode].colors['editor.background']}},...themes[mode].tokenColors.filter(rule=>rule.scope)]} as IRawTheme,onigLib:Promise.resolve({createOnigScanner:patterns=>new OnigScanner(patterns),createOnigString:text=>new OnigString(text)}),loadGrammar:async scope=>sources.get(scope)||null}));
+ const registries=modes.map(mode=>new Registry({theme:token_theme(mode),onigLib:Promise.resolve({createOnigScanner:patterns=>new OnigScanner(patterns),createOnigString:text=>new OnigString(text)}),getInjections:grammar_injections,loadGrammar:async scope=>sources.get(scope)||null}));
  const grammars=await Promise.all(registries.map(async registry=>({grammars:Object.fromEntries(await Promise.all(Object.entries(code_languages).map(async([id,scope])=>[id,(await registry.loadGrammarWithConfiguration(scope,0,{balancedBracketSelectors:['*'],unbalancedBracketSelectors:[]}))!]))),fallback:(await registry.loadGrammar(fallback.scopeName))!,semantic:(await registry.loadGrammar(semantic.scopeName))!})));
  const css:string[]=[];
  modes.forEach((mode,index)=>{
