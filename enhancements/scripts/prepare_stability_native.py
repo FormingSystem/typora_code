@@ -72,7 +72,7 @@ try:
     if fixture_path.name == 'menu_slots_native.js':
         # A settled stock profile already has the bundled themes that populate the theme menu.
         shutil.copytree(host_root / 'resources/style/themes', user_data / 'themes', dirs_exist_ok=True)
-    if fixture_path.name == 'mermaid_theme_native.js':
+    if fixture_path.name in ('mermaid_theme_native.js', 'code_editor_colors_native.js'):
         original_night = original_night_root(host_root)
         shutil.copyfile(original_night / 'night.css', user_data / 'themes/night.css')
         shutil.copytree(original_night / 'night', user_data / 'themes/night')
@@ -118,7 +118,7 @@ try:
                              'quick_open_glob_native.js', 'terminal_scrollback_native.js',
                              'session_restart_native.js', 'navigation_history_native.js', 'navigation_links_native.js',
                            'rename_dismiss_native.js', 'language_plugins_native.js', 'git_interactions_native.js',
-                           'window_restore_native.js', 'dismissal_native.js'):
+                           'window_restore_native.js', 'dismissal_native.js', 'code_editor_colors_native.js'):
         # These interactions require a normal document window with no first-launch or updater dialog.
         profile.update(version=host_version, didShowWelcomePanel2=True, enableAutoUpdate=False)
     (user_data / 'profile.data').write_text(json.dumps(profile).encode('utf-8').hex(), encoding='ascii')

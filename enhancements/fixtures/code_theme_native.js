@@ -10,13 +10,13 @@
   fs.writeFileSync(file,text);await files.open_file(file);await wait(()=>File.bundle.filePath===file&&!File.isFileLoading(),'文档未打开');
   await wait(()=>document.querySelector('.md-fences[lang=c] .CodeMirror')?.CodeMirror?.getOption('mode')==='linux-note-vscode-textmate-c','真实C模式未接入');
   let typography;
-  for(const [theme,fg,bg]of [['vscode_default_dark.css','rgb(187, 190, 191)','rgb(18, 19, 20)'],['vscode_default_light.css','rgb(32, 32, 32)','rgb(255, 255, 255)'],['vscode_default_dark.css','rgb(187, 190, 191)','rgb(18, 19, 20)']]){
+  for(const [theme,fg,bg]of [['vscode_default_dark.css','rgb(204, 204, 204)','rgb(21, 27, 35)'],['vscode_default_light.css','rgb(59, 59, 59)','rgb(246, 248, 250)'],['vscode_default_dark.css','rgb(204, 204, 204)','rgb(21, 27, 35)']]){
    await JSBridge.invoke('setting.setCurTheme',theme,theme);File.setTheme(theme);await pause(800);
    const fence=document.querySelector('.md-fences[lang=c]'),cm=fence.querySelector('.CodeMirror');cm.CodeMirror.refresh();await pause(200);
    const spans=[...cm.querySelectorAll('.CodeMirror-line span')].filter(n=>n.children.length===0),plain=spans.find(n=>n.textContent.includes('p ='))||spans.find(n=>n.textContent.trim()==='p');
-   samples.push({theme,tokens:spans.map(n=>({text:n.textContent,cls:n.className,color:getComputedStyle(n).color})),bg:getComputedStyle(cm).backgroundColor,root:getComputedStyle(document.documentElement).getPropertyValue('--linux-note-code-foreground')});
+   samples.push({theme,tokens:spans.map(n=>({text:n.textContent,cls:n.className,color:getComputedStyle(n).color})),bg:getComputedStyle(fence).backgroundColor,root:getComputedStyle(document.documentElement).getPropertyValue('--linux-note-code-foreground')});
    assert(plain&&getComputedStyle(plain).color===fg,'真实p默认前景 '+theme+' '+getComputedStyle(plain||cm).color);
-   assert(getComputedStyle(cm).backgroundColor===bg,'代码背景沿官方editor.background '+theme);
+   assert(getComputedStyle(cm).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(fence).backgroundColor===bg,'代码背景由正文外框绘制 '+theme);
    const style=getComputedStyle(cm),geometry=[style.fontFamily,style.fontSize,style.lineHeight];if(typography)assert(JSON.stringify(geometry)===JSON.stringify(typography),'明暗代码字体行距一致');typography=geometry;
    fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage:'code_'+theme}));await pause(350);
   }

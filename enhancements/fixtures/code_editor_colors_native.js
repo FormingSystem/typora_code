@@ -8,18 +8,32 @@
  try{
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')),'窗口准备');fs.writeFileSync(file,text);await files.open_file(file);
   await wait(()=>document.querySelector('.md-fences[lang=c] .CodeMirror')?.CodeMirror,'原生围栏');
-  for(const mode of ['dark','light','night','dark']){
-   const theme=mode==='night'?'night.css':'vscode_default_'+mode+'.css';await JSBridge.invoke('setting.setCurTheme',theme,theme);File.setTheme(theme);await pause(700);
+  // Modern themes use the editor defaults. The 2026 profiles override these colors.
+  const palettes={
+   dark:['vscode_default_dark.css','rgb(174, 175, 173)','rgb(38, 79, 120)','rgb(58, 61, 65)'],
+   light:['vscode_default_light.css','rgb(0, 0, 0)','rgb(173, 214, 255)','rgb(229, 235, 241)'],
+   dark_2026:['vscode_2026_default_dark.css','rgb(187, 190, 191)','rgba(39, 103, 130, 0.867)','rgba(39, 103, 130, 0.376)'],
+   light_2026:['vscode_2026_default_light.css','rgb(32, 32, 32)','rgba(0, 105, 204, 0.25)','rgba(0, 105, 204, 0.1)'],
+   night:['night.css','rgb(174, 175, 173)','rgb(38, 79, 120)','rgb(58, 61, 65)']
+  };
+  for(const mode of ['dark','light','dark_2026','light_2026','night','dark']){
+   const [theme,caret,focused,blurred]=palettes[mode];
+   ClientCommand.setTheme(theme,theme);
+   const root=document.documentElement;
+   await wait(()=>root.dataset.workspaceCodeTheme===(mode==='night'?'dark':mode),'theme '+mode+' '+root.dataset.workspaceCodeTheme);
+   samples.push({theme,mode:root.dataset.workspaceCodeTheme,href:document.querySelector('#theme_css').href,css:getComputedStyle(root).getPropertyValue('--workspace-code-theme')});
    for(const lang of ['c','bash','plain']){
     const fence=(lang==='plain'?[...document.querySelectorAll('.md-fences')].find(n=>!n.getAttribute('lang')):document.querySelector('.md-fences[lang='+lang+']'));fence.scrollIntoView({block:'center'});await pause(250);
     const node=fence.querySelector('.CodeMirror'),cm=node.CodeMirror;cm.refresh();cm.setOption('cursorBlinkRate',0);cm.focus();cm.setCursor({line:0,ch:4});await pause(150);
+    await wait(()=>node.classList.contains('CodeMirror-focused'),'focus '+mode+' '+lang);
     const before=cm.getValue(),cursor=node.querySelector('.CodeMirror-cursor');assert(!!cursor,'真实光标 '+mode+' '+lang);
-    const color=getComputedStyle(cursor).borderLeftColor;assert(color===(mode==='dark'?'rgb(187, 190, 191)':mode==='night'?'rgb(174, 175, 173)':'rgb(32, 32, 32)'),'光标颜色 '+mode+' '+lang+' '+color);
+    const color=getComputedStyle(cursor).borderLeftColor;assert(color===caret,'光标颜色 '+mode+' '+lang+' '+color);
     cm.setSelection({line:0,ch:0},{line:0,ch:10});await pause(150);
     const selected=node.querySelector('.CodeMirror-selected');assert(!!selected,'真实选区 '+mode+' '+lang);
-    assert(getComputedStyle(selected).backgroundColor===(mode==='dark'?'rgba(39, 103, 130, 0.867)':mode==='night'?'rgb(38, 79, 120)':'rgba(0, 105, 204, 0.25)'),'聚焦选区 '+mode+' '+lang);
+    const state=()=>JSON.stringify({mode,lang,paint:getComputedStyle(selected).backgroundColor,connected:selected.isConnected,active:document.hasFocus(),editor:cm.hasFocus(),classes:node.className});
+    assert(getComputedStyle(selected).backgroundColor===focused,'聚焦选区 '+state());
     assert([...node.querySelectorAll('.CodeMirror-line')].every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'),'行背景不遮选区 '+mode+' '+lang);
-    cm.getInputField().blur();await pause(80);assert(getComputedStyle(selected).backgroundColor===(mode==='dark'?'rgba(39, 103, 130, 0.376)':mode==='night'?'rgb(58, 61, 65)':'rgba(0, 105, 204, 0.1)'),'失焦选区 '+mode+' '+lang);
+    cm.getInputField().blur();await pause(80);assert(getComputedStyle(selected).backgroundColor===blurred,'失焦选区 '+state());
     assert(cm.getValue()===before,'内容保持 '+mode+' '+lang);samples.push({mode,lang,color,selected:getComputedStyle(selected).backgroundColor});
     cm.focus();cm.setCursor({line:0,ch:4});
    }

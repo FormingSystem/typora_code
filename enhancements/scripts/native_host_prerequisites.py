@@ -84,7 +84,7 @@ def check_samples(fixture, host_root):
     if fixture == 'terminal_scrollbar_native.js':
         if platform.system() != 'Windows' or sys.getwindowsversion().build != 19045:
             raise ValueError(f'Windows 10 22H2 (build 19045) required; observed {platform.platform()}')
-    if fixture == 'mermaid_theme_native.js':
+    if fixture in ('mermaid_theme_native.js', 'code_editor_colors_native.js'):
         root = original_night_root(host_root)
         if not (root / 'night').is_dir() or digest(root / 'night.css') != NIGHT_SHA256:
             raise ValueError('TYPORA_ORIGINAL_NIGHT_ROOT: verified original Night theme required')
