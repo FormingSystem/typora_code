@@ -1564,6 +1564,7 @@ body.typ-ribbon--enable #top-titlebar[data-workspace-titlebar=ready] {
   --workspace-markdown-border:#0000002E;
   --workspace-markdown-table-header:#000000B0;
   --vscode-foreground:#202020;
+  --vscode-gitDecoration-ignoredResourceForeground:#8E8E90;
   --vscode-descriptionForeground:#606060;
   --vscode-focusBorder:#0069CC;
   --vscode-button-background:#0069CC;
@@ -1653,6 +1654,7 @@ body.typ-ribbon--enable #top-titlebar[data-workspace-titlebar=ready] {
   --workspace-markdown-border:#FFFFFF2E;
   --workspace-markdown-table-header:rgba(255,255,255,.69);
   --vscode-foreground:#bfbfbf;
+  --vscode-gitDecoration-ignoredResourceForeground:#8C8C8C;
   --vscode-descriptionForeground:#8C8C8C;
   --vscode-focusBorder:#3994BCB3;
   --vscode-button-background:#297AA0;
@@ -2042,6 +2044,8 @@ html[data-typora-code-presentation=error] #top-titlebar:not([data-workspace-titl
 
 .workspace-explorer-icon { flex:none; width:16px; height:16px; vertical-align:middle; }
 .workspace-explorer-chevron { flex:none; display:inline-flex; justify-content:flex-start; width:calc(var(--workspace-disclosure-size) + var(--workspace-tree-twistie-gap)); }
+.workspace-explorer-name.is-git-ignored { color:var(--vscode-gitDecoration-ignoredResourceForeground); }
+.workspace-explorer-tree:focus .is-selected > .workspace-explorer-name.is-git-ignored { color:inherit; }
 .workspace-explorer-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .workspace-explorer-note { font:11px var(--font-family,Arial,sans-serif); color:#777; margin-left:auto; }
 .workspace-explorer-note.is-error { color:#d33; }

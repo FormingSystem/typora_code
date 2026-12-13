@@ -221979,6 +221979,1405 @@ https://creativecommons.org/licenses/by/4.0/
   // src/workspace_files.css
   var workspace_files_default = "";
 
+  // src/git_runtime_environment.ts
+  var discoveries = /* @__PURE__ */ new WeakMap();
+  function clear_git_discovery(child_process) {
+    discoveries.delete(child_process);
+  }
+  function discover_git(modules, configured = "git") {
+    let cache = discoveries.get(modules.child_process);
+    if (!cache) {
+      cache = /* @__PURE__ */ new Map();
+      discoveries.set(modules.child_process, cache);
+    }
+    if (cache.has(configured)) return cache.get(configured);
+    let unavailable2;
+    const probe = (file) => new Promise((resolve3, reject) => modules.child_process.execFile(file, ["--version"], { windowsHide: true, shell: false, timeout: 1e4, maxBuffer: Infinity }, (error, output) => {
+      if (error) {
+        if (!["ENOENT", "ENOTDIR"].includes(error.code)) unavailable2 = error;
+        reject(error);
+      } else if (/^git version /u.test(String(output))) resolve3(file);
+      else {
+        unavailable2 = Error(workspace_text("git_runtime_environment_the_program_did_not_return_git_version"));
+        reject(unavailable2);
+      }
+    }));
+    const task = (async () => {
+      const candidates = [], env2 = modules.process.env;
+      if (configured === "git" && modules.process.platform === "win32") {
+        const path_value = Object.entries(env2).find(([key4]) => key4.toLowerCase() === "path")?.[1] || "";
+        for (const directory of path_value.split(";")) {
+          const base = directory.replace(/^"|"$/gu, "");
+          if (/^(?:[a-z]:[\\/]|\\\\)/iu.test(base)) candidates.push(base + "\\git.exe");
+        }
+        for (const candidate of candidates) {
+          try {
+            return await probe(candidate);
+          } catch {
+          }
+        }
+      } else {
+        try {
+          return await probe(configured);
+        } catch {
+        }
+      }
+      if (configured === "git" && modules.process.platform === "win32") {
+        for (const base of [env2.ProgramW6432, env2.ProgramFiles, env2["ProgramFiles(x86)"], env2.LOCALAPPDATA && env2.LOCALAPPDATA + "\\Programs"]) if (base) candidates.push(base + "\\Git\\cmd\\git.exe");
+        const registry = await new Promise((resolve3) => modules.child_process.execFile("reg.exe", ["query", "HKLM\\SOFTWARE\\GitForWindows", "/v", "InstallPath"], { windowsHide: true, timeout: 5e3, maxBuffer: Infinity }, (_error, out) => resolve3(String(out || "").match(/InstallPath\s+REG_SZ\s+(.+)/u)?.[1]?.trim() || "")));
+        if (registry) candidates.push(registry + "\\cmd\\git.exe");
+      }
+      let last;
+      for (const candidate of new Set(candidates)) {
+        try {
+          return await probe(candidate);
+        } catch (error) {
+          last = error;
+        }
+      }
+      if (unavailable2) throw Object.assign(Error(workspace_text("git_runtime_environment_there_is_already_git_that_cannot_run_please_check_the_permis") + unavailable2.message), { code: "GIT_UNAVAILABLE" });
+      throw Object.assign(Error(workspace_text("git_runtime_environment_no_available_git_found_please_install_git_or_correct_the_git") + (configured !== "git" ? workspace_text("git_runtime_environment_configuration") + configured : "")), { code: "GIT_NOT_FOUND", cause: last });
+    })();
+    cache.set(configured, task);
+    void task.catch(() => {
+      if (cache.get(configured) === task) cache.delete(configured);
+    });
+    return task;
+  }
+  async function install_missing_git(modules, report) {
+    clear_git_discovery(modules.child_process);
+    try {
+      return await discover_git(modules);
+    } catch (error) {
+      if (error.code !== "GIT_NOT_FOUND") throw error;
+    }
+    if (modules.process.platform !== "win32") throw Error(workspace_text("git_runtime_environment_please_use_the_system_software_manager_to_install_git_then_c"));
+    report(workspace_text("git_runtime_environment_installing_git_via_windows_software_manager_if_system_author"));
+    await new Promise((resolve3, reject) => {
+      const child = modules.child_process.spawn("winget", ["install", "--id", "Git.Git", "--exact", "--source", "winget", "--interactive", "--disable-interactivity"], { windowsHide: true, shell: false, stdio: ["ignore", "pipe", "pipe"] });
+      let tail2 = "";
+      const collect = (data) => {
+        tail2 = (tail2 + String(data)).slice(-4096);
+      };
+      child.stdout.on("data", collect);
+      child.stderr.on("data", collect);
+      child.once("error", (error) => reject(Error(workspace_text("git_runtime_environment_cannot_start_winget_please_install_it_via_git_official_websi") + error.message)));
+      child.once("close", (code) => code === 0 ? resolve3() : reject(Error(workspace_text("git_runtime_environment_git_installation_not_completed_exit_code") + code + "). " + tail2)));
+    });
+    clear_git_discovery(modules.child_process);
+    return discover_git(modules);
+  }
+
+  // src/git_process_transport.ts
+  var active = 0;
+  var queue = [];
+  function acquire_git_process(signal) {
+    return new Promise((resolve3, reject) => {
+      let granted = false;
+      const cancel = () => {
+        if (granted) return;
+        const index = queue.indexOf(start);
+        if (index >= 0) queue.splice(index, 1);
+        reject(Object.assign(Error(workspace_text("git_graph_runtime_git_read_canceled")), { code: "ABORT_ERR" }));
+      };
+      const start = () => {
+        if (signal.aborted) {
+          cancel();
+          return;
+        }
+        granted = true;
+        signal.removeEventListener("abort", cancel);
+        active++;
+        let released = false;
+        resolve3(() => {
+          if (released) return;
+          released = true;
+          active--;
+          queue.shift()?.();
+        });
+      };
+      if (signal.aborted) {
+        cancel();
+        return;
+      }
+      signal.addEventListener("abort", cancel, { once: true });
+      if (active < 4) start();
+      else queue.push(start);
+    });
+  }
+  function spawn_git_process(child_process, executable, args, options2) {
+    return new Promise((resolve3, reject) => {
+      if (options2.signal.aborted) {
+        reject(Object.assign(Error(workspace_text("git_graph_runtime_git_read_canceled")), { code: "ABORT_ERR" }));
+        return;
+      }
+      let child, finished = false, failure2, stderr = "", bytes = 0;
+      const parts = [], decoder = new TextDecoder("utf-8", { ignoreBOM: true });
+      let pending = Promise.resolve();
+      const stop = (error) => {
+        failure2 ||= error;
+        child?.kill();
+      };
+      const cancel = () => stop(Object.assign(Error(workspace_text("git_process_transport_git_operation_canceled_if_it_is_a_write_operation_please_ref")), { code: "ABORT_ERR" }));
+      const timeout_ms2 = options2.timeout_ms ?? 0;
+      const timer = timeout_ms2 > 0 ? setTimeout(() => stop(Object.assign(Error(workspace_text("git_operation_timeout", { seconds: Math.round(timeout_ms2 / 1e3) })), { code: "ETIMEDOUT" })), timeout_ms2) : void 0;
+      const finish = async (code, error) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        options2.signal.removeEventListener("abort", cancel);
+        await pending;
+        if (failure2 || error) {
+          reject(failure2 || error);
+          return;
+        }
+        if (code !== 0) {
+          reject(Object.assign(Error(stderr.trim() || workspace_text("git_process_transport_git_exit_code") + code), { code }));
+          return;
+        }
+        if (options2.consume) {
+          try {
+            const tail2 = decoder.decode();
+            if (tail2) await options2.consume(tail2);
+            resolve3("");
+          } catch (error2) {
+            reject(error2);
+          }
+          return;
+        }
+        try {
+          if (options2.binary) {
+            const output = new Uint8Array(bytes);
+            let offset = 0;
+            for (const part of parts) {
+              output.set(part, offset);
+              offset += part.length;
+            }
+            resolve3(output);
+          } else resolve3(parts.join("") + decoder.decode());
+        } catch (error2) {
+          reject(error2);
+        }
+      };
+      try {
+        child = child_process.spawn(executable, args, { cwd: options2.cwd, env: options2.env, windowsHide: true, shell: false, stdio: ["pipe", "pipe", "pipe"] });
+      } catch (error) {
+        void finish(void 0, error);
+        return;
+      }
+      options2.signal.addEventListener("abort", cancel, { once: true });
+      child.stdout.on("data", (data) => {
+        if (failure2) return;
+        bytes += data.length;
+        if (options2.consume) {
+          child.stdout.pause();
+          pending = pending.then(async () => {
+            if (failure2) return;
+            await options2.consume(decoder.decode(data, { stream: true }));
+          }).catch((error) => stop(error)).finally(() => {
+            if (!failure2) child.stdout.resume();
+          });
+        } else try {
+          parts.push(options2.binary ? data : decoder.decode(data, { stream: true }));
+        } catch (error) {
+          if (options2.writable) failure2 = error;
+          else stop(error);
+        }
+      });
+      child.stderr.on("data", (data) => {
+        stderr = (stderr + String(data)).slice(-65536);
+      });
+      child.once("error", (error) => {
+        void finish(void 0, error);
+      });
+      child.once("close", (code) => {
+        void finish(code);
+      });
+      child.stdin.on("error", () => {
+      });
+      child.stdin.end(options2.input);
+    });
+  }
+
+  // src/git_graph_runtime.ts
+  function create_git_runner(modules, options2 = {}) {
+    const children = /* @__PURE__ */ new Set();
+    const env2 = { ...modules.process.env, LC_ALL: "C", LANG: "C", GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0", GIT_NO_LAZY_FETCH: options2.writable ? "0" : "1", GIT_EDITOR: "true", GIT_SEQUENCE_EDITOR: "true" };
+    for (const key4 of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS"]) delete env2[key4];
+    const execute = (cwd2, args, binary = false, todo = "", input, consume) => {
+      const controller = new AbortController(), job = { kill() {
+        controller.abort();
+      } };
+      children.add(job);
+      return (async () => {
+        const release = await acquire_git_process(controller.signal);
+        try {
+          const separator2 = args.indexOf("--");
+          if (input === void 0 && ["add", "reset", "restore"].includes(args[0]) && separator2 >= 0 && args.slice(separator2 + 1).join(" ").length > 16e3) {
+            input = args.slice(separator2 + 1).join("\0") + "\0";
+            args = [...args.slice(0, separator2), "--pathspec-from-file=-", "--pathspec-file-nul"];
+          }
+          const sequence_editor = 'sh -c \'printf "%s\\n" "$LINUX_NOTE_GIT_REBASE_TODO" > "$1"\' --';
+          const message_editor = 'sh -c \'todo_file=$(git rev-parse --git-path rebase-merge/done); if test -f "$todo_file"; then tail -n 1 "$todo_file" | { read -r action hash message; if test "$action" = reword && test -n "$message"; then printf "%s\\n" "$message" > "$1"; fi; }; fi\' --';
+          const execution_env = { ...env2, GIT_EDITOR: message_editor, ...todo ? { LINUX_NOTE_GIT_REBASE_TODO: todo, GIT_SEQUENCE_EDITOR: sequence_editor } : {} };
+          const literal_paths = ["diff", "diff-tree", "add", "reset", "ls-files", "rm", "restore", "clean"].includes(args[0]) || args[0] === "log" && args.indexOf("--") >= 0 && args.indexOf("--") < args.length - 1;
+          const command_args = [
+            "--no-pager",
+            "--no-replace-objects",
+            ...literal_paths ? ["--literal-pathspecs"] : [],
+            "-c",
+            "protocol.ext.allow=never",
+            "-c",
+            "color.ui=false",
+            "-c",
+            "core.quotePath=false",
+            "-c",
+            "i18n.logOutputEncoding=utf-8",
+            "-c",
+            "log.showSignature=false",
+            ...args
+          ];
+          const remote = remote_files_for(cwd2);
+          assert_remote_owner(cwd2);
+          if (remote) {
+            const data = await remote.git(cwd2, command_args, execution_env, Boolean(options2.writable), input, controller.signal);
+            if (controller.signal.aborted) throw Object.assign(Error(workspace_text("git_graph_runtime_git_read_canceled")), { code: "ABORT_ERR" });
+            if (binary) return data;
+            let output = data.toString("utf8");
+            if (args[0] === "rev-parse" && args.some((arg) => ["--show-toplevel", "--absolute-git-dir", "--git-dir", "--git-common-dir"].includes(arg))) output = output.split("\n").map((line) => line.startsWith("/") ? remote.local_path(line) : line).join("\n");
+            if (consume) {
+              for (let i = 0; i < output.length; i += 65536) {
+                if (controller.signal.aborted) throw Error(workspace_text("git_graph_runtime_git_read_canceled"));
+                await consume(output.slice(i, i + 65536));
+              }
+              return "";
+            }
+            return output;
+          }
+          const executable = await discover_git(modules, options2.executable || "git");
+          return await spawn_git_process(modules.child_process, executable, command_args, {
+            cwd: cwd2,
+            env: execution_env,
+            binary,
+            writable: Boolean(options2.writable),
+            input,
+            consume,
+            signal: controller.signal
+          });
+        } finally {
+          release();
+        }
+      })().finally(() => children.delete(job));
+    };
+    return {
+      run: (cwd2, args, execution) => execute(cwd2, args, false, execution?.todo, execution?.stdin, execution?.stdout),
+      run_bytes: (cwd2, args) => execute(cwd2, args, true),
+      cancel() {
+        for (const child of children) child.kill();
+        children.clear();
+      }
+    };
+  }
+
+  // src/git_scm_data.ts
+  function parse_branch_status(source) {
+    const status2 = { branch: "", head: "", upstream: "", ahead: 0, behind: 0, dirty: false };
+    const records = source.split("\0");
+    for (let index = 0; index < records.length; index++) {
+      const record = records[index];
+      if (record.startsWith("# branch.head ")) status2.branch = record.slice(14);
+      else if (record.startsWith("# branch.oid ")) status2.head = record.slice(13);
+      else if (record.startsWith("# branch.upstream ")) status2.upstream = record.slice(18);
+      else if (record.startsWith("# branch.ab ")) {
+        const counts = /^# branch\.ab \+(\d+) -(\d+)$/u.exec(record);
+        if (counts) {
+          status2.ahead = Number(counts[1]);
+          status2.behind = Number(counts[2]);
+        }
+      } else if (/^[12u?] /u.test(record)) {
+        status2.dirty = true;
+        if (record.startsWith("2 ")) index++;
+      }
+    }
+    return status2;
+  }
+  async function read_branch_status(run, root) {
+    let headers = "", dirty = false, rename = false;
+    await read_git_records(run, root, ["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=normal"], (record) => {
+      if (rename) {
+        rename = false;
+        return;
+      }
+      if (record.startsWith("# branch.")) headers += record + "\0";
+      else if (/^[12u?] /u.test(record)) {
+        dirty = true;
+        rename = record.startsWith("2 ");
+      }
+    });
+    return { ...parse_branch_status(headers), dirty };
+  }
+  var optional = async (run, root, args) => run(root, args).then((value) => value.trim()).catch((error) => {
+    if (error.code === 1) return "";
+    throw error;
+  });
+  async function read_scm_tracking(run, root, branch, head, refs) {
+    const result = { upstream: "", upstream_hash: "", remote: "", remote_ref: "", base: "", base_hash: "", ahead: 0, behind: 0 };
+    if (!branch || !head) return result;
+    const read_upstream = async (name) => {
+      const ref = "refs/heads/" + name;
+      const source = await run(root, ["for-each-ref", "--format=%(refname)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)", ref]);
+      return source.trimEnd().split("\n").find((line) => line.split("\0")[0] === ref)?.split("\0");
+    };
+    const parts = await read_upstream(branch);
+    if (parts?.[1]) {
+      result.upstream = parts[1];
+      result.remote = parts[2];
+      result.remote_ref = parts[3];
+      result.upstream_hash = refs.find((ref) => ref.name === result.upstream)?.hash || "";
+    }
+    if (result.upstream_hash) {
+      const counts = (await run(root, ["rev-list", "--left-right", "--count", "".concat(head, "...").concat(result.upstream_hash), "--"])).trim().split(/\s+/u).map(Number);
+      if (counts.length === 2 && counts.every(Number.isSafeInteger)) {
+        [result.ahead, result.behind] = counts;
+      }
+    }
+    if (result.ahead || result.behind) result.merge_base = await optional(run, root, ["merge-base", head, result.upstream_hash]);
+    const remote_ref = (name) => refs.find((ref) => ref.name.startsWith("refs/remotes/") && ref.name === (name.startsWith("refs/") ? name : "refs/remotes/" + name));
+    let base = remote_ref(await optional(run, root, ["config", "--get", "branch.".concat(branch, ".vscode-merge-base")]));
+    if (!base) {
+      const reflog = await run(root, ["reflog", "show", "--format=%gs", "refs/heads/" + branch, "--"]);
+      const created = reflog.split("\n").filter((line) => line.startsWith("branch: Created from "));
+      if (created.length === 1) {
+        let source = created[0].slice(21).trim();
+        if (source === "HEAD") {
+          const movements = (await run(root, ["reflog", "show", "--format=%gs", "HEAD", "--"])).split("\n").filter((line) => line.startsWith("checkout: moving from ") && line.endsWith(" to " + branch));
+          source = movements.at(-1)?.slice(22, -4 - branch.length) || "";
+        }
+        base = remote_ref(source);
+        if (!base && source && source !== branch && refs.some((ref) => ref.name === "refs/heads/" + source)) {
+          const upstream = await read_upstream(source);
+          base = remote_ref(upstream?.[1] || "");
+        }
+      }
+    }
+    if (!base) {
+      const remote = result.remote && result.remote !== "." ? result.remote : "origin";
+      const default_ref = await optional(run, root, ["symbolic-ref", "--quiet", "refs/remotes/".concat(remote, "/HEAD")]);
+      base = refs.find((ref) => ref.name === default_ref);
+    }
+    if (base && base.name !== result.upstream) {
+      result.base = base.name;
+      result.base_hash = base.hash;
+    }
+    return result;
+  }
+  function parse_worktrees(source) {
+    const result = [];
+    let entry;
+    for (const record of source.split("\0")) {
+      if (record.startsWith("worktree ")) {
+        entry = { path: record.slice(9), head: "", branch: "", locked: false, prunable: false, bare: false, main: result.length === 0 };
+        result.push(entry);
+      } else if (entry) {
+        if (record.startsWith("HEAD ")) entry.head = record.slice(5);
+        else if (record.startsWith("branch ")) entry.branch = record.slice(7);
+        else if (/^locked(?: |$)/u.test(record)) entry.locked = true;
+        else if (/^prunable(?: |$)/u.test(record)) entry.prunable = true;
+        else if (record === "bare") entry.bare = true;
+      }
+    }
+    return result;
+  }
+  var read_worktrees = async (run, root) => parse_worktrees(await run(root, ["worktree", "list", "--porcelain", "-z"]));
+  var HISTORY_ACTION_IDS = ["branches", "head", "fetch", "pull", "push", "refresh"];
+  function validate_history_shortcuts(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(git_graph_text("scm.invalid_shortcut"));
+    const used = /* @__PURE__ */ new Set();
+    for (const [id, key4] of Object.entries(value)) {
+      if (!HISTORY_ACTION_IDS.includes(id) || typeof key4 !== "string") throw new Error(git_graph_text("scm.invalid_shortcut"));
+      if (!key4) continue;
+      const parts = key4.toLowerCase().split("+");
+      const modifiers = parts.slice(0, -1);
+      if (!/^(?:[a-z0-9]|f(?:[1-9]|1[0-2]))$/u.test(parts.at(-1)) || modifiers.some((part) => !["mod", "alt", "shift"].includes(part)) || new Set(modifiers).size !== modifiers.length || !modifiers.includes("mod") && !modifiers.includes("alt") && !/^f\d+$/u.test(parts.at(-1))) throw new Error(git_graph_text("scm.invalid_shortcut"));
+      const normalized2 = [...modifiers.sort(), parts.at(-1)].join("+");
+      if (used.has(normalized2)) throw new Error(git_graph_text("scm.duplicate_shortcut"));
+      used.add(normalized2);
+    }
+    return value;
+  }
+
+  // src/git_remote_data.ts
+  var optional2 = async (run, root, args) => run(root, args).catch((error) => {
+    if (error.code === 1) return "";
+    throw error;
+  });
+  async function read_git_network_guard(run, root) {
+    const [branch, config] = await Promise.all([
+      optional2(run, root, ["symbolic-ref", "--quiet", "HEAD"]),
+      optional2(run, root, ["config", "--null", "--get-regexp", "^(remote|branch|push|pull|fetch|url)\\."])
+    ]);
+    return JSON.stringify([branch, config]);
+  }
+  async function read_git_network_state(run, root, selected_branch) {
+    const [guard, head, names] = await Promise.all([
+      read_git_network_guard(run, root),
+      optional2(run, root, ["rev-parse", "--verify", "--quiet", "HEAD"]),
+      run(root, ["remote"])
+    ]);
+    const [branch_ref, raw_config] = JSON.parse(guard);
+    const branch = selected_branch ?? branch_ref.trim().replace(/^refs\/heads\//u, "");
+    if (selected_branch !== void 0) await run(root, ["check-ref-format", "refs/heads/" + selected_branch]);
+    const config = /* @__PURE__ */ new Map();
+    for (const entry of raw_config.split("\0")) {
+      if (!entry) continue;
+      const separator2 = entry.indexOf("\n");
+      const key4 = separator2 < 0 ? entry : entry.slice(0, separator2), values = config.get(key4) || [];
+      values.push(separator2 < 0 ? "true" : entry.slice(separator2 + 1));
+      config.set(key4, values);
+    }
+    const remotes = await Promise.all(names.trim().split(/\r?\n/u).filter(Boolean).map(async (name) => ({
+      name,
+      fetch: (await run(root, ["remote", "get-url", "--all", name])).trim(),
+      push: (await run(root, ["remote", "get-url", "--push", "--all", name])).trim()
+    })));
+    const ref = branch ? "refs/heads/" + branch : "";
+    const refs = ref ? await run(root, ["for-each-ref", "--format=%(refname)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(objectname)", ref]) : "";
+    const parts = refs.trimEnd().split("\n").find((line) => line.split("\0")[0] === ref)?.split("\0");
+    return { branch, branch_hash: parts?.[4] || "", head: head.trim(), guard, config, remotes, upstream: parts?.[1] || "", upstream_remote: parts?.[2] || "", upstream_ref: parts?.[3] || "" };
+  }
+  var git_network_config = (state, key4) => state.config.get(key4)?.at(-1) || "";
+  async function resolve_git_remote_ref(run, root, remotes, target) {
+    const match2 = remotes.filter((remote) => target === remote.name || target.startsWith(remote.name + "/")).sort((a, b2) => b2.name.length - a.name.length)[0];
+    if (!match2) return void 0;
+    let branch = target === match2.name ? "" : target.slice(match2.name.length + 1);
+    if (branch === "HEAD") {
+      const ref = (await optional2(run, root, ["symbolic-ref", "--quiet", "refs/remotes/" + target])).trim();
+      if (ref.startsWith("refs/remotes/" + match2.name + "/")) branch = ref.slice(("refs/remotes/" + match2.name + "/").length);
+    }
+    if (branch) await run(root, ["check-ref-format", "--branch", branch]);
+    return { remote: match2.name, branch };
+  }
+
+  // src/git_worktrees.ts
+  var normalized = (path2) => /^[a-z]:/iu.test(path2) ? path2.replace(/\\/gu, "/").replace(/\/$/u, "").toLowerCase() : path2.replace(/\/$/u, "");
+  async function worktree_guard(run, root, target) {
+    const entries3 = await read_worktrees(run, root);
+    if (target) {
+      const entry = entries3.find((entry2) => normalized(entry2.path) === normalized(target));
+      const current2 = (await run(root, ["rev-parse", "--show-toplevel"])).trimEnd();
+      if (!entry || entry.main || entry.bare || entry.locked || entry.prunable || normalized(entry.path) === normalized(current2)) throw new Error(git_graph_text("scm.worktree_protected"));
+      if (await run(entry.path, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored"])) throw new Error(git_graph_text("scm.worktree_dirty"));
+    }
+    return JSON.stringify(entries3);
+  }
+
+  // src/git_graph_actions.ts
+  function graph_actions_for(locale) {
+    const label = (key4) => git_graph_text(key4, {}, locale);
+    const field = (key4, title2, optional3 = false) => ({ key: key4, title: label(title2), optional: optional3 });
+    const check2 = (key4, title2, initial = false) => ({ key: key4, title: label(title2), type: "boolean", initial });
+    const choice = (key4, title2, choices) => ({
+      key: key4,
+      title: label(title2),
+      type: "choice",
+      choices,
+      choice_labels: Object.fromEntries(choices.map((value) => [value, graph_action_choice_label(value, locale)])),
+      initial: choices[0]
+    });
+    const remote = field("remote", "action.field.remote");
+    const branch = field("branch", "action.field.branch");
+    return [
+      { id: "branch_create", title: label("action.title.branch_create"), targets: ["commit", "branch", "tag"], fields: [branch, check2("checkout", "action.field.checkout")], touches_files: true },
+      { id: "branch_checkout", title: label("action.title.branch_checkout"), targets: ["branch"], fields: [], touches_files: true },
+      { id: "remote_checkout", title: label("action.title.remote_checkout"), targets: ["remote"], fields: [branch], touches_files: true },
+      { id: "branch_rename", title: label("action.title.branch_rename"), targets: ["branch"], fields: [branch] },
+      { id: "branch_delete", title: label("action.title.branch_delete"), targets: ["branch"], fields: [check2("force", "action.field.force_delete")], destructive: label("action.warning.branch_delete") },
+      { id: "remote_branch_delete", title: label("action.title.remote_branch_delete"), targets: ["remote"], fields: [remote, branch], destructive: label("action.warning.remote_branch_delete") },
+      { id: "branch_fetch", title: label("action.title.branch_fetch"), targets: ["branch", "remote"], fields: [remote, field("source", "action.field.remote_source"), branch, check2("force", "action.field.force_fetch")] },
+      { id: "merge", title: label("action.title.merge"), targets: ["commit", "branch", "remote"], fields: [choice("mode", "action.field.merge_mode", ["normal", "no-ff", "ff-only", "squash"]), check2("no_commit", "action.field.defer_commit"), choice("squash_message", "action.field.squash_message", ["default", "git"])], touches_files: true },
+      { id: "rebase", title: label("action.title.rebase"), targets: ["commit", "branch", "remote"], fields: [check2("preserve_merges", "action.field.preserve_merges"), check2("ignore_date", "action.field.ignore_date"), check2("interactive", "action.field.interactive"), field("todo", "action.field.rebase_todo", true)], touches_files: true, destructive: label("action.warning.rebase") },
+      { id: "reset", title: label("action.title.reset"), targets: ["commit", "branch", "tag", "changes"], fields: [choice("mode", "action.field.reset_mode", ["mixed", "soft", "hard"])], touches_files: true, destructive: label("action.warning.reset") },
+      { id: "commit_checkout", title: label("action.title.commit_checkout"), targets: ["commit", "tag"], fields: [], touches_files: true },
+      { id: "cherry_pick", title: label("action.title.cherry_pick"), targets: ["commit"], fields: [check2("no_commit", "action.field.apply_only"), check2("record_origin", "action.field.record_origin"), field("mainline", "action.field.mainline", true)], touches_files: true },
+      { id: "revert", title: label("action.title.revert"), targets: ["commit"], fields: [check2("no_commit", "action.field.apply_only"), field("mainline", "action.field.mainline", true)], touches_files: true },
+      { id: "drop", title: label("action.title.drop"), targets: ["commit"], fields: [], touches_files: true, destructive: label("action.warning.drop") },
+      { id: "tag_add", title: label("action.title.tag_add"), targets: ["commit", "branch"], fields: [field("tag", "action.field.tag"), choice("tag_type", "action.field.tag_type", ["annotated", "lightweight"]), field("message", "action.field.tag_message", true), check2("sign", "action.field.sign_tag"), check2("push", "action.field.push_tag"), field("remote", "action.field.remote", true)] },
+      { id: "tag_delete", title: label("action.title.tag_delete"), targets: ["tag"], fields: [], destructive: label("action.warning.tag_delete") },
+      { id: "tag_push", title: label("action.title.tag_push"), targets: ["tag"], fields: [remote] },
+      { id: "fetch", title: label("action.title.fetch"), targets: ["repository", "remote"], fields: [field("remote", "action.field.fetch_remote_optional", true), check2("prune", "action.field.prune"), check2("prune_tags", "action.field.prune_tags")] },
+      { id: "pull", title: label("action.title.pull"), targets: ["repository", "branch", "remote"], fields: [remote, branch, choice("mode", "action.field.pull_mode", ["ff-only", "merge", "rebase", "no-ff", "squash"]), choice("squash_message", "action.field.squash_message", ["default", "git"])], touches_files: true },
+      { id: "sync", title: label("action.title.sync"), targets: ["repository"], fields: [choice("mode", "action.field.sync_mode", ["merge", "rebase", "ff-only"])], touches_files: true },
+      { id: "push", title: label("action.title.push"), targets: ["repository", "branch"], fields: [remote, branch, field("remote_branch", "scm.remote_branch", true), check2("upstream", "action.field.set_upstream"), check2("force_lease", "action.field.force_with_lease")], destructive: label("action.warning.push") },
+      { id: "stash_create", title: label("action.title.stash_create"), targets: ["changes", "repository"], fields: [field("message", "action.field.message_optional", true), check2("untracked", "action.field.include_untracked"), check2("keep_index", "action.field.keep_index")], touches_files: true },
+      { id: "stash_apply", title: label("action.title.stash_apply"), targets: ["stash"], fields: [check2("index", "action.field.restore_index")], touches_files: true },
+      { id: "stash_pop", title: label("action.title.stash_pop"), targets: ["stash"], fields: [check2("index", "action.field.restore_index")], touches_files: true },
+      { id: "stash_drop", title: label("action.title.stash_drop"), targets: ["stash"], fields: [], destructive: label("action.warning.stash_drop") },
+      { id: "stash_branch", title: label("action.title.stash_branch"), targets: ["stash"], fields: [branch], touches_files: true },
+      { id: "clean", title: label("action.title.clean"), targets: ["changes"], fields: [check2("directories", "action.field.clean_directories"), check2("ignored", "action.field.clean_ignored")], touches_files: true, destructive: label("action.warning.clean") },
+      { id: "worktree_add", title: label("scm.worktree_add"), targets: ["repository"], fields: [field("directory", "action.field.target_directory"), field("branch", "scm.worktree_new_branch", true)] },
+      { id: "worktree_remove", title: label("scm.worktree_remove"), targets: ["worktree"], fields: [], touches_files: true, destructive: label("scm.worktree_remove_warning") },
+      { id: "clone", title: label("action.title.clone"), targets: ["repository"], fields: [field("url", "action.field.repository_url"), field("directory", "action.field.target_directory")] },
+      { id: "remote_add", title: label("action.title.remote_add"), targets: ["repository"], fields: [remote, field("url", "action.field.remote_url")] },
+      { id: "remote_edit", title: label("action.title.remote_edit"), targets: ["repository"], fields: [remote, field("url", "action.field.remote_url"), check2("push_url", "action.field.push_url")] },
+      { id: "remote_remove", title: label("action.title.remote_remove"), targets: ["repository"], fields: [remote], destructive: label("action.warning.remote_remove") },
+      { id: "remote_prune", title: label("action.title.remote_prune"), targets: ["repository"], fields: [remote], destructive: label("action.warning.remote_prune") },
+      { id: "stage", title: label("action.title.stage"), targets: ["file"], fields: [] },
+      { id: "unstage", title: label("action.title.unstage"), targets: ["file"], fields: [] },
+      { id: "stage_all", title: label("action.title.stage_all"), targets: ["changes", "repository"], fields: [] },
+      { id: "unstage_all", title: label("action.title.unstage_all"), targets: ["changes", "repository"], fields: [] },
+      { id: "discard_file", title: label("action.title.discard_file"), targets: ["file"], fields: [], touches_files: true, destructive: label("action.warning.discard_file") },
+      { id: "discard_changes", title: label("action.title.discard_changes"), targets: ["changes"], fields: [check2("include_untracked", "action.field.discard_untracked", true)], touches_files: true, destructive: label("action.warning.discard_changes") },
+      { id: "delete_untracked", title: label("action.title.delete_untracked"), targets: ["file"], fields: [], touches_files: true, destructive: label("action.warning.delete_untracked") },
+      { id: "commit", title: label("action.title.commit"), targets: ["changes"], fields: [field("message", "action.field.commit_message"), check2("amend", "action.field.amend")], destructive: label("action.warning.commit") },
+      { id: "continue", title: label("action.title.continue"), targets: ["repository"], fields: [], touches_files: true },
+      { id: "abort", title: label("action.title.abort"), targets: ["repository"], fields: [], touches_files: true },
+      { id: "skip", title: label("action.title.skip"), targets: ["repository"], fields: [], touches_files: true }
+    ];
+  }
+  var action_choice_label_keys = {
+    annotated: "action.choice.annotated",
+    lightweight: "action.choice.lightweight",
+    default: "action.choice.default",
+    git: "action.choice.git",
+    normal: "action.choice.normal",
+    "no-ff": "action.choice.no_ff",
+    "ff-only": "action.choice.ff_only",
+    squash: "action.choice.squash",
+    mixed: "action.choice.mixed",
+    soft: "action.choice.soft",
+    hard: "action.choice.hard",
+    merge: "action.choice.merge",
+    rebase: "action.choice.rebase"
+  };
+  function graph_action_choice_label(value, locale) {
+    const key4 = action_choice_label_keys[value];
+    return key4 ? git_graph_text(key4, {}, locale) : value;
+  }
+  var graph_actions = graph_actions_for();
+  var busy_repositories = /* @__PURE__ */ new Set();
+  var text_value = (value, name, required = true) => {
+    const normalized2 = typeof value === "string" ? value.trim() : "";
+    if (required && !normalized2 || /[\0\r\n]/u.test(normalized2) || normalized2.startsWith("-")) throw new Error(git_graph_text("action.error.invalid_value", { name }));
+    return normalized2;
+  };
+  async function valid_ref(run, root, value, tag3 = false) {
+    const name = text_value(value, git_graph_text(tag3 ? "action.label.tag_name" : "action.label.branch_name"));
+    await run(root, ["check-ref-format", ...tag3 ? ["refs/tags/".concat(name)] : ["--branch", name]]);
+    return name;
+  }
+  async function read_sync_target(run, root) {
+    const local_branch = (await run(root, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(() => "")).trim();
+    if (!local_branch) throw new Error(git_graph_text("action.error.detached_sync"));
+    const ref = "refs/heads/" + local_branch;
+    const source = await run(root, ["for-each-ref", "--format=%(refname)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)", ref]);
+    const parts = source.trimEnd().split("\n").find((line) => line.split("\0")[0] === ref)?.split("\0");
+    if (!parts?.[1] || !parts[2] || !parts[3]?.startsWith("refs/heads/")) throw new Error(git_graph_text("action.error.missing_upstream"));
+    const remote_urls = parts[2] === "." ? "." : JSON.stringify(await Promise.all([
+      run(root, ["remote", "get-url", "--all", parts[2]]),
+      run(root, ["remote", "get-url", "--push", "--all", parts[2]])
+    ]));
+    return { local_branch, upstream_ref: parts[1], remote: parts[2], remote_ref: parts[3], remote_urls };
+  }
+  async function plan_discard_changes(run, root, paths, include_untracked) {
+    if (!paths?.length || paths.some((file) => !file || file.includes("\0") || /^(?:[a-z]:|[\\/])/iu.test(file) || file.split(/[\\/]/u).some((part) => !part || part === "." || part === ".." || part.toLowerCase() === ".git"))) throw new Error(git_graph_text("action.error.discard_paths"));
+    const selected = [...new Set(paths)];
+    const [index, working, untracked] = await Promise.all([
+      run(root, ["ls-files", "--stage", "-z", "--", ...selected]),
+      run(root, ["diff", "--name-status", "--no-renames", "--no-ext-diff", "--no-textconv", "-z", "--", ...selected]),
+      run(root, ["ls-files", "--others", "--exclude-standard", "-z", "--", ...selected])
+    ]);
+    const entries3 = /* @__PURE__ */ new Map();
+    for (const record of index.split("\0").filter(Boolean)) {
+      const tab = record.indexOf("	");
+      const file = record.slice(tab + 1);
+      entries3.set(file, [...entries3.get(file) || [], record.slice(0, tab)]);
+    }
+    const changed2 = /* @__PURE__ */ new Map();
+    const records = working.split("\0");
+    for (let index2 = 0; index2 + 1 < records.length; index2 += 2) changed2.set(records[index2 + 1], records[index2]);
+    const others = new Set(untracked.split("\0"));
+    const restore_paths = [];
+    const deleted_paths = [];
+    const untracked_paths = [];
+    for (const file of selected) {
+      const stages = entries3.get(file);
+      if (stages) {
+        if (stages.length !== 1 || !stages[0].endsWith(" 0")) throw new Error(git_graph_text("action.error.unresolved_conflict", { file: JSON.stringify(file) }));
+        if (stages[0].startsWith("160000 ")) throw new Error(git_graph_text("action.error.submodule", { file: JSON.stringify(file) }));
+        if (!changed2.has(file)) throw new Error(git_graph_text("action.error.no_unstaged_changes", { file: JSON.stringify(file) }));
+        restore_paths.push(file);
+        if (changed2.get(file) === "D") deleted_paths.push(file);
+      } else if (others.has(file)) {
+        if (include_untracked) untracked_paths.push(file);
+      } else throw new Error(git_graph_text("action.error.file_state_changed", { file: JSON.stringify(file) }));
+    }
+    if (!restore_paths.length && !untracked_paths.length) throw new Error(git_graph_text("action.error.nothing_to_discard"));
+    const untracked_guards = await Promise.all(untracked_paths.map((file) => run(root, ["hash-object", "--no-filters", "--", file])));
+    return { restore_paths, deleted_paths, untracked_paths, untracked_guards };
+  }
+  function discard_preview(discard, args) {
+    return git_graph_text("action.preview.discard", {
+      restore_count: discard.restore_paths.length,
+      restore_lines: discard.restore_paths.map((file) => git_graph_text("action.preview.restore_file", { file: JSON.stringify(file) })).join("\n"),
+      untracked_count: discard.untracked_paths.length,
+      untracked_lines: discard.untracked_paths.map((file) => git_graph_text("action.preview.recycle_file", { file: JSON.stringify(file) })).join("\n"),
+      command: args.length ? "\n\ngit " + args.map((arg) => /\s/u.test(arg) ? JSON.stringify(arg) : arg).join(" ") : ""
+    });
+  }
+  function select_discard_scope(plan, scope) {
+    if (plan.action.id !== "discard_changes" || !plan.discard || scope !== "tracked" && scope !== "all") throw new Error(git_graph_text("action.error.unknown_action"));
+    const discard = {
+      restore_paths: [...plan.discard.restore_paths],
+      deleted_paths: [...plan.discard.deleted_paths],
+      untracked_paths: scope === "all" ? [...plan.discard.untracked_paths] : [],
+      untracked_guards: scope === "all" ? [...plan.discard.untracked_guards] : []
+    };
+    if (!discard.restore_paths.length && !discard.untracked_paths.length) throw new Error(git_graph_text("action.error.nothing_to_discard"));
+    const args = [...plan.args];
+    return { ...plan, args, discard, preview: discard_preview(discard, args) };
+  }
+  async function repository_fingerprint(run, root) {
+    const [head, status2, refs, working, staged, remotes] = await Promise.all([
+      run(root, ["rev-parse", "--verify", "--quiet", "HEAD"]).catch((error) => {
+        if (error.code === 1) return "unborn";
+        throw error;
+      }),
+      run(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]),
+      run(root, ["for-each-ref", "--format=%(refname) %(objectname)"]),
+      run(root, ["diff", "--binary", "--no-ext-diff", "--no-textconv", "--"]),
+      run(root, ["diff", "--cached", "--binary", "--no-ext-diff", "--no-textconv", "--"]),
+      run(root, ["remote", "-v"])
+    ]);
+    return JSON.stringify([head, status2, refs, working, staged, remotes]);
+  }
+  async function plan_git_action(run, id, context, values) {
+    const action = graph_actions_for().find((item) => item.id === id);
+    if (!action) throw new Error(git_graph_text("action.error.unknown_action"));
+    for (const item of action.fields) {
+      const value2 = values[item.key];
+      if (item.type === "choice" && !item.choices?.includes(String(value2))) throw new Error(git_graph_text("action.error.invalid_option", { field: item.title }));
+      if (item.type === "boolean" && typeof value2 !== "boolean") throw new Error(git_graph_text("action.error.invalid_option", { field: item.title }));
+    }
+    const { root } = context;
+    const file_action = ["stage", "unstage", "discard_file", "delete_untracked"].includes(id);
+    const target = file_action ? context.target : text_value(context.target, git_graph_text("action.label.target"), false);
+    if (target.includes("\0") || file_action && !target) throw new Error(git_graph_text("action.error.invalid_file_path"));
+    const paths = context.paths || [target];
+    if ((file_action || context.paths) && (!paths.length || paths.some((path2) => !path2 || path2.includes("\0") || /^(?:[a-z]:|[\\/])/iu.test(path2) || path2.split(/[\\/]/u).includes("..")))) throw new Error(git_graph_text("action.error.invalid_file_path"));
+    const hash2 = text_value(context.hash, git_graph_text("action.label.commit"), false);
+    const value = (key4, required = true) => {
+      if (key4 !== "message" && key4 !== "todo") return text_value(values[key4], action.fields.find((item) => item.key === key4)?.title || key4, required);
+      const message = typeof values[key4] === "string" ? values[key4].trim() : "";
+      if (required && !message || message.includes("\0")) throw new Error(git_graph_text("action.error.invalid_commit_message"));
+      return message;
+    };
+    const remote = () => value("remote");
+    const reference = (value2) => typeof value2 === "string" && ["-", "_"].includes(context.reference_space || "") ? value2.replace(/ /gu, context.reference_space) : value2;
+    const branch = () => valid_ref(run, root, reference(values.branch));
+    const flag = (key4) => values[key4] === true;
+    const sign = context.sign_commits ? ["-S"] : [];
+    const mainline = () => {
+      const n2 = value("mainline", false);
+      if (n2 && !/^[1-9]\d*$/u.test(n2)) throw new Error(git_graph_text("action.error.invalid_mainline"));
+      return n2 ? ["-m", n2] : [];
+    };
+    let worktree_snapshot;
+    let args;
+    let todo;
+    let sync;
+    let discard;
+    let followup;
+    switch (id) {
+      case "branch_create": {
+        const name = await branch();
+        args = flag("checkout") ? ["checkout", "-b", name, ...hash2 ? [hash2] : []] : ["branch", name, ...hash2 ? [hash2] : []];
+        break;
+      }
+      case "branch_checkout":
+        args = ["checkout", target];
+        break;
+      case "remote_checkout":
+        args = ["checkout", "-b", await branch(), "--track", target];
+        break;
+      case "branch_rename":
+        args = ["branch", "-m", target, await branch()];
+        break;
+      case "branch_delete":
+        args = ["branch", flag("force") ? "-D" : "-d", target];
+        break;
+      case "remote_branch_delete":
+        args = ["push", remote(), "--delete", await branch()];
+        break;
+      case "branch_fetch":
+        args = ["fetch", ...flag("force") ? ["--force"] : [], remote(), "".concat(await valid_ref(run, root, reference(values.source)), ":").concat(await branch())];
+        break;
+      case "merge":
+        args = ["merge", ...sign, ...values.mode === "normal" ? [] : ["--" + value("mode")], ...flag("no_commit") ? ["--no-commit"] : ["--no-edit"], hash2];
+        break;
+      case "rebase": {
+        args = ["rebase", ...context.sign_commits ? ["--gpg-sign"] : [], ...flag("ignore_date") ? ["--ignore-date"] : [], ...flag("preserve_merges") ? ["--rebase-merges"] : [], ...flag("interactive") ? ["--interactive"] : [], hash2];
+        if (flag("interactive")) {
+          if (flag("preserve_merges")) throw new Error(git_graph_text("action.error.interactive_preserve_merges"));
+          const commits = (await run(root, ["rev-list", "--reverse", "--no-merges", "".concat(hash2, "..HEAD")])).trim().split("\n").filter(Boolean);
+          todo = value("todo");
+          const seen = /* @__PURE__ */ new Set();
+          for (const line of todo.split(/\r?\n/u)) {
+            const match2 = /^(pick|reword|edit|squash|fixup|drop) ([a-f\d]{40}(?:[a-f\d]{24})?)(?: (.*))?$/u.exec(line.trim());
+            if (!match2 || !commits.includes(match2[2]) || seen.has(match2[2])) throw new Error(git_graph_text("action.error.invalid_todo_commit"));
+            if (!seen.size && ["squash", "fixup"].includes(match2[1])) throw new Error(git_graph_text("action.error.invalid_todo_first_command"));
+            if (match2[1] === "reword" && !match2[3]?.trim()) throw new Error(git_graph_text("action.error.reword_subject_required"));
+            seen.add(match2[2]);
+          }
+          if (seen.size !== commits.length) throw new Error(git_graph_text("action.error.incomplete_todo"));
+        }
+        break;
+      }
+      case "reset":
+        if (!["soft", "mixed", "hard"].includes(value("mode"))) throw new Error(git_graph_text("action.error.invalid_reset_mode"));
+        args = ["reset", "--" + value("mode"), hash2 || "HEAD"];
+        break;
+      case "commit_checkout":
+        args = ["checkout", "--detach", hash2];
+        break;
+      case "cherry_pick":
+      case "revert":
+        args = [id === "revert" ? "revert" : "cherry-pick", ...sign, ...id === "cherry_pick" && flag("record_origin") ? ["-x"] : [], ...mainline(), ...flag("no_commit") ? ["--no-commit"] : id === "revert" ? ["--no-edit"] : [], hash2];
+        break;
+      case "drop": {
+        await run(root, ["merge-base", "--is-ancestor", hash2, "HEAD"]);
+        const parents = (await run(root, ["show", "-s", "--format=%P", hash2])).trim().split(" ").filter(Boolean);
+        if (parents.length !== 1) throw new Error(git_graph_text("action.error.invalid_drop_commit"));
+        args = ["rebase", "--rebase-merges", "--onto", parents[0], hash2];
+        break;
+      }
+      case "tag_add": {
+        const tag3 = await valid_ref(run, root, reference(values.tag), true);
+        const message = value("message", false);
+        const signed = flag("sign") || context.sign_tags;
+        args = ["tag", ...signed ? ["-s", "-m", message || tag3] : values.tag_type !== "lightweight" ? ["-a", "-m", message || tag3] : [], tag3, hash2];
+        if (flag("push")) followup = { args: ["push", remote(), "refs/tags/".concat(tag3)], if_staged: false };
+        break;
+      }
+      case "tag_delete":
+        args = ["tag", "-d", target];
+        break;
+      case "tag_push":
+        args = ["push", remote(), "refs/tags/".concat(target)];
+        break;
+      case "fetch":
+        args = ["fetch", ...flag("prune") ? ["--prune"] : [], ...flag("prune_tags") ? ["--prune-tags"] : [], ...value("remote", false) ? [value("remote")] : ["--all"]];
+        break;
+      case "pull":
+        args = ["pull", ...sign, ...values.mode === "rebase" ? ["--rebase"] : values.mode === "ff-only" ? ["--ff-only"] : ["--no-rebase", "--no-edit", ...values.mode === "merge" ? [] : ["--" + value("mode")]], remote(), await branch()];
+        break;
+      case "sync": {
+        if (context.operation) throw new Error(git_graph_text("action.error.operation_blocks_sync"));
+        const target2 = await read_sync_target(run, root);
+        args = ["pull", ...sign, ...values.mode === "rebase" ? ["--rebase"] : values.mode === "ff-only" ? ["--ff-only"] : ["--no-rebase", "--no-edit"], target2.remote, target2.remote_ref];
+        sync = { target: target2, push_args: ["push", target2.remote, "refs/heads/".concat(target2.local_branch, ":").concat(target2.remote_ref)] };
+        break;
+      }
+      case "push": {
+        const local = await branch();
+        const destination = value("remote_branch", false);
+        args = ["push", ...flag("upstream") ? ["--set-upstream"] : [], ...flag("force_lease") ? ["--force-with-lease"] : [], remote(), destination ? "refs/heads/".concat(local, ":refs/heads/").concat(await valid_ref(run, root, destination)) : local];
+        break;
+      }
+      case "stash_create":
+        args = ["stash", "push", ...flag("untracked") ? ["--include-untracked"] : [], ...flag("keep_index") ? ["--keep-index"] : [], ...value("message", false) ? ["-m", value("message")] : []];
+        break;
+      case "stash_apply":
+      case "stash_pop":
+      case "stash_drop":
+      case "stash_branch":
+        if (!/^stash@\{\d+\}$/u.test(target)) throw new Error(git_graph_text("action.error.invalid_stash"));
+        if ((await run(root, ["rev-parse", target])).trim() !== hash2) throw new Error(git_graph_text("action.error.stash_changed"));
+        args = ["stash", id.slice(6), ...id === "stash_branch" ? [await branch()] : flag("index") ? ["--index"] : [], target];
+        break;
+      case "clean":
+        args = ["clean", "-f", ...flag("directories") ? ["-d"] : [], ...flag("ignored") ? ["-x"] : []];
+        break;
+      case "worktree_add": {
+        const directory = value("directory");
+        if (!/^(?:[a-z]:[\\/]|\/)/iu.test(directory) || directory.split(/[\\/]/u).some((part) => part === ".." || part.toLowerCase() === ".git")) throw new Error(git_graph_text("scm.worktree_absolute"));
+        if (!/^[a-f\d]{40}(?:[a-f\d]{24})?$/u.test(hash2)) throw new Error(git_graph_text("action.error.invalid_value", { name: git_graph_text("action.label.commit") }));
+        const name = value("branch", false);
+        worktree_snapshot = await worktree_guard(run, root);
+        args = ["worktree", "add", ...name ? ["-b", await branch()] : ["--detach"], "--", directory, hash2];
+        break;
+      }
+      case "worktree_remove":
+        worktree_snapshot = await worktree_guard(run, root, target);
+        args = ["worktree", "remove", "--", target];
+        break;
+      case "clone":
+        args = ["clone", "--", value("url"), value("directory")];
+        break;
+      case "remote_add":
+        args = ["remote", "add", remote(), value("url")];
+        break;
+      case "remote_edit":
+        args = ["remote", "set-url", ...flag("push_url") ? ["--push"] : [], remote(), value("url")];
+        break;
+      case "remote_remove":
+        args = ["remote", "remove", remote()];
+        break;
+      case "remote_prune":
+        args = ["remote", "prune", remote()];
+        break;
+      case "stage":
+        args = ["add", "--", ...paths];
+        break;
+      case "unstage": {
+        const head = await run(root, ["rev-parse", "--verify", "--quiet", "HEAD"]).catch((error) => {
+          if (error.code === 1) return "";
+          throw error;
+        });
+        args = head ? ["reset", "--", ...paths] : ["rm", "--cached", "--", ...paths];
+        break;
+      }
+      case "stage_all":
+        args = ["add", "-A", "--", "."];
+        break;
+      case "unstage_all": {
+        const head = await run(root, ["rev-parse", "--verify", "--quiet", "HEAD"]).catch((error) => {
+          if (error.code === 1) return "";
+          throw error;
+        });
+        args = head ? ["reset", "--", "."] : ["rm", "--cached", "-r", "--", "."];
+        break;
+      }
+      case "discard_file":
+        args = ["restore", "--worktree", "--", target];
+        break;
+      case "discard_changes": {
+        discard = await plan_discard_changes(run, root, context.paths, flag("include_untracked"));
+        args = discard.restore_paths.length ? ["checkout-index", "--force", "--index", "--", ...discard.restore_paths] : [];
+        break;
+      }
+      case "delete_untracked":
+        args = ["clean", "-f", "--", target];
+        break;
+      case "commit":
+        args = ["commit", ...sign, ...flag("amend") ? ["--amend"] : [], "-m", value("message")];
+        break;
+      case "continue":
+      case "abort":
+      case "skip":
+        if (!["merge", "rebase", "cherry-pick", "revert"].includes(context.operation)) throw new Error(git_graph_text("action.error.no_operation"));
+        if (context.operation === "merge" && id === "skip") throw new Error(git_graph_text("action.error.merge_cannot_skip"));
+        args = [context.operation, "--" + id];
+        break;
+      default:
+        throw new Error(git_graph_text("action.error.unregistered"));
+    }
+    if (args.some((arg) => arg.includes("\0"))) throw new Error(git_graph_text("action.error.invalid_git_argument"));
+    let preview2 = "git " + args.map((arg) => /\s/u.test(arg) ? JSON.stringify(arg) : arg).join(" ");
+    if (sync) preview2 = git_graph_text("action.preview.sync", {
+      local_branch: sync.target.local_branch,
+      remote_branch: "".concat(sync.target.remote, "/").concat(sync.target.remote_ref.slice(11)),
+      pull_command: preview2,
+      push_command: "git " + sync.push_args.map((arg) => /\s/u.test(arg) ? JSON.stringify(arg) : arg).join(" ")
+    });
+    if (discard) preview2 = discard_preview(discard, args);
+    if (["merge", "pull"].includes(id) && values.mode === "squash" && !flag("no_commit")) {
+      followup = { args: ["commit", ...sign, ...values.squash_message === "git" ? ["--no-edit"] : ["-m", "Merge '".concat(target || hash2 || value("branch"), "'")]], if_staged: true };
+    }
+    if (followup) preview2 += "\n\n" + (followup.if_staged ? git_graph_text("action.preview.if_staged") + "\n" : "") + "git " + followup.args.map((arg) => JSON.stringify(arg)).join(" ");
+    if (id === "clean") preview2 += "\n\n" + await run(root, args.map((arg) => arg === "-f" ? "-n" : arg));
+    if (id === "remote_prune") preview2 += "\n\n" + await run(root, [...args, "--dry-run"]);
+    if (todo) preview2 += "\n\n" + todo;
+    const file_guard = id === "delete_untracked" ? await run(root, ["hash-object", "--no-filters", "--", target]) : void 0;
+    return { action, args, preview: preview2, file_guard, fingerprint: await repository_fingerprint(run, root), context, todo, sync, discard, followup, worktree_guard: worktree_snapshot };
+  }
+  async function execute_git_action(run, plan, can_change_files, services2 = {}) {
+    const root = plan.context.root;
+    if (busy_repositories.has(root)) throw new Error(git_graph_text("action.error.busy"));
+    busy_repositories.add(root);
+    try {
+      if (plan.action.touches_files && !can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
+      if (await repository_fingerprint(run, root) !== plan.fingerprint) throw new Error(git_graph_text("action.error.repository_changed"));
+      if (plan.network_guard !== void 0 && await read_git_network_guard(run, root) !== plan.network_guard) throw new Error(git_graph_text("quick.target_changed"));
+      if (plan.worktree_guard !== void 0 && await worktree_guard(run, root, plan.action.id === "worktree_remove" ? plan.context.target : void 0) !== plan.worktree_guard) throw new Error(git_graph_text("action.error.repository_changed"));
+      if (plan.file_guard && await run(root, ["hash-object", "--no-filters", "--", plan.context.target]) !== plan.file_guard) throw new Error(git_graph_text("action.error.untracked_changed"));
+      if (plan.discard) {
+        const { restore_paths, untracked_paths, untracked_guards } = plan.discard;
+        if (untracked_paths.length && !services2.trash_files) throw new Error(git_graph_text("action.error.recycle_unavailable"));
+        const current_guards = await Promise.all(untracked_paths.map((file) => run(root, ["hash-object", "--no-filters", "--", file])));
+        if (current_guards.some((guard, index) => guard !== untracked_guards[index])) throw new Error(git_graph_text("action.error.untracked_changed"));
+        if (!can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
+        if (restore_paths.length) {
+          await run(root, plan.args);
+          await services2.restored_files?.(root, restore_paths);
+        }
+        try {
+          if (untracked_paths.length) {
+            if (!can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
+            await services2.trash_files(root, untracked_paths);
+          }
+        } catch (error) {
+          throw new Error(git_graph_text("action.error.trash_failed", { restored: restore_paths.length, error: String(error instanceof Error ? error.message : error) }));
+        }
+        return git_graph_text("action.result.discard", { restored: restore_paths.length, untracked: untracked_paths.length });
+      }
+      if (plan.sync) {
+        const guard = JSON.stringify(plan.sync.target);
+        if (JSON.stringify(await read_sync_target(run, root)) !== guard) throw new Error(git_graph_text("action.error.sync_target_changed"));
+        if (!can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
+        const pulled = await run(root, plan.args);
+        if (JSON.stringify(await read_sync_target(run, root)) !== guard) throw new Error(git_graph_text("action.error.sync_target_changed_after_pull"));
+        if (plan.network_guard !== void 0 && await read_git_network_guard(run, root) !== plan.network_guard) throw new Error(git_graph_text("quick.target_changed"));
+        const ahead = Number((await run(root, ["rev-list", "--count", "FETCH_HEAD..HEAD"])).trim());
+        if (!Number.isSafeInteger(ahead) || ahead < 0) throw new Error(git_graph_text("action.error.invalid_ahead_count"));
+        if (!ahead) return pulled + "\n" + git_graph_text("action.result.sync_no_push");
+        try {
+          return pulled + "\n" + await run(root, plan.sync.push_args);
+        } catch (error) {
+          throw new Error(git_graph_text("action.error.push_after_pull_failed", { error: String(error instanceof Error ? error.message : error) }));
+        }
+      }
+      if (plan.index_guard !== void 0 && await run(root, ["ls-files", "--stage", "-z", "--", plan.context.target]) !== plan.index_guard) throw new Error(git_graph_text("action.error.repository_changed"));
+      if (plan.action.touches_files && !can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
+      const result = await run(root, plan.args, { todo: plan.todo, stdin: plan.stdin });
+      if (plan.followup) {
+        try {
+          if (plan.followup.if_staged) {
+            if (!can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
+            const index_snapshot = await run(root, ["ls-files", "--stage", "-z"]);
+            const staged = await run(root, ["diff", "--cached", "--name-only", "-z"]);
+            if (!can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
+            if (await run(root, ["ls-files", "--stage", "-z"]) !== index_snapshot) throw new Error(git_graph_text("action.error.repository_changed"));
+            if (!staged) return result;
+            if (!can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
+          }
+          return result + "\n" + await run(root, plan.followup.args);
+        } catch (error) {
+          throw new Error(git_graph_text("action.error.followup_failed", { error: String(error instanceof Error ? error.message : error) }));
+        }
+      }
+      return result;
+    } finally {
+      busy_repositories.delete(root);
+    }
+  }
+
+  // src/git_graph_pull_request.ts
+  var pull_request_defaults = {
+    provider: "",
+    host: "",
+    source_remote: "",
+    destination_remote: "",
+    source_owner: "",
+    source_repository: "",
+    destination_owner: "",
+    destination_repository: "",
+    destination_project: "",
+    destination_branch: "main"
+  };
+  function pull_request_remote(remote) {
+    const address = /^[^/@\s]+@[^/:\s]+:/u.test(remote) ? remote.replace(/^[^@]+@([^:]+):/u, "https://$1/") : remote;
+    const url = parse_url(address);
+    if (!["http:", "https:", "ssh:"].includes(url.protocol)) throw new Error(git_graph_text("pr.error.remote_protocol"));
+    const parts = url.pathname.replace(/^\/|\/$/gu, "").replace(/\.git$/u, "").split("/").map(decode_segment);
+    if (parts.length < 2 || parts.some((part) => !part || part === "." || part === "..")) throw new Error(git_graph_text("pr.error.remote_repository"));
+    return {
+      host: "".concat(url.protocol === "ssh:" ? "https:" : url.protocol, "//").concat(url.hostname).concat(url.protocol !== "ssh:" && url.port ? ":" + url.port : ""),
+      owner: parts.slice(0, -1).join("/"),
+      repository: parts.at(-1),
+      provider: url.hostname === "bitbucket.org" ? "Bitbucket" : /gitlab/iu.test(url.hostname) ? "GitLab" : "GitHub"
+    };
+  }
+  function validate_pull_request_providers(value) {
+    const names = /* @__PURE__ */ new Set(["GitHub", "GitLab", "Bitbucket"]);
+    for (const item of value) {
+      if (!item || typeof item.name !== "string" || !item.name.trim() || names.has(item.name) || typeof item.template_url !== "string" || !/^(?:https?:\/\/|\$1\/)/u.test(item.template_url) || /\$(?![1-8])/u.test(item.template_url)) throw new Error(git_graph_text("pr.error.provider_template"));
+      names.add(item.name);
+    }
+  }
+  function create_pull_request_url(config, branch, providers4) {
+    if (!branch || !config.destination_branch) throw new Error(git_graph_text("pr.error.branches_required"));
+    const host = parse_url(config.host);
+    if (!["https:", "http:"].includes(host.protocol) || host.username || host.password || host.search || host.hash) throw new Error(git_graph_text("pr.error.host_invalid"));
+    const root = config.host.replace(/\/+$/u, "");
+    const owner3 = (value) => value.split("/").map(encodeURIComponent).join("/");
+    const fields = [
+      root,
+      owner3(config.source_owner),
+      encodeURIComponent(config.source_repository),
+      encodeURIComponent(branch),
+      owner3(config.destination_owner),
+      encodeURIComponent(config.destination_repository),
+      encodeURIComponent(config.destination_project),
+      encodeURIComponent(config.destination_branch)
+    ];
+    if ([config.source_owner, config.source_repository, config.destination_owner, config.destination_repository].some((value) => !value.trim())) throw new Error(git_graph_text("pr.error.repositories_required"));
+    let result;
+    if (config.provider === "GitHub") result = "".concat(root, "/").concat(fields[4], "/").concat(fields[5], "/compare/").concat(fields[7], "...").concat(fields[1], ":").concat(fields[3], "?expand=1");
+    else if (config.provider === "GitLab") {
+      const url2 = parse_url("".concat(root, "/").concat(fields[1], "/").concat(fields[2], "/-/merge_requests/new"));
+      url2.searchParams.set("merge_request[source_branch]", branch);
+      url2.searchParams.set("merge_request[target_branch]", config.destination_branch);
+      if (config.destination_project) url2.searchParams.set("merge_request[target_project_id]", config.destination_project);
+      result = url2.href;
+    } else if (config.provider === "Bitbucket") {
+      const url2 = parse_url("".concat(root, "/").concat(fields[1], "/").concat(fields[2], "/pull-requests/new"));
+      url2.searchParams.set("source", "".concat(config.source_owner, "/").concat(config.source_repository, "::").concat(branch));
+      url2.searchParams.set("dest", "".concat(config.destination_owner, "/").concat(config.destination_repository, "::").concat(config.destination_branch));
+      result = url2.href;
+    } else {
+      const provider = providers4.find((item) => item.name === config.provider);
+      if (!provider) throw new Error(git_graph_text("pr.error.provider_unavailable"));
+      result = provider.template_url.replace(/\$([1-8])/gu, (_2, index) => fields[Number(index) - 1]);
+    }
+    const url = parse_url(result);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error(git_graph_text("pr.error.url_invalid"));
+    return url.href;
+  }
+  function parse_url(value) {
+    try {
+      return new URL(value);
+    } catch {
+      throw new Error(git_graph_text("pr.error.address_invalid"));
+    }
+  }
+  function decode_segment(value) {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      throw new Error(git_graph_text("pr.error.address_invalid"));
+    }
+  }
+
+  // src/git_graph_settings.ts
+  var GRAPH_SETTINGS_KEY = "linux-note-git-graph:v2:";
+  var RETIRED_GRAPH_SETTING_KEYS = ["panel_ratio", "scm_integration"];
+  var graph_defaults = {
+    graph_style: "curved",
+    colors: ["#0085d9", "#d9008f", "#00d90a", "#d98500", "#a300d9", "#ff0000", "#00d9cc", "#e138e8", "#85d900", "#dc5b23", "#6f24d6", "#ffcc00"],
+    initial_count: 300,
+    page_count: 100,
+    auto_load: true,
+    order: "date",
+    first_parent: false,
+    show_remotes: true,
+    show_remote_heads: true,
+    show_tags: true,
+    tag_only_commits: true,
+    show_stashes: true,
+    show_changes: true,
+    show_progress: true,
+    show_untracked: true,
+    include_reflogs: false,
+    use_mailmap: false,
+    mute_merges: true,
+    mute_unreachable: false,
+    show_signature: false,
+    fetch_avatars: false,
+    date_type: "author",
+    date_format: "local",
+    column_widths: { subject: 300, author: 110, date: 145, hash: 80 },
+    details_location: "inline",
+    show_date: true,
+    show_author: true,
+    show_hash: true,
+    label_alignment: "normal",
+    history_always_show_actions: false,
+    auto_center: true,
+    file_view: "tree",
+    compact_folders: true,
+    combine_refs: true,
+    uncommitted_style: "connected",
+    inline_markdown: true,
+    branch_globs: [],
+    emoji: {},
+    reference_space: "none",
+    hidden_actions: [],
+    dialog_defaults: { merge: { mode: "no-ff", squash_message: "default" }, pull: { mode: "merge", squash_message: "default" }, rebase: { ignore_date: true }, stash_create: { untracked: true } },
+    history_toolbar_hidden: [],
+    history_shortcuts: {},
+    shortcuts: { find: "Mod+f", head: "Mod+h", refresh: "Mod+r", stash_next: "Mod+s", stash_previous: "Mod+Shift+s" },
+    on_load_head: false,
+    on_load_branch: false,
+    on_load_branches: [],
+    retain_context: true,
+    fetch_prune: false,
+    fetch_prune_tags: false,
+    sign_commits: false,
+    sign_tags: false,
+    pr_providers: [],
+    pr_config: structuredClone(pull_request_defaults),
+    tab_icon_theme: "colour",
+    issue_pattern: "#([0-9]+)",
+    issue_url: "",
+    pr_url: "",
+    pr_base: "main",
+    encoding: "utf-8",
+    git_path: "git",
+    terminal_shell: "",
+    new_tab_group: "active",
+    open_active_repo: true,
+    search_depth: 0,
+    repository_order: "path",
+    show_status_button: true,
+    file_menu_entry: true,
+    icon_color: "auto"
+  };
+  function settings_labels_for(locale) {
+    const label = (key4) => git_graph_text(key4, {}, locale);
+    return {
+      show_progress: label("progress.show"),
+      pr_providers: label("settings.label.pr_providers"),
+      pr_config: label("settings.label.pr_config"),
+      tab_icon_theme: label("settings.label.tab_icon_theme"),
+      history_toolbar_hidden: label("scm.toolbar_hidden"),
+      history_shortcuts: label("scm.toolbar_shortcuts"),
+      reference_space: label("settings.label.reference_space"),
+      graph_style: label("settings.label.graph_style"),
+      colors: label("settings.label.colors"),
+      initial_count: label("settings.label.initial_count"),
+      page_count: label("settings.label.page_count"),
+      auto_load: label("settings.label.auto_load"),
+      order: label("settings.label.order"),
+      first_parent: label("settings.label.first_parent"),
+      show_remotes: label("settings.label.show_remotes"),
+      show_remote_heads: label("settings.label.show_remote_heads"),
+      show_tags: label("settings.label.show_tags"),
+      tag_only_commits: label("settings.label.tag_only_commits"),
+      show_stashes: label("settings.label.show_stashes"),
+      show_changes: label("settings.label.show_changes"),
+      show_untracked: label("settings.label.show_untracked"),
+      include_reflogs: label("settings.label.include_reflogs"),
+      use_mailmap: label("settings.label.use_mailmap"),
+      mute_merges: label("settings.label.mute_merges"),
+      mute_unreachable: label("settings.label.mute_unreachable"),
+      show_signature: label("settings.label.show_signature"),
+      fetch_avatars: label("settings.label.fetch_avatars"),
+      date_type: label("settings.label.date_type"),
+      date_format: label("settings.label.date_format"),
+      column_widths: label("settings.label.column_widths"),
+      details_location: label("settings.label.details_location"),
+      show_date: label("graph.column.date"),
+      show_author: label("graph.column.author"),
+      show_hash: label("graph.column.commit"),
+      label_alignment: label("settings.label.label_alignment"),
+      history_always_show_actions: label("settings.label.history_always_show_actions"),
+      auto_center: label("settings.label.auto_center"),
+      file_view: label("settings.label.file_view"),
+      compact_folders: label("settings.label.compact_folders"),
+      combine_refs: label("settings.label.combine_refs"),
+      uncommitted_style: label("settings.label.uncommitted_style"),
+      inline_markdown: label("settings.label.inline_markdown"),
+      branch_globs: label("settings.label.branch_globs"),
+      emoji: label("settings.label.emoji"),
+      hidden_actions: label("settings.label.hidden_actions"),
+      dialog_defaults: label("settings.label.dialog_defaults"),
+      shortcuts: label("settings.label.shortcuts"),
+      on_load_head: label("settings.label.on_load_head"),
+      on_load_branch: label("settings.label.on_load_branch"),
+      on_load_branches: label("settings.label.on_load_branches"),
+      retain_context: label("settings.label.retain_context"),
+      fetch_prune: label("settings.label.fetch_prune"),
+      fetch_prune_tags: label("settings.label.fetch_prune_tags"),
+      sign_commits: label("settings.label.sign_commits"),
+      sign_tags: label("settings.label.sign_tags"),
+      issue_pattern: label("settings.label.issue_pattern"),
+      issue_url: label("settings.label.issue_url"),
+      pr_url: label("settings.label.pr_url"),
+      pr_base: label("settings.label.pr_base"),
+      encoding: label("settings.label.encoding"),
+      git_path: label("settings.label.git_path"),
+      terminal_shell: label("settings.label.terminal_shell"),
+      new_tab_group: label("settings.label.new_tab_group"),
+      open_active_repo: label("settings.label.open_active_repo"),
+      search_depth: label("settings.label.search_depth"),
+      repository_order: label("settings.label.repository_order"),
+      show_status_button: label("settings.label.show_status_button"),
+      file_menu_entry: label("settings.label.file_menu_entry"),
+      icon_color: label("settings.label.icon_color")
+    };
+  }
+  var settings_choices = { tab_icon_theme: ["colour", "grey"], reference_space: ["none", "-", "_"], details_location: ["inline", "docked"], label_alignment: ["normal", "split", "graph"], graph_style: ["curved", "straight"], order: ["topo", "date", "author-date"], date_type: ["author", "committer"], date_format: ["local", "date", "iso", "iso_date", "relative"], file_view: ["tree", "list"], uncommitted_style: ["connected", "head"], new_tab_group: ["active", "right", "down"], repository_order: ["name", "path", "recent"] };
+  var settings_choice_label_keys = {
+    tab_icon_theme: { colour: "settings.choice.tab_icon.colour", grey: "settings.choice.tab_icon.grey" },
+    details_location: { inline: "settings.choice.layout.inline", docked: "settings.choice.layout.docked" },
+    label_alignment: { normal: "settings.choice.layout.normal", split: "settings.choice.layout.left", graph: "settings.choice.layout.right" },
+    graph_style: { curved: "settings.choice.graph_style.curved", straight: "settings.choice.graph_style.straight" },
+    order: { topo: "settings.choice.order.topo", date: "settings.choice.order.date", "author-date": "settings.choice.order.author_date" },
+    date_type: { author: "settings.choice.date_type.author", committer: "settings.choice.date_type.committer" },
+    date_format: { date: "settings.choice.date_format.date", iso_date: "settings.choice.date_format.iso_date", local: "settings.choice.date_format.local", iso: "settings.choice.date_format.iso", relative: "settings.choice.date_format.relative" },
+    file_view: { tree: "settings.choice.file_view.tree", list: "settings.choice.file_view.list" },
+    uncommitted_style: { head: "settings.choice.uncommitted_style.row", connected: "settings.choice.uncommitted_style.connected" },
+    new_tab_group: { active: "settings.choice.new_tab_group.active", right: "settings.choice.new_tab_group.right", down: "settings.choice.new_tab_group.down" },
+    repository_order: { name: "settings.choice.repository_order.name", path: "settings.choice.repository_order.path", recent: "settings.choice.repository_order.recent" }
+  };
+  function settings_choice_label(key4, value, locale) {
+    const label_key = settings_choice_label_keys[key4]?.[value];
+    return label_key ? git_graph_text(label_key, {}, locale) : value;
+  }
+  function settings_choice_labels_for(locale) {
+    return Object.fromEntries(Object.entries(settings_choices).map(([key4, values]) => [
+      key4,
+      Object.fromEntries(values.map((value) => [value, settings_choice_label(key4, value, locale)]))
+    ]));
+  }
+  var settings_labels = settings_labels_for();
+  var settings_choice_labels = settings_choice_labels_for();
+  function validate_settings2(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(git_graph_text("settings.error.object_required"));
+    const result = structuredClone(graph_defaults);
+    for (const [key4, item] of Object.entries(value)) {
+      if (!Object.hasOwn(graph_defaults, key4)) throw new Error(git_graph_text("settings.error.unknown", { key: key4 }));
+      const expected = graph_defaults[key4];
+      if (typeof expected !== typeof item || Array.isArray(expected) !== Array.isArray(item) || item == null) throw new Error(git_graph_text("settings.error.invalid_type", { key: key4 }));
+      result[key4] = item;
+    }
+    for (const key4 of ["initial_count", "page_count", "search_depth"]) {
+      if (!Number.isInteger(result[key4]) || result[key4] < (key4 === "search_depth" ? 0 : 1) || result[key4] > (key4 === "search_depth" ? 5 : 2e3)) throw new Error(git_graph_text("settings.error.out_of_range", { key: key4 }));
+    }
+    for (const [key4, allowed] of Object.entries(settings_choices)) {
+      if (!allowed.includes(String(result[key4]))) throw new Error(git_graph_text("settings.error.invalid_choice", { key: key4 }));
+    }
+    if (!result.colors.length || result.colors.some((color) => !/^#[a-f\d]{6}$/iu.test(color))) throw new Error(git_graph_text("settings.error.invalid_colors"));
+    if (result.branch_globs.some((item) => !item || typeof item.name !== "string" || typeof item.glob !== "string")) throw new Error(git_graph_text("settings.error.invalid_branch_globs"));
+    validate_history_shortcuts(result.history_shortcuts);
+    if (result.history_toolbar_hidden.some((id) => !HISTORY_ACTION_IDS.includes(id))) throw new Error(git_graph_text("scm.invalid_toolbar"));
+    for (const key4 of ["hidden_actions", "on_load_branches"]) if (result[key4].some((item) => typeof item !== "string")) throw new Error(git_graph_text("settings.error.text_array", { key: key4 }));
+    for (const map of [result.emoji, result.shortcuts]) if (Object.values(map).some((item) => typeof item !== "string")) throw new Error(git_graph_text("settings.error.string_maps"));
+    for (const key4 of Object.keys(graph_defaults.shortcuts)) if (!Object.hasOwn(result.shortcuts, key4)) throw new Error(git_graph_text("settings.error.missing_shortcut", { key: key4 }));
+    for (const key4 of Object.keys(graph_defaults.column_widths)) if (!Object.hasOwn(result.column_widths, key4)) throw new Error(git_graph_text("settings.error.missing_column_width", { key: key4 }));
+    for (const item of Object.values(result.dialog_defaults)) if (!item || typeof item !== "object" || Array.isArray(item) || Object.values(item).some((value2) => typeof value2 !== "string" && typeof value2 !== "boolean")) throw new Error(git_graph_text("settings.error.invalid_dialog_defaults"));
+    const actions = graph_actions_for();
+    for (const [id, values] of Object.entries(result.dialog_defaults)) {
+      const action = actions.find((action2) => action2.id === (id === "reset_changes" ? "reset" : id));
+      for (const [name, value2] of Object.entries(values)) {
+        const field = action?.fields.find((field2) => field2.key === name);
+        if (field && (field.type === "boolean" ? typeof value2 !== "boolean" : field.type === "choice" ? !field.choices?.includes(String(value2)) : typeof value2 !== "string")) throw new Error(git_graph_text("settings.error.invalid_choice", { key: "dialog_defaults.".concat(id, ".").concat(name) }));
+      }
+    }
+    for (const width2 of Object.values(result.column_widths)) if (!Number.isFinite(width2) || width2 < 40 || width2 > 1500) throw new Error(git_graph_text("settings.error.invalid_column_width"));
+    validate_pull_request_providers(result.pr_providers);
+    if (Object.keys(pull_request_defaults).some((key4) => typeof result.pr_config[key4] !== "string")) throw new Error("PR integration fields must be strings.");
+    try {
+      new TextDecoder(result.encoding);
+    } catch {
+      throw new Error(git_graph_text("settings.error.invalid_encoding", { encoding: result.encoding }));
+    }
+    if (result.issue_pattern.length > 150) throw new Error(git_graph_text("settings.error.issue_pattern_too_long"));
+    try {
+      new RegExp(result.issue_pattern, "gu");
+    } catch {
+      throw new Error(git_graph_text("settings.error.invalid_issue_pattern"));
+    }
+    return result;
+  }
+  function load_graph_settings(storage, root) {
+    try {
+      const stored2 = JSON.parse(storage.getItem(GRAPH_SETTINGS_KEY + "settings:" + root) || "{}");
+      for (const key4 of RETIRED_GRAPH_SETTING_KEYS) delete stored2[key4];
+      return validate_settings2(stored2);
+    } catch {
+      return structuredClone(graph_defaults);
+    }
+  }
+  function load_reviews(storage, now = Date.now()) {
+    try {
+      return JSON.parse(storage.getItem(GRAPH_SETTINGS_KEY + "reviews") || "[]").filter((item) => item && typeof item.root === "string" && typeof item.from === "string" && typeof item.to === "string" && Array.isArray(item.reviewed) && item.reviewed.every((file) => typeof file === "string") && Number.isFinite(item.updated_at) && now - item.updated_at < 90 * 864e5);
+    } catch {
+      return [];
+    }
+  }
+  function save_reviews(storage, reviews) {
+    storage.setItem(GRAPH_SETTINGS_KEY + "reviews", JSON.stringify(reviews));
+  }
+  function glob_matches(pattern, value) {
+    const escaped = pattern.replace(/[.+^${}()|[\]\\]/gu, "\\$&").replace(/\*/gu, ".*").replace(/\?/gu, ".");
+    return new RegExp("^".concat(escaped, "$"), "u").test(value);
+  }
+
+  // src/workspace_git_ignore.ts
+  async function ignored_paths(run, cwd2, paths) {
+    const ignored = /* @__PURE__ */ new Set();
+    if (!paths.size) return ignored;
+    const stdin = [...paths.keys()].join("\0") + "\0";
+    const result = await run(cwd2, ["check-ignore", "-v", "-z", "--stdin"], { stdin });
+    const fields = result.split("\0");
+    for (let i = 0; i + 3 < fields.length; i += 4) {
+      const pattern = fields[i + 2], path2 = paths.get(fields[i + 3]);
+      if (path2 && pattern && !pattern.startsWith("!")) ignored.add(path2);
+    }
+    return ignored;
+  }
+  function explorer_runner(root) {
+    const runtime3 = window;
+    const executable = load_graph_settings(localStorage, root).git_path;
+    return create_git_runner({ child_process: runtime3.reqnode("child_process"), process: runtime3.reqnode("process") }, { executable });
+  }
+  function create_ignore_decorations(paint, make_runner = explorer_runner) {
+    let root = "", revision = 0, pending, active2;
+    let visible3 = /* @__PURE__ */ new Map();
+    const states = /* @__PURE__ */ new Map();
+    function cancel() {
+      revision++;
+      if (pending !== void 0) window.clearTimeout(pending);
+      pending = void 0;
+      active2?.cancel();
+      active2 = void 0;
+    }
+    async function check2(request) {
+      pending = void 0;
+      const groups = /* @__PURE__ */ new Map();
+      for (const [path2, { cwd: cwd2, relative: relative2 }] of visible3) {
+        if (states.has(path2)) continue;
+        let paths = groups.get(cwd2);
+        if (!paths) groups.set(cwd2, paths = /* @__PURE__ */ new Map());
+        paths.set(relative2, path2);
+      }
+      for (const [cwd2, paths] of groups) {
+        let ignored = /* @__PURE__ */ new Set();
+        try {
+          active2 ??= make_runner(root);
+          ignored = await ignored_paths(active2.run, cwd2, paths);
+        } catch {
+        }
+        if (request !== revision) return;
+        for (const path2 of paths.values()) {
+          states.set(path2, ignored.has(path2));
+          paint(path2, ignored.has(path2));
+        }
+      }
+      active2 = void 0;
+    }
+    function schedule() {
+      cancel();
+      const request = revision;
+      if (visible3.size) pending = window.setTimeout(() => void check2(request), 500);
+    }
+    function reset2() {
+      cancel();
+      visible3.clear();
+      states.clear();
+      root = "";
+    }
+    function update2(workspace, rows) {
+      if (workspace !== root) {
+        reset2();
+        root = workspace;
+      }
+      const changed2 = rows.size !== visible3.size || [...rows].some(([path2, item]) => visible3.get(path2)?.cwd !== item.cwd);
+      for (const path2 of states.keys()) {
+        if (rows.get(path2)?.cwd !== visible3.get(path2)?.cwd) states.delete(path2);
+      }
+      visible3 = rows;
+      for (const path2 of rows.keys()) if (states.has(path2)) paint(path2, states.get(path2));
+      if (changed2) schedule();
+    }
+    function invalidate2() {
+      states.clear();
+      schedule();
+    }
+    return { update: update2, invalidate: invalidate2, reset: reset2 };
+  }
+
   // src/workspace_progress.css
   var workspace_progress_default = "";
 
@@ -222288,6 +223687,10 @@ https://creativecommons.org/licenses/by/4.0/
     let root, selected_path = "", visible3 = false, disposed = false, generation = 0, serial2 = 0;
     let flat_nodes = [], render_frame = 0, reveal_request = 0;
     const display_ranges = /* @__PURE__ */ new Map();
+    const decorations = options2.selection ? void 0 : create_ignore_decorations((path2, ignored) => {
+      const node = nodes.get(path2);
+      if (node) row_views.get(node)?.label.classList.toggle("is-git-ignored", ignored);
+    });
     let sticky_nodes = /* @__PURE__ */ new Map();
     let edit_dismissal;
     let rename_state;
@@ -222425,6 +223828,7 @@ https://creativecommons.org/licenses/by/4.0/
     function watch(node) {
       if (options2.selection || !visible3 || disposed || !node.expanded && !node.compact_parent || node.watcher) return;
       const stop = directories.service.subscribe(options2.context_root(), (change) => {
+        if (node === root && change.path && /(?:^|[\\/])(?:\.gitignore|\.git(?:[\\/](?:index|info[\\/]exclude))?)$/iu.test(change.path)) decorations?.invalidate();
         if (!change.names || change.source === container || change.directory && change.directory !== node.path) return;
         if (node.refresh_timer) window.clearTimeout(node.refresh_timer);
         node.refresh_timer = window.setTimeout(() => {
@@ -222497,6 +223901,19 @@ https://creativecommons.org/licenses/by/4.0/
         if (position2 < offset) break;
       }
       return result;
+    }
+    function decorate_names(shown) {
+      if (!decorations || !root || !visible3 || disposed) return;
+      const rows = /* @__PURE__ */ new Map();
+      for (const node of shown) {
+        let parent = node.parent;
+        while (parent && parent !== root && !parent.link && !nodes.has(path_api.join(parent.path, ".git"))) parent = parent.parent;
+        if (!parent || parent.link) continue;
+        const relative2 = path_api.relative(parent.path, node.path).split(path_api.sep).join("/");
+        if (relative2 === ".git" || relative2.startsWith(".git/")) continue;
+        rows.set(node.path, { cwd: parent.path, relative: "./" + relative2 });
+      }
+      decorations.update(root.path, rows);
     }
     function render3() {
       if (disposed || render_frame) return;
@@ -222615,6 +224032,7 @@ https://creativecommons.org/licenses/by/4.0/
           const position2 = sticky_position === void 0 ? normal_index++ : sticky_index++;
           if (parent.children[position2] !== row) parent.insertBefore(row, parent.children[position2] || null);
         }
+        decorate_names(shown);
         if (focused_input?.isConnected && document.activeElement !== focused_input) {
           focused_input.focus({ preventScroll: true });
           focused_input.setSelectionRange(selection[0], selection[1]);
@@ -223043,6 +224461,7 @@ https://creativecommons.org/licenses/by/4.0/
       const requested = options2.context_root();
       if (!requested || !path_api.isAbsolute(requested)) {
         drag.reset();
+        decorations?.reset();
         if (root) {
           generation++;
           close_branch(root, true);
@@ -223060,11 +224479,13 @@ https://creativecommons.org/licenses/by/4.0/
       const file_path = path_api.normalize(requested);
       if (root?.path === file_path) {
         if (force) {
+          decorations?.invalidate();
           set_status("");
           await load_children(root, true);
         }
         return;
       }
+      decorations?.reset();
       generation++;
       operation_error = "";
       drag.reset();
@@ -223087,6 +224508,7 @@ https://creativecommons.org/licenses/by/4.0/
     async function refresh() {
       await sync_root();
       if (!root) return;
+      decorations?.invalidate();
       const expanded2 = [...nodes.values()].filter((node) => node.directory && (node.expanded || node.compact_parent));
       for (const node of expanded2) if (!disposed && nodes.get(node.path) === node) await load_children(node, true);
     }
@@ -223151,6 +224573,7 @@ https://creativecommons.org/licenses/by/4.0/
     async function set_visible(value) {
       visible3 = value;
       if (!value) {
+        decorations?.reset();
         drag.reset();
         if (!rename_state?.busy) {
           cancel_edit();
@@ -223161,6 +224584,7 @@ https://creativecommons.org/licenses/by/4.0/
       }
       await sync_root();
       if (root) watch_visible(root);
+      render3();
     }
     async function replay_history(redo) {
       if (!root || operation_busy() || rename_state || !options2.replay_file_history) return;
@@ -223297,6 +224721,7 @@ https://creativecommons.org/licenses/by/4.0/
       }));
     }
     function dispose2() {
+      decorations?.reset();
       drag.dispose();
       file_icon_style.remove();
       selection_model.dispose();
@@ -227398,1021 +228823,6 @@ https://creativecommons.org/licenses/by/4.0/
     return dispose2;
   }
 
-  // src/git_scm_data.ts
-  function parse_branch_status(source) {
-    const status2 = { branch: "", head: "", upstream: "", ahead: 0, behind: 0, dirty: false };
-    const records = source.split("\0");
-    for (let index = 0; index < records.length; index++) {
-      const record = records[index];
-      if (record.startsWith("# branch.head ")) status2.branch = record.slice(14);
-      else if (record.startsWith("# branch.oid ")) status2.head = record.slice(13);
-      else if (record.startsWith("# branch.upstream ")) status2.upstream = record.slice(18);
-      else if (record.startsWith("# branch.ab ")) {
-        const counts = /^# branch\.ab \+(\d+) -(\d+)$/u.exec(record);
-        if (counts) {
-          status2.ahead = Number(counts[1]);
-          status2.behind = Number(counts[2]);
-        }
-      } else if (/^[12u?] /u.test(record)) {
-        status2.dirty = true;
-        if (record.startsWith("2 ")) index++;
-      }
-    }
-    return status2;
-  }
-  async function read_branch_status(run, root) {
-    let headers = "", dirty = false, rename = false;
-    await read_git_records(run, root, ["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=normal"], (record) => {
-      if (rename) {
-        rename = false;
-        return;
-      }
-      if (record.startsWith("# branch.")) headers += record + "\0";
-      else if (/^[12u?] /u.test(record)) {
-        dirty = true;
-        rename = record.startsWith("2 ");
-      }
-    });
-    return { ...parse_branch_status(headers), dirty };
-  }
-  var optional = async (run, root, args) => run(root, args).then((value) => value.trim()).catch((error) => {
-    if (error.code === 1) return "";
-    throw error;
-  });
-  async function read_scm_tracking(run, root, branch, head, refs) {
-    const result = { upstream: "", upstream_hash: "", remote: "", remote_ref: "", base: "", base_hash: "", ahead: 0, behind: 0 };
-    if (!branch || !head) return result;
-    const read_upstream = async (name) => {
-      const ref = "refs/heads/" + name;
-      const source = await run(root, ["for-each-ref", "--format=%(refname)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)", ref]);
-      return source.trimEnd().split("\n").find((line) => line.split("\0")[0] === ref)?.split("\0");
-    };
-    const parts = await read_upstream(branch);
-    if (parts?.[1]) {
-      result.upstream = parts[1];
-      result.remote = parts[2];
-      result.remote_ref = parts[3];
-      result.upstream_hash = refs.find((ref) => ref.name === result.upstream)?.hash || "";
-    }
-    if (result.upstream_hash) {
-      const counts = (await run(root, ["rev-list", "--left-right", "--count", "".concat(head, "...").concat(result.upstream_hash), "--"])).trim().split(/\s+/u).map(Number);
-      if (counts.length === 2 && counts.every(Number.isSafeInteger)) {
-        [result.ahead, result.behind] = counts;
-      }
-    }
-    if (result.ahead || result.behind) result.merge_base = await optional(run, root, ["merge-base", head, result.upstream_hash]);
-    const remote_ref = (name) => refs.find((ref) => ref.name.startsWith("refs/remotes/") && ref.name === (name.startsWith("refs/") ? name : "refs/remotes/" + name));
-    let base = remote_ref(await optional(run, root, ["config", "--get", "branch.".concat(branch, ".vscode-merge-base")]));
-    if (!base) {
-      const reflog = await run(root, ["reflog", "show", "--format=%gs", "refs/heads/" + branch, "--"]);
-      const created = reflog.split("\n").filter((line) => line.startsWith("branch: Created from "));
-      if (created.length === 1) {
-        let source = created[0].slice(21).trim();
-        if (source === "HEAD") {
-          const movements = (await run(root, ["reflog", "show", "--format=%gs", "HEAD", "--"])).split("\n").filter((line) => line.startsWith("checkout: moving from ") && line.endsWith(" to " + branch));
-          source = movements.at(-1)?.slice(22, -4 - branch.length) || "";
-        }
-        base = remote_ref(source);
-        if (!base && source && source !== branch && refs.some((ref) => ref.name === "refs/heads/" + source)) {
-          const upstream = await read_upstream(source);
-          base = remote_ref(upstream?.[1] || "");
-        }
-      }
-    }
-    if (!base) {
-      const remote = result.remote && result.remote !== "." ? result.remote : "origin";
-      const default_ref = await optional(run, root, ["symbolic-ref", "--quiet", "refs/remotes/".concat(remote, "/HEAD")]);
-      base = refs.find((ref) => ref.name === default_ref);
-    }
-    if (base && base.name !== result.upstream) {
-      result.base = base.name;
-      result.base_hash = base.hash;
-    }
-    return result;
-  }
-  function parse_worktrees(source) {
-    const result = [];
-    let entry;
-    for (const record of source.split("\0")) {
-      if (record.startsWith("worktree ")) {
-        entry = { path: record.slice(9), head: "", branch: "", locked: false, prunable: false, bare: false, main: result.length === 0 };
-        result.push(entry);
-      } else if (entry) {
-        if (record.startsWith("HEAD ")) entry.head = record.slice(5);
-        else if (record.startsWith("branch ")) entry.branch = record.slice(7);
-        else if (/^locked(?: |$)/u.test(record)) entry.locked = true;
-        else if (/^prunable(?: |$)/u.test(record)) entry.prunable = true;
-        else if (record === "bare") entry.bare = true;
-      }
-    }
-    return result;
-  }
-  var read_worktrees = async (run, root) => parse_worktrees(await run(root, ["worktree", "list", "--porcelain", "-z"]));
-  var HISTORY_ACTION_IDS = ["branches", "head", "fetch", "pull", "push", "refresh"];
-  function validate_history_shortcuts(value) {
-    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(git_graph_text("scm.invalid_shortcut"));
-    const used = /* @__PURE__ */ new Set();
-    for (const [id, key4] of Object.entries(value)) {
-      if (!HISTORY_ACTION_IDS.includes(id) || typeof key4 !== "string") throw new Error(git_graph_text("scm.invalid_shortcut"));
-      if (!key4) continue;
-      const parts = key4.toLowerCase().split("+");
-      const modifiers = parts.slice(0, -1);
-      if (!/^(?:[a-z0-9]|f(?:[1-9]|1[0-2]))$/u.test(parts.at(-1)) || modifiers.some((part) => !["mod", "alt", "shift"].includes(part)) || new Set(modifiers).size !== modifiers.length || !modifiers.includes("mod") && !modifiers.includes("alt") && !/^f\d+$/u.test(parts.at(-1))) throw new Error(git_graph_text("scm.invalid_shortcut"));
-      const normalized2 = [...modifiers.sort(), parts.at(-1)].join("+");
-      if (used.has(normalized2)) throw new Error(git_graph_text("scm.duplicate_shortcut"));
-      used.add(normalized2);
-    }
-    return value;
-  }
-
-  // src/git_remote_data.ts
-  var optional2 = async (run, root, args) => run(root, args).catch((error) => {
-    if (error.code === 1) return "";
-    throw error;
-  });
-  async function read_git_network_guard(run, root) {
-    const [branch, config] = await Promise.all([
-      optional2(run, root, ["symbolic-ref", "--quiet", "HEAD"]),
-      optional2(run, root, ["config", "--null", "--get-regexp", "^(remote|branch|push|pull|fetch|url)\\."])
-    ]);
-    return JSON.stringify([branch, config]);
-  }
-  async function read_git_network_state(run, root, selected_branch) {
-    const [guard, head, names] = await Promise.all([
-      read_git_network_guard(run, root),
-      optional2(run, root, ["rev-parse", "--verify", "--quiet", "HEAD"]),
-      run(root, ["remote"])
-    ]);
-    const [branch_ref, raw_config] = JSON.parse(guard);
-    const branch = selected_branch ?? branch_ref.trim().replace(/^refs\/heads\//u, "");
-    if (selected_branch !== void 0) await run(root, ["check-ref-format", "refs/heads/" + selected_branch]);
-    const config = /* @__PURE__ */ new Map();
-    for (const entry of raw_config.split("\0")) {
-      if (!entry) continue;
-      const separator2 = entry.indexOf("\n");
-      const key4 = separator2 < 0 ? entry : entry.slice(0, separator2), values = config.get(key4) || [];
-      values.push(separator2 < 0 ? "true" : entry.slice(separator2 + 1));
-      config.set(key4, values);
-    }
-    const remotes = await Promise.all(names.trim().split(/\r?\n/u).filter(Boolean).map(async (name) => ({
-      name,
-      fetch: (await run(root, ["remote", "get-url", "--all", name])).trim(),
-      push: (await run(root, ["remote", "get-url", "--push", "--all", name])).trim()
-    })));
-    const ref = branch ? "refs/heads/" + branch : "";
-    const refs = ref ? await run(root, ["for-each-ref", "--format=%(refname)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(objectname)", ref]) : "";
-    const parts = refs.trimEnd().split("\n").find((line) => line.split("\0")[0] === ref)?.split("\0");
-    return { branch, branch_hash: parts?.[4] || "", head: head.trim(), guard, config, remotes, upstream: parts?.[1] || "", upstream_remote: parts?.[2] || "", upstream_ref: parts?.[3] || "" };
-  }
-  var git_network_config = (state, key4) => state.config.get(key4)?.at(-1) || "";
-  async function resolve_git_remote_ref(run, root, remotes, target) {
-    const match2 = remotes.filter((remote) => target === remote.name || target.startsWith(remote.name + "/")).sort((a, b2) => b2.name.length - a.name.length)[0];
-    if (!match2) return void 0;
-    let branch = target === match2.name ? "" : target.slice(match2.name.length + 1);
-    if (branch === "HEAD") {
-      const ref = (await optional2(run, root, ["symbolic-ref", "--quiet", "refs/remotes/" + target])).trim();
-      if (ref.startsWith("refs/remotes/" + match2.name + "/")) branch = ref.slice(("refs/remotes/" + match2.name + "/").length);
-    }
-    if (branch) await run(root, ["check-ref-format", "--branch", branch]);
-    return { remote: match2.name, branch };
-  }
-
-  // src/git_worktrees.ts
-  var normalized = (path2) => /^[a-z]:/iu.test(path2) ? path2.replace(/\\/gu, "/").replace(/\/$/u, "").toLowerCase() : path2.replace(/\/$/u, "");
-  async function worktree_guard(run, root, target) {
-    const entries3 = await read_worktrees(run, root);
-    if (target) {
-      const entry = entries3.find((entry2) => normalized(entry2.path) === normalized(target));
-      const current2 = (await run(root, ["rev-parse", "--show-toplevel"])).trimEnd();
-      if (!entry || entry.main || entry.bare || entry.locked || entry.prunable || normalized(entry.path) === normalized(current2)) throw new Error(git_graph_text("scm.worktree_protected"));
-      if (await run(entry.path, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored"])) throw new Error(git_graph_text("scm.worktree_dirty"));
-    }
-    return JSON.stringify(entries3);
-  }
-
-  // src/git_graph_actions.ts
-  function graph_actions_for(locale) {
-    const label = (key4) => git_graph_text(key4, {}, locale);
-    const field = (key4, title2, optional3 = false) => ({ key: key4, title: label(title2), optional: optional3 });
-    const check2 = (key4, title2, initial = false) => ({ key: key4, title: label(title2), type: "boolean", initial });
-    const choice = (key4, title2, choices) => ({
-      key: key4,
-      title: label(title2),
-      type: "choice",
-      choices,
-      choice_labels: Object.fromEntries(choices.map((value) => [value, graph_action_choice_label(value, locale)])),
-      initial: choices[0]
-    });
-    const remote = field("remote", "action.field.remote");
-    const branch = field("branch", "action.field.branch");
-    return [
-      { id: "branch_create", title: label("action.title.branch_create"), targets: ["commit", "branch", "tag"], fields: [branch, check2("checkout", "action.field.checkout")], touches_files: true },
-      { id: "branch_checkout", title: label("action.title.branch_checkout"), targets: ["branch"], fields: [], touches_files: true },
-      { id: "remote_checkout", title: label("action.title.remote_checkout"), targets: ["remote"], fields: [branch], touches_files: true },
-      { id: "branch_rename", title: label("action.title.branch_rename"), targets: ["branch"], fields: [branch] },
-      { id: "branch_delete", title: label("action.title.branch_delete"), targets: ["branch"], fields: [check2("force", "action.field.force_delete")], destructive: label("action.warning.branch_delete") },
-      { id: "remote_branch_delete", title: label("action.title.remote_branch_delete"), targets: ["remote"], fields: [remote, branch], destructive: label("action.warning.remote_branch_delete") },
-      { id: "branch_fetch", title: label("action.title.branch_fetch"), targets: ["branch", "remote"], fields: [remote, field("source", "action.field.remote_source"), branch, check2("force", "action.field.force_fetch")] },
-      { id: "merge", title: label("action.title.merge"), targets: ["commit", "branch", "remote"], fields: [choice("mode", "action.field.merge_mode", ["normal", "no-ff", "ff-only", "squash"]), check2("no_commit", "action.field.defer_commit"), choice("squash_message", "action.field.squash_message", ["default", "git"])], touches_files: true },
-      { id: "rebase", title: label("action.title.rebase"), targets: ["commit", "branch", "remote"], fields: [check2("preserve_merges", "action.field.preserve_merges"), check2("ignore_date", "action.field.ignore_date"), check2("interactive", "action.field.interactive"), field("todo", "action.field.rebase_todo", true)], touches_files: true, destructive: label("action.warning.rebase") },
-      { id: "reset", title: label("action.title.reset"), targets: ["commit", "branch", "tag", "changes"], fields: [choice("mode", "action.field.reset_mode", ["mixed", "soft", "hard"])], touches_files: true, destructive: label("action.warning.reset") },
-      { id: "commit_checkout", title: label("action.title.commit_checkout"), targets: ["commit", "tag"], fields: [], touches_files: true },
-      { id: "cherry_pick", title: label("action.title.cherry_pick"), targets: ["commit"], fields: [check2("no_commit", "action.field.apply_only"), check2("record_origin", "action.field.record_origin"), field("mainline", "action.field.mainline", true)], touches_files: true },
-      { id: "revert", title: label("action.title.revert"), targets: ["commit"], fields: [check2("no_commit", "action.field.apply_only"), field("mainline", "action.field.mainline", true)], touches_files: true },
-      { id: "drop", title: label("action.title.drop"), targets: ["commit"], fields: [], touches_files: true, destructive: label("action.warning.drop") },
-      { id: "tag_add", title: label("action.title.tag_add"), targets: ["commit", "branch"], fields: [field("tag", "action.field.tag"), choice("tag_type", "action.field.tag_type", ["annotated", "lightweight"]), field("message", "action.field.tag_message", true), check2("sign", "action.field.sign_tag"), check2("push", "action.field.push_tag"), field("remote", "action.field.remote", true)] },
-      { id: "tag_delete", title: label("action.title.tag_delete"), targets: ["tag"], fields: [], destructive: label("action.warning.tag_delete") },
-      { id: "tag_push", title: label("action.title.tag_push"), targets: ["tag"], fields: [remote] },
-      { id: "fetch", title: label("action.title.fetch"), targets: ["repository", "remote"], fields: [field("remote", "action.field.fetch_remote_optional", true), check2("prune", "action.field.prune"), check2("prune_tags", "action.field.prune_tags")] },
-      { id: "pull", title: label("action.title.pull"), targets: ["repository", "branch", "remote"], fields: [remote, branch, choice("mode", "action.field.pull_mode", ["ff-only", "merge", "rebase", "no-ff", "squash"]), choice("squash_message", "action.field.squash_message", ["default", "git"])], touches_files: true },
-      { id: "sync", title: label("action.title.sync"), targets: ["repository"], fields: [choice("mode", "action.field.sync_mode", ["merge", "rebase", "ff-only"])], touches_files: true },
-      { id: "push", title: label("action.title.push"), targets: ["repository", "branch"], fields: [remote, branch, field("remote_branch", "scm.remote_branch", true), check2("upstream", "action.field.set_upstream"), check2("force_lease", "action.field.force_with_lease")], destructive: label("action.warning.push") },
-      { id: "stash_create", title: label("action.title.stash_create"), targets: ["changes", "repository"], fields: [field("message", "action.field.message_optional", true), check2("untracked", "action.field.include_untracked"), check2("keep_index", "action.field.keep_index")], touches_files: true },
-      { id: "stash_apply", title: label("action.title.stash_apply"), targets: ["stash"], fields: [check2("index", "action.field.restore_index")], touches_files: true },
-      { id: "stash_pop", title: label("action.title.stash_pop"), targets: ["stash"], fields: [check2("index", "action.field.restore_index")], touches_files: true },
-      { id: "stash_drop", title: label("action.title.stash_drop"), targets: ["stash"], fields: [], destructive: label("action.warning.stash_drop") },
-      { id: "stash_branch", title: label("action.title.stash_branch"), targets: ["stash"], fields: [branch], touches_files: true },
-      { id: "clean", title: label("action.title.clean"), targets: ["changes"], fields: [check2("directories", "action.field.clean_directories"), check2("ignored", "action.field.clean_ignored")], touches_files: true, destructive: label("action.warning.clean") },
-      { id: "worktree_add", title: label("scm.worktree_add"), targets: ["repository"], fields: [field("directory", "action.field.target_directory"), field("branch", "scm.worktree_new_branch", true)] },
-      { id: "worktree_remove", title: label("scm.worktree_remove"), targets: ["worktree"], fields: [], touches_files: true, destructive: label("scm.worktree_remove_warning") },
-      { id: "clone", title: label("action.title.clone"), targets: ["repository"], fields: [field("url", "action.field.repository_url"), field("directory", "action.field.target_directory")] },
-      { id: "remote_add", title: label("action.title.remote_add"), targets: ["repository"], fields: [remote, field("url", "action.field.remote_url")] },
-      { id: "remote_edit", title: label("action.title.remote_edit"), targets: ["repository"], fields: [remote, field("url", "action.field.remote_url"), check2("push_url", "action.field.push_url")] },
-      { id: "remote_remove", title: label("action.title.remote_remove"), targets: ["repository"], fields: [remote], destructive: label("action.warning.remote_remove") },
-      { id: "remote_prune", title: label("action.title.remote_prune"), targets: ["repository"], fields: [remote], destructive: label("action.warning.remote_prune") },
-      { id: "stage", title: label("action.title.stage"), targets: ["file"], fields: [] },
-      { id: "unstage", title: label("action.title.unstage"), targets: ["file"], fields: [] },
-      { id: "stage_all", title: label("action.title.stage_all"), targets: ["changes", "repository"], fields: [] },
-      { id: "unstage_all", title: label("action.title.unstage_all"), targets: ["changes", "repository"], fields: [] },
-      { id: "discard_file", title: label("action.title.discard_file"), targets: ["file"], fields: [], touches_files: true, destructive: label("action.warning.discard_file") },
-      { id: "discard_changes", title: label("action.title.discard_changes"), targets: ["changes"], fields: [check2("include_untracked", "action.field.discard_untracked", true)], touches_files: true, destructive: label("action.warning.discard_changes") },
-      { id: "delete_untracked", title: label("action.title.delete_untracked"), targets: ["file"], fields: [], touches_files: true, destructive: label("action.warning.delete_untracked") },
-      { id: "commit", title: label("action.title.commit"), targets: ["changes"], fields: [field("message", "action.field.commit_message"), check2("amend", "action.field.amend")], destructive: label("action.warning.commit") },
-      { id: "continue", title: label("action.title.continue"), targets: ["repository"], fields: [], touches_files: true },
-      { id: "abort", title: label("action.title.abort"), targets: ["repository"], fields: [], touches_files: true },
-      { id: "skip", title: label("action.title.skip"), targets: ["repository"], fields: [], touches_files: true }
-    ];
-  }
-  var action_choice_label_keys = {
-    annotated: "action.choice.annotated",
-    lightweight: "action.choice.lightweight",
-    default: "action.choice.default",
-    git: "action.choice.git",
-    normal: "action.choice.normal",
-    "no-ff": "action.choice.no_ff",
-    "ff-only": "action.choice.ff_only",
-    squash: "action.choice.squash",
-    mixed: "action.choice.mixed",
-    soft: "action.choice.soft",
-    hard: "action.choice.hard",
-    merge: "action.choice.merge",
-    rebase: "action.choice.rebase"
-  };
-  function graph_action_choice_label(value, locale) {
-    const key4 = action_choice_label_keys[value];
-    return key4 ? git_graph_text(key4, {}, locale) : value;
-  }
-  var graph_actions = graph_actions_for();
-  var busy_repositories = /* @__PURE__ */ new Set();
-  var text_value = (value, name, required = true) => {
-    const normalized2 = typeof value === "string" ? value.trim() : "";
-    if (required && !normalized2 || /[\0\r\n]/u.test(normalized2) || normalized2.startsWith("-")) throw new Error(git_graph_text("action.error.invalid_value", { name }));
-    return normalized2;
-  };
-  async function valid_ref(run, root, value, tag3 = false) {
-    const name = text_value(value, git_graph_text(tag3 ? "action.label.tag_name" : "action.label.branch_name"));
-    await run(root, ["check-ref-format", ...tag3 ? ["refs/tags/".concat(name)] : ["--branch", name]]);
-    return name;
-  }
-  async function read_sync_target(run, root) {
-    const local_branch = (await run(root, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(() => "")).trim();
-    if (!local_branch) throw new Error(git_graph_text("action.error.detached_sync"));
-    const ref = "refs/heads/" + local_branch;
-    const source = await run(root, ["for-each-ref", "--format=%(refname)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)", ref]);
-    const parts = source.trimEnd().split("\n").find((line) => line.split("\0")[0] === ref)?.split("\0");
-    if (!parts?.[1] || !parts[2] || !parts[3]?.startsWith("refs/heads/")) throw new Error(git_graph_text("action.error.missing_upstream"));
-    const remote_urls = parts[2] === "." ? "." : JSON.stringify(await Promise.all([
-      run(root, ["remote", "get-url", "--all", parts[2]]),
-      run(root, ["remote", "get-url", "--push", "--all", parts[2]])
-    ]));
-    return { local_branch, upstream_ref: parts[1], remote: parts[2], remote_ref: parts[3], remote_urls };
-  }
-  async function plan_discard_changes(run, root, paths, include_untracked) {
-    if (!paths?.length || paths.some((file) => !file || file.includes("\0") || /^(?:[a-z]:|[\\/])/iu.test(file) || file.split(/[\\/]/u).some((part) => !part || part === "." || part === ".." || part.toLowerCase() === ".git"))) throw new Error(git_graph_text("action.error.discard_paths"));
-    const selected = [...new Set(paths)];
-    const [index, working, untracked] = await Promise.all([
-      run(root, ["ls-files", "--stage", "-z", "--", ...selected]),
-      run(root, ["diff", "--name-status", "--no-renames", "--no-ext-diff", "--no-textconv", "-z", "--", ...selected]),
-      run(root, ["ls-files", "--others", "--exclude-standard", "-z", "--", ...selected])
-    ]);
-    const entries3 = /* @__PURE__ */ new Map();
-    for (const record of index.split("\0").filter(Boolean)) {
-      const tab = record.indexOf("	");
-      const file = record.slice(tab + 1);
-      entries3.set(file, [...entries3.get(file) || [], record.slice(0, tab)]);
-    }
-    const changed2 = /* @__PURE__ */ new Map();
-    const records = working.split("\0");
-    for (let index2 = 0; index2 + 1 < records.length; index2 += 2) changed2.set(records[index2 + 1], records[index2]);
-    const others = new Set(untracked.split("\0"));
-    const restore_paths = [];
-    const deleted_paths = [];
-    const untracked_paths = [];
-    for (const file of selected) {
-      const stages = entries3.get(file);
-      if (stages) {
-        if (stages.length !== 1 || !stages[0].endsWith(" 0")) throw new Error(git_graph_text("action.error.unresolved_conflict", { file: JSON.stringify(file) }));
-        if (stages[0].startsWith("160000 ")) throw new Error(git_graph_text("action.error.submodule", { file: JSON.stringify(file) }));
-        if (!changed2.has(file)) throw new Error(git_graph_text("action.error.no_unstaged_changes", { file: JSON.stringify(file) }));
-        restore_paths.push(file);
-        if (changed2.get(file) === "D") deleted_paths.push(file);
-      } else if (others.has(file)) {
-        if (include_untracked) untracked_paths.push(file);
-      } else throw new Error(git_graph_text("action.error.file_state_changed", { file: JSON.stringify(file) }));
-    }
-    if (!restore_paths.length && !untracked_paths.length) throw new Error(git_graph_text("action.error.nothing_to_discard"));
-    const untracked_guards = await Promise.all(untracked_paths.map((file) => run(root, ["hash-object", "--no-filters", "--", file])));
-    return { restore_paths, deleted_paths, untracked_paths, untracked_guards };
-  }
-  function discard_preview(discard, args) {
-    return git_graph_text("action.preview.discard", {
-      restore_count: discard.restore_paths.length,
-      restore_lines: discard.restore_paths.map((file) => git_graph_text("action.preview.restore_file", { file: JSON.stringify(file) })).join("\n"),
-      untracked_count: discard.untracked_paths.length,
-      untracked_lines: discard.untracked_paths.map((file) => git_graph_text("action.preview.recycle_file", { file: JSON.stringify(file) })).join("\n"),
-      command: args.length ? "\n\ngit " + args.map((arg) => /\s/u.test(arg) ? JSON.stringify(arg) : arg).join(" ") : ""
-    });
-  }
-  function select_discard_scope(plan, scope) {
-    if (plan.action.id !== "discard_changes" || !plan.discard || scope !== "tracked" && scope !== "all") throw new Error(git_graph_text("action.error.unknown_action"));
-    const discard = {
-      restore_paths: [...plan.discard.restore_paths],
-      deleted_paths: [...plan.discard.deleted_paths],
-      untracked_paths: scope === "all" ? [...plan.discard.untracked_paths] : [],
-      untracked_guards: scope === "all" ? [...plan.discard.untracked_guards] : []
-    };
-    if (!discard.restore_paths.length && !discard.untracked_paths.length) throw new Error(git_graph_text("action.error.nothing_to_discard"));
-    const args = [...plan.args];
-    return { ...plan, args, discard, preview: discard_preview(discard, args) };
-  }
-  async function repository_fingerprint(run, root) {
-    const [head, status2, refs, working, staged, remotes] = await Promise.all([
-      run(root, ["rev-parse", "--verify", "--quiet", "HEAD"]).catch((error) => {
-        if (error.code === 1) return "unborn";
-        throw error;
-      }),
-      run(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]),
-      run(root, ["for-each-ref", "--format=%(refname) %(objectname)"]),
-      run(root, ["diff", "--binary", "--no-ext-diff", "--no-textconv", "--"]),
-      run(root, ["diff", "--cached", "--binary", "--no-ext-diff", "--no-textconv", "--"]),
-      run(root, ["remote", "-v"])
-    ]);
-    return JSON.stringify([head, status2, refs, working, staged, remotes]);
-  }
-  async function plan_git_action(run, id, context, values) {
-    const action = graph_actions_for().find((item) => item.id === id);
-    if (!action) throw new Error(git_graph_text("action.error.unknown_action"));
-    for (const item of action.fields) {
-      const value2 = values[item.key];
-      if (item.type === "choice" && !item.choices?.includes(String(value2))) throw new Error(git_graph_text("action.error.invalid_option", { field: item.title }));
-      if (item.type === "boolean" && typeof value2 !== "boolean") throw new Error(git_graph_text("action.error.invalid_option", { field: item.title }));
-    }
-    const { root } = context;
-    const file_action = ["stage", "unstage", "discard_file", "delete_untracked"].includes(id);
-    const target = file_action ? context.target : text_value(context.target, git_graph_text("action.label.target"), false);
-    if (target.includes("\0") || file_action && !target) throw new Error(git_graph_text("action.error.invalid_file_path"));
-    const paths = context.paths || [target];
-    if ((file_action || context.paths) && (!paths.length || paths.some((path2) => !path2 || path2.includes("\0") || /^(?:[a-z]:|[\\/])/iu.test(path2) || path2.split(/[\\/]/u).includes("..")))) throw new Error(git_graph_text("action.error.invalid_file_path"));
-    const hash2 = text_value(context.hash, git_graph_text("action.label.commit"), false);
-    const value = (key4, required = true) => {
-      if (key4 !== "message" && key4 !== "todo") return text_value(values[key4], action.fields.find((item) => item.key === key4)?.title || key4, required);
-      const message = typeof values[key4] === "string" ? values[key4].trim() : "";
-      if (required && !message || message.includes("\0")) throw new Error(git_graph_text("action.error.invalid_commit_message"));
-      return message;
-    };
-    const remote = () => value("remote");
-    const reference = (value2) => typeof value2 === "string" && ["-", "_"].includes(context.reference_space || "") ? value2.replace(/ /gu, context.reference_space) : value2;
-    const branch = () => valid_ref(run, root, reference(values.branch));
-    const flag = (key4) => values[key4] === true;
-    const sign = context.sign_commits ? ["-S"] : [];
-    const mainline = () => {
-      const n2 = value("mainline", false);
-      if (n2 && !/^[1-9]\d*$/u.test(n2)) throw new Error(git_graph_text("action.error.invalid_mainline"));
-      return n2 ? ["-m", n2] : [];
-    };
-    let worktree_snapshot;
-    let args;
-    let todo;
-    let sync;
-    let discard;
-    let followup;
-    switch (id) {
-      case "branch_create": {
-        const name = await branch();
-        args = flag("checkout") ? ["checkout", "-b", name, ...hash2 ? [hash2] : []] : ["branch", name, ...hash2 ? [hash2] : []];
-        break;
-      }
-      case "branch_checkout":
-        args = ["checkout", target];
-        break;
-      case "remote_checkout":
-        args = ["checkout", "-b", await branch(), "--track", target];
-        break;
-      case "branch_rename":
-        args = ["branch", "-m", target, await branch()];
-        break;
-      case "branch_delete":
-        args = ["branch", flag("force") ? "-D" : "-d", target];
-        break;
-      case "remote_branch_delete":
-        args = ["push", remote(), "--delete", await branch()];
-        break;
-      case "branch_fetch":
-        args = ["fetch", ...flag("force") ? ["--force"] : [], remote(), "".concat(await valid_ref(run, root, reference(values.source)), ":").concat(await branch())];
-        break;
-      case "merge":
-        args = ["merge", ...sign, ...values.mode === "normal" ? [] : ["--" + value("mode")], ...flag("no_commit") ? ["--no-commit"] : ["--no-edit"], hash2];
-        break;
-      case "rebase": {
-        args = ["rebase", ...context.sign_commits ? ["--gpg-sign"] : [], ...flag("ignore_date") ? ["--ignore-date"] : [], ...flag("preserve_merges") ? ["--rebase-merges"] : [], ...flag("interactive") ? ["--interactive"] : [], hash2];
-        if (flag("interactive")) {
-          if (flag("preserve_merges")) throw new Error(git_graph_text("action.error.interactive_preserve_merges"));
-          const commits = (await run(root, ["rev-list", "--reverse", "--no-merges", "".concat(hash2, "..HEAD")])).trim().split("\n").filter(Boolean);
-          todo = value("todo");
-          const seen = /* @__PURE__ */ new Set();
-          for (const line of todo.split(/\r?\n/u)) {
-            const match2 = /^(pick|reword|edit|squash|fixup|drop) ([a-f\d]{40}(?:[a-f\d]{24})?)(?: (.*))?$/u.exec(line.trim());
-            if (!match2 || !commits.includes(match2[2]) || seen.has(match2[2])) throw new Error(git_graph_text("action.error.invalid_todo_commit"));
-            if (!seen.size && ["squash", "fixup"].includes(match2[1])) throw new Error(git_graph_text("action.error.invalid_todo_first_command"));
-            if (match2[1] === "reword" && !match2[3]?.trim()) throw new Error(git_graph_text("action.error.reword_subject_required"));
-            seen.add(match2[2]);
-          }
-          if (seen.size !== commits.length) throw new Error(git_graph_text("action.error.incomplete_todo"));
-        }
-        break;
-      }
-      case "reset":
-        if (!["soft", "mixed", "hard"].includes(value("mode"))) throw new Error(git_graph_text("action.error.invalid_reset_mode"));
-        args = ["reset", "--" + value("mode"), hash2 || "HEAD"];
-        break;
-      case "commit_checkout":
-        args = ["checkout", "--detach", hash2];
-        break;
-      case "cherry_pick":
-      case "revert":
-        args = [id === "revert" ? "revert" : "cherry-pick", ...sign, ...id === "cherry_pick" && flag("record_origin") ? ["-x"] : [], ...mainline(), ...flag("no_commit") ? ["--no-commit"] : id === "revert" ? ["--no-edit"] : [], hash2];
-        break;
-      case "drop": {
-        await run(root, ["merge-base", "--is-ancestor", hash2, "HEAD"]);
-        const parents = (await run(root, ["show", "-s", "--format=%P", hash2])).trim().split(" ").filter(Boolean);
-        if (parents.length !== 1) throw new Error(git_graph_text("action.error.invalid_drop_commit"));
-        args = ["rebase", "--rebase-merges", "--onto", parents[0], hash2];
-        break;
-      }
-      case "tag_add": {
-        const tag3 = await valid_ref(run, root, reference(values.tag), true);
-        const message = value("message", false);
-        const signed = flag("sign") || context.sign_tags;
-        args = ["tag", ...signed ? ["-s", "-m", message || tag3] : values.tag_type !== "lightweight" ? ["-a", "-m", message || tag3] : [], tag3, hash2];
-        if (flag("push")) followup = { args: ["push", remote(), "refs/tags/".concat(tag3)], if_staged: false };
-        break;
-      }
-      case "tag_delete":
-        args = ["tag", "-d", target];
-        break;
-      case "tag_push":
-        args = ["push", remote(), "refs/tags/".concat(target)];
-        break;
-      case "fetch":
-        args = ["fetch", ...flag("prune") ? ["--prune"] : [], ...flag("prune_tags") ? ["--prune-tags"] : [], ...value("remote", false) ? [value("remote")] : ["--all"]];
-        break;
-      case "pull":
-        args = ["pull", ...sign, ...values.mode === "rebase" ? ["--rebase"] : values.mode === "ff-only" ? ["--ff-only"] : ["--no-rebase", "--no-edit", ...values.mode === "merge" ? [] : ["--" + value("mode")]], remote(), await branch()];
-        break;
-      case "sync": {
-        if (context.operation) throw new Error(git_graph_text("action.error.operation_blocks_sync"));
-        const target2 = await read_sync_target(run, root);
-        args = ["pull", ...sign, ...values.mode === "rebase" ? ["--rebase"] : values.mode === "ff-only" ? ["--ff-only"] : ["--no-rebase", "--no-edit"], target2.remote, target2.remote_ref];
-        sync = { target: target2, push_args: ["push", target2.remote, "refs/heads/".concat(target2.local_branch, ":").concat(target2.remote_ref)] };
-        break;
-      }
-      case "push": {
-        const local = await branch();
-        const destination = value("remote_branch", false);
-        args = ["push", ...flag("upstream") ? ["--set-upstream"] : [], ...flag("force_lease") ? ["--force-with-lease"] : [], remote(), destination ? "refs/heads/".concat(local, ":refs/heads/").concat(await valid_ref(run, root, destination)) : local];
-        break;
-      }
-      case "stash_create":
-        args = ["stash", "push", ...flag("untracked") ? ["--include-untracked"] : [], ...flag("keep_index") ? ["--keep-index"] : [], ...value("message", false) ? ["-m", value("message")] : []];
-        break;
-      case "stash_apply":
-      case "stash_pop":
-      case "stash_drop":
-      case "stash_branch":
-        if (!/^stash@\{\d+\}$/u.test(target)) throw new Error(git_graph_text("action.error.invalid_stash"));
-        if ((await run(root, ["rev-parse", target])).trim() !== hash2) throw new Error(git_graph_text("action.error.stash_changed"));
-        args = ["stash", id.slice(6), ...id === "stash_branch" ? [await branch()] : flag("index") ? ["--index"] : [], target];
-        break;
-      case "clean":
-        args = ["clean", "-f", ...flag("directories") ? ["-d"] : [], ...flag("ignored") ? ["-x"] : []];
-        break;
-      case "worktree_add": {
-        const directory = value("directory");
-        if (!/^(?:[a-z]:[\\/]|\/)/iu.test(directory) || directory.split(/[\\/]/u).some((part) => part === ".." || part.toLowerCase() === ".git")) throw new Error(git_graph_text("scm.worktree_absolute"));
-        if (!/^[a-f\d]{40}(?:[a-f\d]{24})?$/u.test(hash2)) throw new Error(git_graph_text("action.error.invalid_value", { name: git_graph_text("action.label.commit") }));
-        const name = value("branch", false);
-        worktree_snapshot = await worktree_guard(run, root);
-        args = ["worktree", "add", ...name ? ["-b", await branch()] : ["--detach"], "--", directory, hash2];
-        break;
-      }
-      case "worktree_remove":
-        worktree_snapshot = await worktree_guard(run, root, target);
-        args = ["worktree", "remove", "--", target];
-        break;
-      case "clone":
-        args = ["clone", "--", value("url"), value("directory")];
-        break;
-      case "remote_add":
-        args = ["remote", "add", remote(), value("url")];
-        break;
-      case "remote_edit":
-        args = ["remote", "set-url", ...flag("push_url") ? ["--push"] : [], remote(), value("url")];
-        break;
-      case "remote_remove":
-        args = ["remote", "remove", remote()];
-        break;
-      case "remote_prune":
-        args = ["remote", "prune", remote()];
-        break;
-      case "stage":
-        args = ["add", "--", ...paths];
-        break;
-      case "unstage": {
-        const head = await run(root, ["rev-parse", "--verify", "--quiet", "HEAD"]).catch((error) => {
-          if (error.code === 1) return "";
-          throw error;
-        });
-        args = head ? ["reset", "--", ...paths] : ["rm", "--cached", "--", ...paths];
-        break;
-      }
-      case "stage_all":
-        args = ["add", "-A", "--", "."];
-        break;
-      case "unstage_all": {
-        const head = await run(root, ["rev-parse", "--verify", "--quiet", "HEAD"]).catch((error) => {
-          if (error.code === 1) return "";
-          throw error;
-        });
-        args = head ? ["reset", "--", "."] : ["rm", "--cached", "-r", "--", "."];
-        break;
-      }
-      case "discard_file":
-        args = ["restore", "--worktree", "--", target];
-        break;
-      case "discard_changes": {
-        discard = await plan_discard_changes(run, root, context.paths, flag("include_untracked"));
-        args = discard.restore_paths.length ? ["checkout-index", "--force", "--index", "--", ...discard.restore_paths] : [];
-        break;
-      }
-      case "delete_untracked":
-        args = ["clean", "-f", "--", target];
-        break;
-      case "commit":
-        args = ["commit", ...sign, ...flag("amend") ? ["--amend"] : [], "-m", value("message")];
-        break;
-      case "continue":
-      case "abort":
-      case "skip":
-        if (!["merge", "rebase", "cherry-pick", "revert"].includes(context.operation)) throw new Error(git_graph_text("action.error.no_operation"));
-        if (context.operation === "merge" && id === "skip") throw new Error(git_graph_text("action.error.merge_cannot_skip"));
-        args = [context.operation, "--" + id];
-        break;
-      default:
-        throw new Error(git_graph_text("action.error.unregistered"));
-    }
-    if (args.some((arg) => arg.includes("\0"))) throw new Error(git_graph_text("action.error.invalid_git_argument"));
-    let preview2 = "git " + args.map((arg) => /\s/u.test(arg) ? JSON.stringify(arg) : arg).join(" ");
-    if (sync) preview2 = git_graph_text("action.preview.sync", {
-      local_branch: sync.target.local_branch,
-      remote_branch: "".concat(sync.target.remote, "/").concat(sync.target.remote_ref.slice(11)),
-      pull_command: preview2,
-      push_command: "git " + sync.push_args.map((arg) => /\s/u.test(arg) ? JSON.stringify(arg) : arg).join(" ")
-    });
-    if (discard) preview2 = discard_preview(discard, args);
-    if (["merge", "pull"].includes(id) && values.mode === "squash" && !flag("no_commit")) {
-      followup = { args: ["commit", ...sign, ...values.squash_message === "git" ? ["--no-edit"] : ["-m", "Merge '".concat(target || hash2 || value("branch"), "'")]], if_staged: true };
-    }
-    if (followup) preview2 += "\n\n" + (followup.if_staged ? git_graph_text("action.preview.if_staged") + "\n" : "") + "git " + followup.args.map((arg) => JSON.stringify(arg)).join(" ");
-    if (id === "clean") preview2 += "\n\n" + await run(root, args.map((arg) => arg === "-f" ? "-n" : arg));
-    if (id === "remote_prune") preview2 += "\n\n" + await run(root, [...args, "--dry-run"]);
-    if (todo) preview2 += "\n\n" + todo;
-    const file_guard = id === "delete_untracked" ? await run(root, ["hash-object", "--no-filters", "--", target]) : void 0;
-    return { action, args, preview: preview2, file_guard, fingerprint: await repository_fingerprint(run, root), context, todo, sync, discard, followup, worktree_guard: worktree_snapshot };
-  }
-  async function execute_git_action(run, plan, can_change_files, services2 = {}) {
-    const root = plan.context.root;
-    if (busy_repositories.has(root)) throw new Error(git_graph_text("action.error.busy"));
-    busy_repositories.add(root);
-    try {
-      if (plan.action.touches_files && !can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
-      if (await repository_fingerprint(run, root) !== plan.fingerprint) throw new Error(git_graph_text("action.error.repository_changed"));
-      if (plan.network_guard !== void 0 && await read_git_network_guard(run, root) !== plan.network_guard) throw new Error(git_graph_text("quick.target_changed"));
-      if (plan.worktree_guard !== void 0 && await worktree_guard(run, root, plan.action.id === "worktree_remove" ? plan.context.target : void 0) !== plan.worktree_guard) throw new Error(git_graph_text("action.error.repository_changed"));
-      if (plan.file_guard && await run(root, ["hash-object", "--no-filters", "--", plan.context.target]) !== plan.file_guard) throw new Error(git_graph_text("action.error.untracked_changed"));
-      if (plan.discard) {
-        const { restore_paths, untracked_paths, untracked_guards } = plan.discard;
-        if (untracked_paths.length && !services2.trash_files) throw new Error(git_graph_text("action.error.recycle_unavailable"));
-        const current_guards = await Promise.all(untracked_paths.map((file) => run(root, ["hash-object", "--no-filters", "--", file])));
-        if (current_guards.some((guard, index) => guard !== untracked_guards[index])) throw new Error(git_graph_text("action.error.untracked_changed"));
-        if (!can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
-        if (restore_paths.length) {
-          await run(root, plan.args);
-          await services2.restored_files?.(root, restore_paths);
-        }
-        try {
-          if (untracked_paths.length) {
-            if (!can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
-            await services2.trash_files(root, untracked_paths);
-          }
-        } catch (error) {
-          throw new Error(git_graph_text("action.error.trash_failed", { restored: restore_paths.length, error: String(error instanceof Error ? error.message : error) }));
-        }
-        return git_graph_text("action.result.discard", { restored: restore_paths.length, untracked: untracked_paths.length });
-      }
-      if (plan.sync) {
-        const guard = JSON.stringify(plan.sync.target);
-        if (JSON.stringify(await read_sync_target(run, root)) !== guard) throw new Error(git_graph_text("action.error.sync_target_changed"));
-        if (!can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
-        const pulled = await run(root, plan.args);
-        if (JSON.stringify(await read_sync_target(run, root)) !== guard) throw new Error(git_graph_text("action.error.sync_target_changed_after_pull"));
-        if (plan.network_guard !== void 0 && await read_git_network_guard(run, root) !== plan.network_guard) throw new Error(git_graph_text("quick.target_changed"));
-        const ahead = Number((await run(root, ["rev-list", "--count", "FETCH_HEAD..HEAD"])).trim());
-        if (!Number.isSafeInteger(ahead) || ahead < 0) throw new Error(git_graph_text("action.error.invalid_ahead_count"));
-        if (!ahead) return pulled + "\n" + git_graph_text("action.result.sync_no_push");
-        try {
-          return pulled + "\n" + await run(root, plan.sync.push_args);
-        } catch (error) {
-          throw new Error(git_graph_text("action.error.push_after_pull_failed", { error: String(error instanceof Error ? error.message : error) }));
-        }
-      }
-      if (plan.index_guard !== void 0 && await run(root, ["ls-files", "--stage", "-z", "--", plan.context.target]) !== plan.index_guard) throw new Error(git_graph_text("action.error.repository_changed"));
-      if (plan.action.touches_files && !can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
-      const result = await run(root, plan.args, { todo: plan.todo, stdin: plan.stdin });
-      if (plan.followup) {
-        try {
-          if (plan.followup.if_staged) {
-            if (!can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
-            const index_snapshot = await run(root, ["ls-files", "--stage", "-z"]);
-            const staged = await run(root, ["diff", "--cached", "--name-only", "-z"]);
-            if (!can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
-            if (await run(root, ["ls-files", "--stage", "-z"]) !== index_snapshot) throw new Error(git_graph_text("action.error.repository_changed"));
-            if (!staged) return result;
-            if (!can_change_files()) throw new Error(git_graph_text("action.error.unsaved_document"));
-          }
-          return result + "\n" + await run(root, plan.followup.args);
-        } catch (error) {
-          throw new Error(git_graph_text("action.error.followup_failed", { error: String(error instanceof Error ? error.message : error) }));
-        }
-      }
-      return result;
-    } finally {
-      busy_repositories.delete(root);
-    }
-  }
-
-  // src/git_graph_pull_request.ts
-  var pull_request_defaults = {
-    provider: "",
-    host: "",
-    source_remote: "",
-    destination_remote: "",
-    source_owner: "",
-    source_repository: "",
-    destination_owner: "",
-    destination_repository: "",
-    destination_project: "",
-    destination_branch: "main"
-  };
-  function pull_request_remote(remote) {
-    const address = /^[^/@\s]+@[^/:\s]+:/u.test(remote) ? remote.replace(/^[^@]+@([^:]+):/u, "https://$1/") : remote;
-    const url = parse_url(address);
-    if (!["http:", "https:", "ssh:"].includes(url.protocol)) throw new Error(git_graph_text("pr.error.remote_protocol"));
-    const parts = url.pathname.replace(/^\/|\/$/gu, "").replace(/\.git$/u, "").split("/").map(decode_segment);
-    if (parts.length < 2 || parts.some((part) => !part || part === "." || part === "..")) throw new Error(git_graph_text("pr.error.remote_repository"));
-    return {
-      host: "".concat(url.protocol === "ssh:" ? "https:" : url.protocol, "//").concat(url.hostname).concat(url.protocol !== "ssh:" && url.port ? ":" + url.port : ""),
-      owner: parts.slice(0, -1).join("/"),
-      repository: parts.at(-1),
-      provider: url.hostname === "bitbucket.org" ? "Bitbucket" : /gitlab/iu.test(url.hostname) ? "GitLab" : "GitHub"
-    };
-  }
-  function validate_pull_request_providers(value) {
-    const names = /* @__PURE__ */ new Set(["GitHub", "GitLab", "Bitbucket"]);
-    for (const item of value) {
-      if (!item || typeof item.name !== "string" || !item.name.trim() || names.has(item.name) || typeof item.template_url !== "string" || !/^(?:https?:\/\/|\$1\/)/u.test(item.template_url) || /\$(?![1-8])/u.test(item.template_url)) throw new Error(git_graph_text("pr.error.provider_template"));
-      names.add(item.name);
-    }
-  }
-  function create_pull_request_url(config, branch, providers4) {
-    if (!branch || !config.destination_branch) throw new Error(git_graph_text("pr.error.branches_required"));
-    const host = parse_url(config.host);
-    if (!["https:", "http:"].includes(host.protocol) || host.username || host.password || host.search || host.hash) throw new Error(git_graph_text("pr.error.host_invalid"));
-    const root = config.host.replace(/\/+$/u, "");
-    const owner3 = (value) => value.split("/").map(encodeURIComponent).join("/");
-    const fields = [
-      root,
-      owner3(config.source_owner),
-      encodeURIComponent(config.source_repository),
-      encodeURIComponent(branch),
-      owner3(config.destination_owner),
-      encodeURIComponent(config.destination_repository),
-      encodeURIComponent(config.destination_project),
-      encodeURIComponent(config.destination_branch)
-    ];
-    if ([config.source_owner, config.source_repository, config.destination_owner, config.destination_repository].some((value) => !value.trim())) throw new Error(git_graph_text("pr.error.repositories_required"));
-    let result;
-    if (config.provider === "GitHub") result = "".concat(root, "/").concat(fields[4], "/").concat(fields[5], "/compare/").concat(fields[7], "...").concat(fields[1], ":").concat(fields[3], "?expand=1");
-    else if (config.provider === "GitLab") {
-      const url2 = parse_url("".concat(root, "/").concat(fields[1], "/").concat(fields[2], "/-/merge_requests/new"));
-      url2.searchParams.set("merge_request[source_branch]", branch);
-      url2.searchParams.set("merge_request[target_branch]", config.destination_branch);
-      if (config.destination_project) url2.searchParams.set("merge_request[target_project_id]", config.destination_project);
-      result = url2.href;
-    } else if (config.provider === "Bitbucket") {
-      const url2 = parse_url("".concat(root, "/").concat(fields[1], "/").concat(fields[2], "/pull-requests/new"));
-      url2.searchParams.set("source", "".concat(config.source_owner, "/").concat(config.source_repository, "::").concat(branch));
-      url2.searchParams.set("dest", "".concat(config.destination_owner, "/").concat(config.destination_repository, "::").concat(config.destination_branch));
-      result = url2.href;
-    } else {
-      const provider = providers4.find((item) => item.name === config.provider);
-      if (!provider) throw new Error(git_graph_text("pr.error.provider_unavailable"));
-      result = provider.template_url.replace(/\$([1-8])/gu, (_2, index) => fields[Number(index) - 1]);
-    }
-    const url = parse_url(result);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error(git_graph_text("pr.error.url_invalid"));
-    return url.href;
-  }
-  function parse_url(value) {
-    try {
-      return new URL(value);
-    } catch {
-      throw new Error(git_graph_text("pr.error.address_invalid"));
-    }
-  }
-  function decode_segment(value) {
-    try {
-      return decodeURIComponent(value);
-    } catch {
-      throw new Error(git_graph_text("pr.error.address_invalid"));
-    }
-  }
-
-  // src/git_graph_settings.ts
-  var GRAPH_SETTINGS_KEY = "linux-note-git-graph:v2:";
-  var RETIRED_GRAPH_SETTING_KEYS = ["panel_ratio", "scm_integration"];
-  var graph_defaults = {
-    graph_style: "curved",
-    colors: ["#0085d9", "#d9008f", "#00d90a", "#d98500", "#a300d9", "#ff0000", "#00d9cc", "#e138e8", "#85d900", "#dc5b23", "#6f24d6", "#ffcc00"],
-    initial_count: 300,
-    page_count: 100,
-    auto_load: true,
-    order: "date",
-    first_parent: false,
-    show_remotes: true,
-    show_remote_heads: true,
-    show_tags: true,
-    tag_only_commits: true,
-    show_stashes: true,
-    show_changes: true,
-    show_progress: true,
-    show_untracked: true,
-    include_reflogs: false,
-    use_mailmap: false,
-    mute_merges: true,
-    mute_unreachable: false,
-    show_signature: false,
-    fetch_avatars: false,
-    date_type: "author",
-    date_format: "local",
-    column_widths: { subject: 300, author: 110, date: 145, hash: 80 },
-    details_location: "inline",
-    show_date: true,
-    show_author: true,
-    show_hash: true,
-    label_alignment: "normal",
-    history_always_show_actions: false,
-    auto_center: true,
-    file_view: "tree",
-    compact_folders: true,
-    combine_refs: true,
-    uncommitted_style: "connected",
-    inline_markdown: true,
-    branch_globs: [],
-    emoji: {},
-    reference_space: "none",
-    hidden_actions: [],
-    dialog_defaults: { merge: { mode: "no-ff", squash_message: "default" }, pull: { mode: "merge", squash_message: "default" }, rebase: { ignore_date: true }, stash_create: { untracked: true } },
-    history_toolbar_hidden: [],
-    history_shortcuts: {},
-    shortcuts: { find: "Mod+f", head: "Mod+h", refresh: "Mod+r", stash_next: "Mod+s", stash_previous: "Mod+Shift+s" },
-    on_load_head: false,
-    on_load_branch: false,
-    on_load_branches: [],
-    retain_context: true,
-    fetch_prune: false,
-    fetch_prune_tags: false,
-    sign_commits: false,
-    sign_tags: false,
-    pr_providers: [],
-    pr_config: structuredClone(pull_request_defaults),
-    tab_icon_theme: "colour",
-    issue_pattern: "#([0-9]+)",
-    issue_url: "",
-    pr_url: "",
-    pr_base: "main",
-    encoding: "utf-8",
-    git_path: "git",
-    terminal_shell: "",
-    new_tab_group: "active",
-    open_active_repo: true,
-    search_depth: 0,
-    repository_order: "path",
-    show_status_button: true,
-    file_menu_entry: true,
-    icon_color: "auto"
-  };
-  function settings_labels_for(locale) {
-    const label = (key4) => git_graph_text(key4, {}, locale);
-    return {
-      show_progress: label("progress.show"),
-      pr_providers: label("settings.label.pr_providers"),
-      pr_config: label("settings.label.pr_config"),
-      tab_icon_theme: label("settings.label.tab_icon_theme"),
-      history_toolbar_hidden: label("scm.toolbar_hidden"),
-      history_shortcuts: label("scm.toolbar_shortcuts"),
-      reference_space: label("settings.label.reference_space"),
-      graph_style: label("settings.label.graph_style"),
-      colors: label("settings.label.colors"),
-      initial_count: label("settings.label.initial_count"),
-      page_count: label("settings.label.page_count"),
-      auto_load: label("settings.label.auto_load"),
-      order: label("settings.label.order"),
-      first_parent: label("settings.label.first_parent"),
-      show_remotes: label("settings.label.show_remotes"),
-      show_remote_heads: label("settings.label.show_remote_heads"),
-      show_tags: label("settings.label.show_tags"),
-      tag_only_commits: label("settings.label.tag_only_commits"),
-      show_stashes: label("settings.label.show_stashes"),
-      show_changes: label("settings.label.show_changes"),
-      show_untracked: label("settings.label.show_untracked"),
-      include_reflogs: label("settings.label.include_reflogs"),
-      use_mailmap: label("settings.label.use_mailmap"),
-      mute_merges: label("settings.label.mute_merges"),
-      mute_unreachable: label("settings.label.mute_unreachable"),
-      show_signature: label("settings.label.show_signature"),
-      fetch_avatars: label("settings.label.fetch_avatars"),
-      date_type: label("settings.label.date_type"),
-      date_format: label("settings.label.date_format"),
-      column_widths: label("settings.label.column_widths"),
-      details_location: label("settings.label.details_location"),
-      show_date: label("graph.column.date"),
-      show_author: label("graph.column.author"),
-      show_hash: label("graph.column.commit"),
-      label_alignment: label("settings.label.label_alignment"),
-      history_always_show_actions: label("settings.label.history_always_show_actions"),
-      auto_center: label("settings.label.auto_center"),
-      file_view: label("settings.label.file_view"),
-      compact_folders: label("settings.label.compact_folders"),
-      combine_refs: label("settings.label.combine_refs"),
-      uncommitted_style: label("settings.label.uncommitted_style"),
-      inline_markdown: label("settings.label.inline_markdown"),
-      branch_globs: label("settings.label.branch_globs"),
-      emoji: label("settings.label.emoji"),
-      hidden_actions: label("settings.label.hidden_actions"),
-      dialog_defaults: label("settings.label.dialog_defaults"),
-      shortcuts: label("settings.label.shortcuts"),
-      on_load_head: label("settings.label.on_load_head"),
-      on_load_branch: label("settings.label.on_load_branch"),
-      on_load_branches: label("settings.label.on_load_branches"),
-      retain_context: label("settings.label.retain_context"),
-      fetch_prune: label("settings.label.fetch_prune"),
-      fetch_prune_tags: label("settings.label.fetch_prune_tags"),
-      sign_commits: label("settings.label.sign_commits"),
-      sign_tags: label("settings.label.sign_tags"),
-      issue_pattern: label("settings.label.issue_pattern"),
-      issue_url: label("settings.label.issue_url"),
-      pr_url: label("settings.label.pr_url"),
-      pr_base: label("settings.label.pr_base"),
-      encoding: label("settings.label.encoding"),
-      git_path: label("settings.label.git_path"),
-      terminal_shell: label("settings.label.terminal_shell"),
-      new_tab_group: label("settings.label.new_tab_group"),
-      open_active_repo: label("settings.label.open_active_repo"),
-      search_depth: label("settings.label.search_depth"),
-      repository_order: label("settings.label.repository_order"),
-      show_status_button: label("settings.label.show_status_button"),
-      file_menu_entry: label("settings.label.file_menu_entry"),
-      icon_color: label("settings.label.icon_color")
-    };
-  }
-  var settings_choices = { tab_icon_theme: ["colour", "grey"], reference_space: ["none", "-", "_"], details_location: ["inline", "docked"], label_alignment: ["normal", "split", "graph"], graph_style: ["curved", "straight"], order: ["topo", "date", "author-date"], date_type: ["author", "committer"], date_format: ["local", "date", "iso", "iso_date", "relative"], file_view: ["tree", "list"], uncommitted_style: ["connected", "head"], new_tab_group: ["active", "right", "down"], repository_order: ["name", "path", "recent"] };
-  var settings_choice_label_keys = {
-    tab_icon_theme: { colour: "settings.choice.tab_icon.colour", grey: "settings.choice.tab_icon.grey" },
-    details_location: { inline: "settings.choice.layout.inline", docked: "settings.choice.layout.docked" },
-    label_alignment: { normal: "settings.choice.layout.normal", split: "settings.choice.layout.left", graph: "settings.choice.layout.right" },
-    graph_style: { curved: "settings.choice.graph_style.curved", straight: "settings.choice.graph_style.straight" },
-    order: { topo: "settings.choice.order.topo", date: "settings.choice.order.date", "author-date": "settings.choice.order.author_date" },
-    date_type: { author: "settings.choice.date_type.author", committer: "settings.choice.date_type.committer" },
-    date_format: { date: "settings.choice.date_format.date", iso_date: "settings.choice.date_format.iso_date", local: "settings.choice.date_format.local", iso: "settings.choice.date_format.iso", relative: "settings.choice.date_format.relative" },
-    file_view: { tree: "settings.choice.file_view.tree", list: "settings.choice.file_view.list" },
-    uncommitted_style: { head: "settings.choice.uncommitted_style.row", connected: "settings.choice.uncommitted_style.connected" },
-    new_tab_group: { active: "settings.choice.new_tab_group.active", right: "settings.choice.new_tab_group.right", down: "settings.choice.new_tab_group.down" },
-    repository_order: { name: "settings.choice.repository_order.name", path: "settings.choice.repository_order.path", recent: "settings.choice.repository_order.recent" }
-  };
-  function settings_choice_label(key4, value, locale) {
-    const label_key = settings_choice_label_keys[key4]?.[value];
-    return label_key ? git_graph_text(label_key, {}, locale) : value;
-  }
-  function settings_choice_labels_for(locale) {
-    return Object.fromEntries(Object.entries(settings_choices).map(([key4, values]) => [
-      key4,
-      Object.fromEntries(values.map((value) => [value, settings_choice_label(key4, value, locale)]))
-    ]));
-  }
-  var settings_labels = settings_labels_for();
-  var settings_choice_labels = settings_choice_labels_for();
-  function validate_settings2(value) {
-    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(git_graph_text("settings.error.object_required"));
-    const result = structuredClone(graph_defaults);
-    for (const [key4, item] of Object.entries(value)) {
-      if (!Object.hasOwn(graph_defaults, key4)) throw new Error(git_graph_text("settings.error.unknown", { key: key4 }));
-      const expected = graph_defaults[key4];
-      if (typeof expected !== typeof item || Array.isArray(expected) !== Array.isArray(item) || item == null) throw new Error(git_graph_text("settings.error.invalid_type", { key: key4 }));
-      result[key4] = item;
-    }
-    for (const key4 of ["initial_count", "page_count", "search_depth"]) {
-      if (!Number.isInteger(result[key4]) || result[key4] < (key4 === "search_depth" ? 0 : 1) || result[key4] > (key4 === "search_depth" ? 5 : 2e3)) throw new Error(git_graph_text("settings.error.out_of_range", { key: key4 }));
-    }
-    for (const [key4, allowed] of Object.entries(settings_choices)) {
-      if (!allowed.includes(String(result[key4]))) throw new Error(git_graph_text("settings.error.invalid_choice", { key: key4 }));
-    }
-    if (!result.colors.length || result.colors.some((color) => !/^#[a-f\d]{6}$/iu.test(color))) throw new Error(git_graph_text("settings.error.invalid_colors"));
-    if (result.branch_globs.some((item) => !item || typeof item.name !== "string" || typeof item.glob !== "string")) throw new Error(git_graph_text("settings.error.invalid_branch_globs"));
-    validate_history_shortcuts(result.history_shortcuts);
-    if (result.history_toolbar_hidden.some((id) => !HISTORY_ACTION_IDS.includes(id))) throw new Error(git_graph_text("scm.invalid_toolbar"));
-    for (const key4 of ["hidden_actions", "on_load_branches"]) if (result[key4].some((item) => typeof item !== "string")) throw new Error(git_graph_text("settings.error.text_array", { key: key4 }));
-    for (const map of [result.emoji, result.shortcuts]) if (Object.values(map).some((item) => typeof item !== "string")) throw new Error(git_graph_text("settings.error.string_maps"));
-    for (const key4 of Object.keys(graph_defaults.shortcuts)) if (!Object.hasOwn(result.shortcuts, key4)) throw new Error(git_graph_text("settings.error.missing_shortcut", { key: key4 }));
-    for (const key4 of Object.keys(graph_defaults.column_widths)) if (!Object.hasOwn(result.column_widths, key4)) throw new Error(git_graph_text("settings.error.missing_column_width", { key: key4 }));
-    for (const item of Object.values(result.dialog_defaults)) if (!item || typeof item !== "object" || Array.isArray(item) || Object.values(item).some((value2) => typeof value2 !== "string" && typeof value2 !== "boolean")) throw new Error(git_graph_text("settings.error.invalid_dialog_defaults"));
-    const actions = graph_actions_for();
-    for (const [id, values] of Object.entries(result.dialog_defaults)) {
-      const action = actions.find((action2) => action2.id === (id === "reset_changes" ? "reset" : id));
-      for (const [name, value2] of Object.entries(values)) {
-        const field = action?.fields.find((field2) => field2.key === name);
-        if (field && (field.type === "boolean" ? typeof value2 !== "boolean" : field.type === "choice" ? !field.choices?.includes(String(value2)) : typeof value2 !== "string")) throw new Error(git_graph_text("settings.error.invalid_choice", { key: "dialog_defaults.".concat(id, ".").concat(name) }));
-      }
-    }
-    for (const width2 of Object.values(result.column_widths)) if (!Number.isFinite(width2) || width2 < 40 || width2 > 1500) throw new Error(git_graph_text("settings.error.invalid_column_width"));
-    validate_pull_request_providers(result.pr_providers);
-    if (Object.keys(pull_request_defaults).some((key4) => typeof result.pr_config[key4] !== "string")) throw new Error("PR integration fields must be strings.");
-    try {
-      new TextDecoder(result.encoding);
-    } catch {
-      throw new Error(git_graph_text("settings.error.invalid_encoding", { encoding: result.encoding }));
-    }
-    if (result.issue_pattern.length > 150) throw new Error(git_graph_text("settings.error.issue_pattern_too_long"));
-    try {
-      new RegExp(result.issue_pattern, "gu");
-    } catch {
-      throw new Error(git_graph_text("settings.error.invalid_issue_pattern"));
-    }
-    return result;
-  }
-  function load_graph_settings(storage, root) {
-    try {
-      const stored2 = JSON.parse(storage.getItem(GRAPH_SETTINGS_KEY + "settings:" + root) || "{}");
-      for (const key4 of RETIRED_GRAPH_SETTING_KEYS) delete stored2[key4];
-      return validate_settings2(stored2);
-    } catch {
-      return structuredClone(graph_defaults);
-    }
-  }
-  function load_reviews(storage, now = Date.now()) {
-    try {
-      return JSON.parse(storage.getItem(GRAPH_SETTINGS_KEY + "reviews") || "[]").filter((item) => item && typeof item.root === "string" && typeof item.from === "string" && typeof item.to === "string" && Array.isArray(item.reviewed) && item.reviewed.every((file) => typeof file === "string") && Number.isFinite(item.updated_at) && now - item.updated_at < 90 * 864e5);
-    } catch {
-      return [];
-    }
-  }
-  function save_reviews(storage, reviews) {
-    storage.setItem(GRAPH_SETTINGS_KEY + "reviews", JSON.stringify(reviews));
-  }
-  function glob_matches(pattern, value) {
-    const escaped = pattern.replace(/[.+^${}()|[\]\\]/gu, "\\$&").replace(/\*/gu, ".*").replace(/\?/gu, ".");
-    return new RegExp("^".concat(escaped, "$"), "u").test(value);
-  }
-
   // src/git_graph_data.ts
   var GIT_GRAPH_COMMAND = "linux_note:git_graph";
   var GIT_GRAPH_TYPE = "linux_note.git_graph";
@@ -228841,95 +229251,6 @@ https://creativecommons.org/licenses/by/4.0/
         return selected;
       }
     };
-  }
-
-  // src/git_runtime_environment.ts
-  var discoveries = /* @__PURE__ */ new WeakMap();
-  function clear_git_discovery(child_process) {
-    discoveries.delete(child_process);
-  }
-  function discover_git(modules, configured = "git") {
-    let cache = discoveries.get(modules.child_process);
-    if (!cache) {
-      cache = /* @__PURE__ */ new Map();
-      discoveries.set(modules.child_process, cache);
-    }
-    if (cache.has(configured)) return cache.get(configured);
-    let unavailable2;
-    const probe = (file) => new Promise((resolve3, reject) => modules.child_process.execFile(file, ["--version"], { windowsHide: true, shell: false, timeout: 1e4, maxBuffer: Infinity }, (error, output) => {
-      if (error) {
-        if (!["ENOENT", "ENOTDIR"].includes(error.code)) unavailable2 = error;
-        reject(error);
-      } else if (/^git version /u.test(String(output))) resolve3(file);
-      else {
-        unavailable2 = Error(workspace_text("git_runtime_environment_the_program_did_not_return_git_version"));
-        reject(unavailable2);
-      }
-    }));
-    const task = (async () => {
-      const candidates = [], env2 = modules.process.env;
-      if (configured === "git" && modules.process.platform === "win32") {
-        const path_value = Object.entries(env2).find(([key4]) => key4.toLowerCase() === "path")?.[1] || "";
-        for (const directory of path_value.split(";")) {
-          const base = directory.replace(/^"|"$/gu, "");
-          if (/^(?:[a-z]:[\\/]|\\\\)/iu.test(base)) candidates.push(base + "\\git.exe");
-        }
-        for (const candidate of candidates) {
-          try {
-            return await probe(candidate);
-          } catch {
-          }
-        }
-      } else {
-        try {
-          return await probe(configured);
-        } catch {
-        }
-      }
-      if (configured === "git" && modules.process.platform === "win32") {
-        for (const base of [env2.ProgramW6432, env2.ProgramFiles, env2["ProgramFiles(x86)"], env2.LOCALAPPDATA && env2.LOCALAPPDATA + "\\Programs"]) if (base) candidates.push(base + "\\Git\\cmd\\git.exe");
-        const registry = await new Promise((resolve3) => modules.child_process.execFile("reg.exe", ["query", "HKLM\\SOFTWARE\\GitForWindows", "/v", "InstallPath"], { windowsHide: true, timeout: 5e3, maxBuffer: Infinity }, (_error, out) => resolve3(String(out || "").match(/InstallPath\s+REG_SZ\s+(.+)/u)?.[1]?.trim() || "")));
-        if (registry) candidates.push(registry + "\\cmd\\git.exe");
-      }
-      let last;
-      for (const candidate of new Set(candidates)) {
-        try {
-          return await probe(candidate);
-        } catch (error) {
-          last = error;
-        }
-      }
-      if (unavailable2) throw Object.assign(Error(workspace_text("git_runtime_environment_there_is_already_git_that_cannot_run_please_check_the_permis") + unavailable2.message), { code: "GIT_UNAVAILABLE" });
-      throw Object.assign(Error(workspace_text("git_runtime_environment_no_available_git_found_please_install_git_or_correct_the_git") + (configured !== "git" ? workspace_text("git_runtime_environment_configuration") + configured : "")), { code: "GIT_NOT_FOUND", cause: last });
-    })();
-    cache.set(configured, task);
-    void task.catch(() => {
-      if (cache.get(configured) === task) cache.delete(configured);
-    });
-    return task;
-  }
-  async function install_missing_git(modules, report) {
-    clear_git_discovery(modules.child_process);
-    try {
-      return await discover_git(modules);
-    } catch (error) {
-      if (error.code !== "GIT_NOT_FOUND") throw error;
-    }
-    if (modules.process.platform !== "win32") throw Error(workspace_text("git_runtime_environment_please_use_the_system_software_manager_to_install_git_then_c"));
-    report(workspace_text("git_runtime_environment_installing_git_via_windows_software_manager_if_system_author"));
-    await new Promise((resolve3, reject) => {
-      const child = modules.child_process.spawn("winget", ["install", "--id", "Git.Git", "--exact", "--source", "winget", "--interactive", "--disable-interactivity"], { windowsHide: true, shell: false, stdio: ["ignore", "pipe", "pipe"] });
-      let tail2 = "";
-      const collect = (data) => {
-        tail2 = (tail2 + String(data)).slice(-4096);
-      };
-      child.stdout.on("data", collect);
-      child.stderr.on("data", collect);
-      child.once("error", (error) => reject(Error(workspace_text("git_runtime_environment_cannot_start_winget_please_install_it_via_git_official_websi") + error.message)));
-      child.once("close", (code) => code === 0 ? resolve3() : reject(Error(workspace_text("git_runtime_environment_git_installation_not_completed_exit_code") + code + "). " + tail2)));
-    });
-    clear_git_discovery(modules.child_process);
-    return discover_git(modules);
   }
 
   // src/git_repository_discovery.ts
@@ -242636,217 +242957,6 @@ https://creativecommons.org/licenses/by/4.0/
     } finally {
       if (descriptor !== void 0) fs2.closeSync(descriptor);
     }
-  }
-
-  // src/git_process_transport.ts
-  var active = 0;
-  var queue = [];
-  function acquire_git_process(signal) {
-    return new Promise((resolve3, reject) => {
-      let granted = false;
-      const cancel = () => {
-        if (granted) return;
-        const index = queue.indexOf(start);
-        if (index >= 0) queue.splice(index, 1);
-        reject(Object.assign(Error(workspace_text("git_graph_runtime_git_read_canceled")), { code: "ABORT_ERR" }));
-      };
-      const start = () => {
-        if (signal.aborted) {
-          cancel();
-          return;
-        }
-        granted = true;
-        signal.removeEventListener("abort", cancel);
-        active++;
-        let released = false;
-        resolve3(() => {
-          if (released) return;
-          released = true;
-          active--;
-          queue.shift()?.();
-        });
-      };
-      if (signal.aborted) {
-        cancel();
-        return;
-      }
-      signal.addEventListener("abort", cancel, { once: true });
-      if (active < 4) start();
-      else queue.push(start);
-    });
-  }
-  function spawn_git_process(child_process, executable, args, options2) {
-    return new Promise((resolve3, reject) => {
-      if (options2.signal.aborted) {
-        reject(Object.assign(Error(workspace_text("git_graph_runtime_git_read_canceled")), { code: "ABORT_ERR" }));
-        return;
-      }
-      let child, finished = false, failure2, stderr = "", bytes = 0;
-      const parts = [], decoder = new TextDecoder("utf-8", { ignoreBOM: true });
-      let pending = Promise.resolve();
-      const stop = (error) => {
-        failure2 ||= error;
-        child?.kill();
-      };
-      const cancel = () => stop(Object.assign(Error(workspace_text("git_process_transport_git_operation_canceled_if_it_is_a_write_operation_please_ref")), { code: "ABORT_ERR" }));
-      const timeout_ms2 = options2.timeout_ms ?? 0;
-      const timer = timeout_ms2 > 0 ? setTimeout(() => stop(Object.assign(Error(workspace_text("git_operation_timeout", { seconds: Math.round(timeout_ms2 / 1e3) })), { code: "ETIMEDOUT" })), timeout_ms2) : void 0;
-      const finish = async (code, error) => {
-        if (finished) return;
-        finished = true;
-        clearTimeout(timer);
-        options2.signal.removeEventListener("abort", cancel);
-        await pending;
-        if (failure2 || error) {
-          reject(failure2 || error);
-          return;
-        }
-        if (code !== 0) {
-          reject(Object.assign(Error(stderr.trim() || workspace_text("git_process_transport_git_exit_code") + code), { code }));
-          return;
-        }
-        if (options2.consume) {
-          try {
-            const tail2 = decoder.decode();
-            if (tail2) await options2.consume(tail2);
-            resolve3("");
-          } catch (error2) {
-            reject(error2);
-          }
-          return;
-        }
-        try {
-          if (options2.binary) {
-            const output = new Uint8Array(bytes);
-            let offset = 0;
-            for (const part of parts) {
-              output.set(part, offset);
-              offset += part.length;
-            }
-            resolve3(output);
-          } else resolve3(parts.join("") + decoder.decode());
-        } catch (error2) {
-          reject(error2);
-        }
-      };
-      try {
-        child = child_process.spawn(executable, args, { cwd: options2.cwd, env: options2.env, windowsHide: true, shell: false, stdio: ["pipe", "pipe", "pipe"] });
-      } catch (error) {
-        void finish(void 0, error);
-        return;
-      }
-      options2.signal.addEventListener("abort", cancel, { once: true });
-      child.stdout.on("data", (data) => {
-        if (failure2) return;
-        bytes += data.length;
-        if (options2.consume) {
-          child.stdout.pause();
-          pending = pending.then(async () => {
-            if (failure2) return;
-            await options2.consume(decoder.decode(data, { stream: true }));
-          }).catch((error) => stop(error)).finally(() => {
-            if (!failure2) child.stdout.resume();
-          });
-        } else try {
-          parts.push(options2.binary ? data : decoder.decode(data, { stream: true }));
-        } catch (error) {
-          if (options2.writable) failure2 = error;
-          else stop(error);
-        }
-      });
-      child.stderr.on("data", (data) => {
-        stderr = (stderr + String(data)).slice(-65536);
-      });
-      child.once("error", (error) => {
-        void finish(void 0, error);
-      });
-      child.once("close", (code) => {
-        void finish(code);
-      });
-      child.stdin.on("error", () => {
-      });
-      child.stdin.end(options2.input);
-    });
-  }
-
-  // src/git_graph_runtime.ts
-  function create_git_runner(modules, options2 = {}) {
-    const children = /* @__PURE__ */ new Set();
-    const env2 = { ...modules.process.env, LC_ALL: "C", LANG: "C", GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0", GIT_NO_LAZY_FETCH: options2.writable ? "0" : "1", GIT_EDITOR: "true", GIT_SEQUENCE_EDITOR: "true" };
-    for (const key4 of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS"]) delete env2[key4];
-    const execute = (cwd2, args, binary = false, todo = "", input, consume) => {
-      const controller = new AbortController(), job = { kill() {
-        controller.abort();
-      } };
-      children.add(job);
-      return (async () => {
-        const release = await acquire_git_process(controller.signal);
-        try {
-          const separator2 = args.indexOf("--");
-          if (input === void 0 && ["add", "reset", "restore"].includes(args[0]) && separator2 >= 0 && args.slice(separator2 + 1).join(" ").length > 16e3) {
-            input = args.slice(separator2 + 1).join("\0") + "\0";
-            args = [...args.slice(0, separator2), "--pathspec-from-file=-", "--pathspec-file-nul"];
-          }
-          const sequence_editor = 'sh -c \'printf "%s\\n" "$LINUX_NOTE_GIT_REBASE_TODO" > "$1"\' --';
-          const message_editor = 'sh -c \'todo_file=$(git rev-parse --git-path rebase-merge/done); if test -f "$todo_file"; then tail -n 1 "$todo_file" | { read -r action hash message; if test "$action" = reword && test -n "$message"; then printf "%s\\n" "$message" > "$1"; fi; }; fi\' --';
-          const execution_env = { ...env2, GIT_EDITOR: message_editor, ...todo ? { LINUX_NOTE_GIT_REBASE_TODO: todo, GIT_SEQUENCE_EDITOR: sequence_editor } : {} };
-          const literal_paths = ["diff", "diff-tree", "add", "reset", "ls-files", "rm", "restore", "clean"].includes(args[0]) || args[0] === "log" && args.indexOf("--") >= 0 && args.indexOf("--") < args.length - 1;
-          const command_args = [
-            "--no-pager",
-            "--no-replace-objects",
-            ...literal_paths ? ["--literal-pathspecs"] : [],
-            "-c",
-            "protocol.ext.allow=never",
-            "-c",
-            "color.ui=false",
-            "-c",
-            "core.quotePath=false",
-            "-c",
-            "i18n.logOutputEncoding=utf-8",
-            "-c",
-            "log.showSignature=false",
-            ...args
-          ];
-          const remote = remote_files_for(cwd2);
-          assert_remote_owner(cwd2);
-          if (remote) {
-            const data = await remote.git(cwd2, command_args, execution_env, Boolean(options2.writable), input, controller.signal);
-            if (controller.signal.aborted) throw Object.assign(Error(workspace_text("git_graph_runtime_git_read_canceled")), { code: "ABORT_ERR" });
-            if (binary) return data;
-            let output = data.toString("utf8");
-            if (args[0] === "rev-parse" && args.some((arg) => ["--show-toplevel", "--absolute-git-dir", "--git-dir", "--git-common-dir"].includes(arg))) output = output.split("\n").map((line) => line.startsWith("/") ? remote.local_path(line) : line).join("\n");
-            if (consume) {
-              for (let i = 0; i < output.length; i += 65536) {
-                if (controller.signal.aborted) throw Error(workspace_text("git_graph_runtime_git_read_canceled"));
-                await consume(output.slice(i, i + 65536));
-              }
-              return "";
-            }
-            return output;
-          }
-          const executable = await discover_git(modules, options2.executable || "git");
-          return await spawn_git_process(modules.child_process, executable, command_args, {
-            cwd: cwd2,
-            env: execution_env,
-            binary,
-            writable: Boolean(options2.writable),
-            input,
-            consume,
-            signal: controller.signal
-          });
-        } finally {
-          release();
-        }
-      })().finally(() => children.delete(job));
-    };
-    return {
-      run: (cwd2, args, execution) => execute(cwd2, args, false, execution?.todo, execution?.stdin, execution?.stdout),
-      run_bytes: (cwd2, args) => execute(cwd2, args, true),
-      cancel() {
-        for (const child of children) child.kill();
-        children.clear();
-      }
-    };
   }
 
   // src/git_revision_reader.ts
@@ -272471,6 +272581,17 @@ https://creativecommons.org/licenses/by/4.0/
   var release_default = {
     schema: 1,
     releases: [
+      {
+        sequence: 2026121304,
+        version: "2026.12.13.4",
+        date: "2026-12-13",
+        notes: [
+          "\u8D44\u6E90\u7BA1\u7406\u5668\u6309 Git \u7684\u5B9E\u9645\u5FFD\u7565\u89C4\u5219\u6DE1\u5316\u6587\u4EF6\u548C\u6587\u4EF6\u5939\u540D\u79F0\u3002\u4FEE\u6539\u89C4\u5219\u540E\u81EA\u52A8\u66F4\u65B0\uFF0C\u5DF2\u8DDF\u8E2A\u6216\u660E\u786E\u4FDD\u7559\u7684\u6587\u4EF6\u7EF4\u6301\u6B63\u5E38\u989C\u8272\u3002"
+        ],
+        notes_en: [
+          "Explorer dims ignored file and folder names using Git's own rules. Labels update when rules change, while tracked and explicitly included files keep their normal color."
+        ]
+      },
       {
         sequence: 2026121303,
         version: "2026.12.13.3",
