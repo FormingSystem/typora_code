@@ -1,0 +1,62 @@
+{
+  "requirement": "R074.14",
+  "version": "2026.12.13.2",
+  "manifest_sha256": "6bfe77e50e0e4c808fdb8e0e1dacd99fe2bed3aa1124bdf05a843880b7456203",
+  "host": "Windows private desktop, Typora 1.14.10",
+  "source": [
+    "py",
+    "java",
+    "cs",
+    "css",
+    "js",
+    "ts"
+  ],
+  "reader_comparisons": 24,
+  "scope": "Visible, non-whitespace lexical characters, excluding Monaco bracket pair color decorations. No language-server equivalence claim.",
+  "regression": {
+    "run": "20261213T114230Z_b308114008",
+    "status": "needs_review",
+    "core": "passed",
+    "ui": {
+      "passed": 114,
+      "failed": [
+        "test_visual_code.cjs"
+      ]
+    },
+    "additional": {
+      "passed": 34,
+      "failed": [
+        "TC-code-editor-colors-native"
+      ]
+    }
+  },
+  "review": {
+    "ui": "test_visual_code.cjs passed with the reader callback and source checks in both DOM contexts",
+    "additional": "theme13_review2 passed 6/6 after correcting theme identity, focus and Night prerequisites",
+    "native": {
+      "TC-code-editor-colors-native": {
+        "case": "f145c7e3d1d3414e96bb8fa1dffcf8e5",
+        "checks": 128
+      },
+      "TC-reading-code-preview-theme-native": {
+        "case": "fb26a2dd83974affafe54aa3a53de92a",
+        "checks": 803
+      },
+      "TC-source-theme-native": {
+        "case": "6c404950bac2416fa2f5050eaf8941b6",
+        "checks": 18
+      },
+      "TC-code-theme-native": {
+        "case": "a34ab4692f554241b249aab7493d184b",
+        "checks": 16
+      }
+    }
+  },
+  "delivery": {
+    "isolated": "install, check, uninstall and reinstall passed",
+    "uninstall_assertions": 65,
+    "installed": "checked on disk after read-only uninstall preflight",
+    "protected_files": 9,
+    "existing_windows": "restart required"
+  }
+}

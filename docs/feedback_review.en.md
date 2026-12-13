@@ -1593,6 +1593,12 @@ Holding maximize pushed fullscreen and pin actions into the row, expanding the g
 
 Core and 115 UI scripts passed. The additional batch passed 56 cases. Shell warmup and dismissal passed twice after fixture fixes. Reading performance passed separately. Windows 10 and two SSH cases lacked their required environments. Version 2026.12.13.1 was installed and verified on disk. Restart existing windows normally. [Verification record](../enhancements/tests/evidence/window_restore_20261213.json)
 
+## 2026-12-13 Source editor highlighting (R074.14)
+
+In Light Modern, Monaco collapsed two equivalent opaque black entries and displayed JavaScript constants in gray. Normalizing token colors before indexing restored the intended blue. Six languages passed direct opening and 24 comparisons across four palettes on Typora 1.14.10. Monaco retains bracket pair coloring.
+
+Core passed. The initial run passed 114 of 115 UI scripts and 34 of 35 additional cases. The visual preview fixture lacked the highlighter callback. The cursor test confused theme variants, lacked Night assets and lost focus to the update window. The corrected UI script and all six related checks passed separately. Version 2026.12.13.2 was installed and checked on disk. Restart existing windows normally. [Verification record](../enhancements/tests/evidence/source_theme_20261213.json)
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)
