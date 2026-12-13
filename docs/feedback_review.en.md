@@ -1601,6 +1601,12 @@ Core passed. The initial run passed 114 of 115 UI scripts and 34 of 35 additiona
 
 C and C++ also passed eight source editor comparisons for type and comment colors. Both received clangd semantic tokens. The first Ctrl-click check timed out with an update window open. Two runs passed after isolating the launch profile. The installed bundle was unchanged.
 
+## 2026-12-13 Toolchain file themes (R074.15)
+
+On isolated Typora 1.14.10, opening .ld, .sh, .ps1, .s and .S files and switching four themes preserved command or instruction colors, comments, cursor positions and file contents as expected. Markdown fences matched search and split previews. Ambiguous assembly retains generic highlighting. Third-party theme installation is outside this scope.
+
+Core checks, 115 UI tests and 43 additional checks passed. The isolated install, removal and reinstall cycle and local 2026.12.13.3 verification passed. The native profile changed during regression and matched the install-time backup. Restart existing windows normally to load the update. [Evidence](../enhancements/tests/evidence/toolchain_theme_20261213.json)
+
 ---
 
 English · [Simplified Chinese](feedback_review.md)

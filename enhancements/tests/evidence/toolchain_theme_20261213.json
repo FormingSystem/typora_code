@@ -1,0 +1,57 @@
+{
+  "requirement": "R074.15",
+  "version": "2026.12.13.3",
+  "manifest_sha256": "b0749bcebb40e116f7983be08071ab5c897605ac58e767790248bfd00e9b9c34",
+  "host": "Windows private desktop, Typora 1.14.10",
+  "regression": {
+    "run": "regression_20261213T130751Z_58ecdbd9c9",
+    "base": "cef4189",
+    "status": "passed",
+    "candidate_unchanged": true,
+    "selected": {
+      "unit": 45,
+      "functional": 160,
+      "system": 20
+    },
+    "core": "passed",
+    "ui_passed": 115,
+    "additional_passed": 43
+  },
+  "native": {
+    "TC-source-theme-native": {
+      "case": "1f2f90032cc24f4eb29d2b5999821bcb",
+      "checks": 123,
+      "toolchain_files": [
+        "palette.ld",
+        "palette.sh",
+        "palette.ps1",
+        "palette.s",
+        "startup.S"
+      ],
+      "profiles": 4
+    },
+    "TC-reading-code-preview-theme-native": {
+      "case": "a90601499ab14332943e4d0c9e411973",
+      "checks": 959,
+      "toolchain_fences": [
+        "ld",
+        "bash",
+        "powershell",
+        "arm"
+      ]
+    }
+  },
+  "delivery": {
+    "isolated_cycle": "passed",
+    "uninstall_assertions": 65,
+    "local_readonly_preflight": "passed before and after installation",
+    "local_check": "passed",
+    "verified": {
+      "workbench": 216,
+      "terminal": 24,
+      "themes": 5
+    },
+    "protected": "Eight files matched the pre-regression snapshot. profile.data changed at 21:47:01 before installation began at 21:48:09 and matched the install-time backup byte for byte.",
+    "loaded_in_existing_windows": "not verified; normal restart required"
+  }
+}
