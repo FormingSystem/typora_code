@@ -4,6 +4,10 @@
 
 Typora Code 为 Typora 增加工程工作台：多文档标签、分栏、源码编辑、工作区搜索、Git 审阅和集成终端，与原生 Markdown 编辑器共处同一窗口。
 
+[操作演示](#操作演示) · [在 Windows 安装](#在-windows-安装) · [操作说明与快捷键](docs/user_guide.md)
+
+[![深色工作台中，左栏的 Markdown 文档显示两条潮位曲线和站点表格，右栏打开计算潮位的 TypeScript 源码](assets/images/workbench/zh/workbench.png)](assets/images/workbench/zh/workbench.png)
+
 这是独立维护的社区项目，并非 Typora 或 Visual Studio Code 官方产品。Typora 需要单独安装和授权。工作台设计参考 Visual Studio Code，不提供其扩展宿主。
 
 ## 功能
@@ -49,6 +53,32 @@ Windows 卸载时，保存文档并退出 Typora，运行 `uninstall_windows.cmd
 从“文件 → 打开文件夹”选择工程。左下齿轮或 `Ctrl+,` 打开设置；`Ctrl+P` 查找文件，`Ctrl+Shift+F` 搜索正文，`Alt+B` 切换侧栏，`Alt+左右方向键` 导航编辑器历史。Typora 原生 Markdown 快捷键保留，例如 `Ctrl+B` 加粗。
 
 当前版本与公告以[发行清单](enhancements/release.json)为准。安装后重启全部 Typora 窗口才会生效。尚未推送的本地候选不能从 GitHub 获取。
+
+## 操作演示
+
+示例工程 Tidewatch 把高水位阈值从 3.8 米调到 3.5 米。下面三段动图演示怎样核对代码和文档。黄色光圈跟随鼠标，橙色圆环标出点击位置。点击动图可查看 1920×1080 原图。
+
+### 把源码放在文档右侧
+
+打开 `README.md`，在资源管理器中右键单击 `tides.ts`，选择 **在右侧打开**。左栏保留潮位曲线和站点表格，右栏可以直接编辑计算代码。
+
+[![鼠标右键单击 tides.ts，选择在右侧打开，工作台随即分成文档和源码两栏](assets/images/workbench/zh/split.gif)](assets/images/workbench/zh/split.gif)
+
+### 从搜索结果跳到定义行
+
+点击左侧放大镜，输入 `HIGH_WATER`。单击 `tides.ts` 下的第一条结果，编辑器会选中第 11 行的常量名。双击结果或按 Enter 可保持标签打开。
+
+[![搜索在三个文件中找到五处 HIGH_WATER，鼠标单击其中一项后编辑器定位到值为 3.5 的定义](assets/images/workbench/zh/search.gif)](assets/images/workbench/zh/search.gif)
+
+想留在当前文档里查看另一处匹配，可以右键单击结果，选择 [在侧栏预览匹配项](enhancements/README.md#sidebar-preview)。
+
+### 用 Git 核对表格和源码
+
+打开 **源代码管理**，点击 **更改** 下的 `rules.md`。左栏显示暂存区，右栏显示工作区。先看表格中的阈值，再点击右上角的 **Markdown渲染对比 / 源码对比**，检查代码块里的数值是否也改成了 `3.5`。
+
+[![鼠标打开 rules.md 的 Git 差异，从渲染后的表格切到 Markdown 源码，再切回表格](assets/images/workbench/zh/review.gif)](assets/images/workbench/zh/review.gif)
+
+[查看并排对比截图和 Git 操作说明](enhancements/git_graph_features.md#markdown-review)
 
 ## 图形与交互表达
 

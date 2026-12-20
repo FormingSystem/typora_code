@@ -15,6 +15,16 @@ domains:
 <a id="section_e7ab1e74baa4"></a>
 # Chapter 1\_Typora\_workspace, reading navigation and code enhancement
 
+<a id="sidebar-preview"></a>
+
+**Preview Match in Sidebar**
+
+Press `Ctrl+Shift+F` and search for `HIGH_WATER`. Right-click a match under `rules.md` and choose **Preview Match in Sidebar**. The lower left pane shows the table and code around the match while the tide chart stays in the main editor. Drag the upper right corner of the preview to adjust its width and height together.
+
+[![The light workbench shows HIGH_WATER highlighted in a preview below the search results, with the original tide chart still visible on the right](../assets/images/workbench/en/sidebar.png)](../assets/images/workbench/en/sidebar.png)
+
+[Watch the split view, search and Git demos](../README.md#workbench-demos)
+
 2026.11.03.2 update: static diagrams and images retain natural size by default, shrink proportionally when wider than the text column, and show their full height. Use the existing enlarged viewer for detail. Prefer separate SVG assets with relative image references for portable sharing. Fence editing reuses native models and shared geometry invalidation instead of refreshing on every click. See [usage and limits](../docs/visual_code_blocks.en.md).
 
 2026.11.02.1: Visual fences reuse bundled local engines across native and shared readers for SVG, HTML, DOT, WaveDrom, Vega/Vega-Lite, ECharts, PlantUML, math, and traditional diagrams. Explicit HTML/JS and React JSX/TSX run on click. See the [usage guide](../docs/visual_code_blocks.en.md) for examples, source/enlargement/per-diagram SVG export and whole-document export limits, and [R087 design](../docs/reading_code_blocks.en.md#visual-code-blocks) for ownership/lifecycle. `build_visual_assets.mjs` creates separate assets; `dist/assets/visual/libraries.json` records versions/licenses and `dist/licenses/visual/` preserves notices. No runtime CDN fetch is needed; native Mermaid/flow/sequence retain their host owner.

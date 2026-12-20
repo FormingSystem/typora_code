@@ -4,6 +4,10 @@ English | [Simplified Chinese](README.zh-CN.md)
 
 Typora Code adds a project workbench to Typora: document tabs, split views, source editing, workspace search, Git review, and integrated terminals in the same window as the native Markdown editor.
 
+[Watch the demos](#workbench-demos) · [Install on Windows](#install-on-windows) · [User guide and shortcuts](docs/user_guide.en.md)
+
+[![Dark workbench showing a Markdown tide chart and station table on the left and the TypeScript calculation on the right](assets/images/workbench/en/workbench.png)](assets/images/workbench/en/workbench.png)
+
 This is an independently maintained community project. It is not an official Typora or Visual Studio Code product. Install and license Typora separately. The workbench takes design inspiration from Visual Studio Code; it does not provide a VS Code extension host.
 
 ## Features
@@ -49,6 +53,32 @@ Start with the [user guide and shortcuts](docs/user_guide.en.md). The Help menu 
 Use **File → Open Folder** to select a project. Use the lower-left gear or `Ctrl+,` for settings. `Ctrl+P` finds files, `Ctrl+Shift+F` searches content, `Alt+B` toggles the sidebar, and `Alt+Left/Right` navigates editor history. Typora's Markdown shortcuts remain available, including `Ctrl+B` for bold.
 
 The authoritative version and release notes are in [release.json](enhancements/release.json). An installed version takes effect after all Typora windows are restarted. Unpublished local candidates are not available from GitHub.
+
+## Workbench demos
+
+In the Tidewatch sample project, the high water threshold has changed from 3.8 to 3.5 metres. Follow the change through the code and documentation. A yellow halo follows the pointer and an orange ring marks each click. Select a GIF to view it at 1920×1080.
+
+### Open source code beside a document
+
+With `README.md` open, right-click `tides.ts` in Explorer and choose **Open on the right**. The chart and station table stay on the left while you edit the calculation on the right.
+
+[![The pointer opens the context menu for tides.ts and chooses Open on the right to split the workbench](assets/images/workbench/en/split.gif)](assets/images/workbench/en/split.gif)
+
+### Find the line that defines a constant
+
+Click the magnifying glass on the left and type `HIGH_WATER`. Click the first match under `tides.ts`. The editor selects the constant on line 11. Double-click a match or press Enter to keep the tab open.
+
+[![Search finds five matches across three files. Clicking a match in tides.ts selects the definition with the value 3.5](assets/images/workbench/en/search.gif)](assets/images/workbench/en/search.gif)
+
+To check another match without leaving the current document, right-click the result and choose [Preview Match in Sidebar](enhancements/README.en.md#sidebar-preview).
+
+### Review the table and source in Git
+
+Open **Source Control** and click `rules.md` under **Changes**. The index is on the left and the working tree is on the right. Check the threshold in the table, then click **Markdown render comparison / source code comparison** in the upper right to confirm the code block also uses `3.5`.
+
+[![The pointer opens the Git diff for rules.md, switches from the rendered table to Markdown source and returns to the table](assets/images/workbench/en/review.gif)](assets/images/workbench/en/review.gif)
+
+[See the side-by-side screenshot and Git controls](enhancements/git_graph_features.en.md#markdown-review)
 
 ## Diagrams and interactive content
 

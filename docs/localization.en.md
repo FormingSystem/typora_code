@@ -3,6 +3,13 @@
 <a id="section_bf4d40f031da"></a>
 # Chinese and English releases and localization design
 
+<a id="r082-workbench-media"></a>
+## R082.1 Workbench demonstrations in the README (2026-12-20)
+
+A feature table gives little guidance on where to click or what changes on screen. Both README pages show the layout in screenshots and use short GIFs to demonstrate actions. The instructions describe each action and its result for readers who disable animation. Relative links keep these assets separate from installed offline help and historical preference screenshots.
+
+Capture the full workbench at 1920×1080 in an isolated host with a sample project. The recorder shows the pointer and click feedback at the actual input coordinates without changing product behavior. Keep only reviewed PNGs and looping GIFs. If recording fails or stops early, remove the temporary host and frames and preserve the published assets. Check both pages, image links, dimensions and decoding. Review pointer movement, clicks and the time available to read each result. Exclude personal paths, accounts and other windows.
+
 <a id="section_7eb41abd0dd7"></a>
 ## R082: Language Agreement for Releases (2026-09-29)
 
@@ -47,3 +54,7 @@ This round of bilingual startup regression covers two mounts and destructions. O
 The page pairs are maintained in `docs/languages.json`. Routine checks validate paired pages, English text, and relative links. Shared dictionary checks validate message keys, English text, and placeholders; distinct file and match counts verify interpolation semantics. Chinese documentation retains technical identifiers, commands, and established terminology.
 
 The candidate version is `2026.09.29.5`. Final verification, installation, and untested platform boundaries are recorded in the [current evidence](../enhancements/tests/evidence/localization_20260929.json). Source commits, disk installation, loading by running windows, and public release are recorded separately. Users save their documents and restart normally; this work does not forcibly close their windows. An unpushed candidate is not yet available from GitHub.
+
+---
+
+English · [Simplified Chinese](localization.md)

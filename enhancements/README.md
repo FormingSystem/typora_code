@@ -14,6 +14,16 @@ domains:
 
 # 第1章\_Typora\_工作区、阅读导航与代码增强
 
+<a id="sidebar-preview"></a>
+
+**在侧栏预览匹配项**
+
+按 `Ctrl+Shift+F` 搜索 `HIGH_WATER`，右键单击 `rules.md` 下的匹配行，选择 **在侧栏预览匹配项**。左下方会显示匹配行附近的表格和代码，主编辑区仍停在潮位曲线。拖动预览区的右上角可以同时调整宽度和高度。
+
+[![浅色工作台左侧显示搜索结果与规则预览，预览中高亮 HIGH_WATER，右侧保留原文档的潮位曲线](../assets/images/workbench/zh/sidebar.png)](../assets/images/workbench/zh/sidebar.png)
+
+[查看分栏、搜索和 Git 操作演示](../README.zh-CN.md#操作演示)
+
 2026.11.03.2补充：静态图形和图片默认保持自然尺寸，超宽等比缩小、完整展开高度，细节用已有放大查看。SVG跨平台分享优先采用独立资源与相对图片引用；围栏编辑复用原生模型和共享几何失效，避免每次点击重复刷新。用法与边界见[图形说明](../docs/visual_code_blocks.md)。
 
 2026.11.02.1：图形围栏复用随包本地渲染器，正文与共享预览接入SVG、HTML、DOT、WaveDrom、Vega/Vega-Lite、ECharts、PlantUML、公式及传统图表；显式HTML/JS和React JSX/TSX点击运行。入口、完整样例、源码/放大/逐图SVG导出及整篇导出限制见[使用指南](../docs/visual_code_blocks.md)，当前职责与生命周期见[R087设计](../docs/reading_code_blocks.md#visual-code-blocks)。构建由`build_visual_assets.mjs`生成独立资源，版本及许可证清单为`dist/assets/visual/libraries.json`，原始声明在`dist/licenses/visual/`；不运行时请求CDN，保留原生Mermaid/flow/sequence所有者。
