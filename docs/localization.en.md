@@ -10,6 +10,10 @@ A feature table gives little guidance on where to click or what changes on scree
 
 Capture the full workbench at 1920×1080 in an isolated host with a sample project. The recorder shows the pointer and click feedback at the actual input coordinates without changing product behavior. Keep only reviewed PNGs and looping GIFs. If recording fails or stops early, remove the temporary host and frames and preserve the published assets. Check both pages, image links, dimensions and decoding. Review pointer movement, clicks and the time available to read each result. Exclude personal paths, accounts and other windows.
 
+Scope added on 2026-12-20. Link each of the twelve feature categories to the corresponding illustrated section in the same language. Identify the entry point, the object to act on and the visible result. Use a GIF with a pointer for sequences and a full-size screenshot for details. Reuse the same asset wherever a view recurs. Show the actual controls for remote connections and updates, distinguishing instructions from actions performed during capture. Verify each category, anchor, image and caption against the recorded action.
+
+Editorial requirements added the same day. Start the README with an introduction and a workbench overview, followed immediately by illustrated instructions organized by task. Place installation and development information after the feature descriptions. Identify the applicable version, sample data and prerequisites. Separate instructions, expected results and cautions. Number sections by task and figures consecutively throughout each page and explain the visible state or difference in each caption. Match menu labels to the captured interface in each language. Check terminology, steps, figure numbers, cross-references and wide and narrow layouts. Keep development records outside the reader’s instructions.
+
 <a id="section_7eb41abd0dd7"></a>
 ## R082: Language Agreement for Releases (2026-09-29)
 
