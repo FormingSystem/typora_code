@@ -5,7 +5,34 @@
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const wait=async(test,label)=>{for(let i=0;i<500;i++){if(await test())return;await pause(25);}throw Error(label);};
  const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);};
- let input_id=0;const click=async node=>{node.scrollIntoView({block:'center'});await pause(120);const r=node.getBoundingClientRect(),id=++input_id;fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id,kind:'click',width:innerWidth,height:innerHeight,x:r.left+r.width/2,y:r.top+r.height/2}));await wait(()=>{try{return JSON.parse(fs.readFileSync(path.join(base,'native_input_result.json'),'utf8').replace(/^\uFEFF/,'')).id===id;}catch{return false}},'click delivered');};
+ let input_id=0;
+ const press=async(x,y)=>{
+  const id=++input_id;
+  fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id,kind:'click',width:innerWidth,height:innerHeight,x,y}));
+  await wait(()=>{
+   try{
+    const reply=JSON.parse(fs.readFileSync(path.join(base,'native_input_result.json'),'utf8').replace(/^\uFEFF/,''));
+    return reply.id===id&&reply.delivered;
+   }catch{return false;}
+  },'click delivered');
+ };
+ const click=async node=>{
+  node.scrollIntoView({block:'center',behavior:'instant'});
+  await pause(120);
+  // Activate the private window inside the fence before targeting its hover-only toolbar.
+  const fence=node.closest('.md-fences').getBoundingClientRect(),button=node.getBoundingClientRect();
+  await press(fence.left+fence.width/2,button.top+button.height/2);
+  await pause(250);
+  // PostMessage acknowledges queueing. Wait for a trusted DOM click before checking the result.
+  let clicked=false;
+  const record=event=>{if(event.isTrusted&&node.contains(event.target))clicked=true;};
+  window.addEventListener('click',record,true);
+  try{
+   const r=node.getBoundingClientRect();
+   await press(r.left+r.width/2,r.top+r.height/2);
+   await wait(()=>clicked,'trusted toggle click');
+  }finally{window.removeEventListener('click',record,true);}
+ };
  try{
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')),'window ready');
   reqnode(path.join(_options.userDataPath,'typora_code/assets/update/workspace_update_service.cjs')).check_update=async()=>undefined;
@@ -14,6 +41,7 @@
   fs.writeFileSync(a,text,'utf8');fs.writeFileSync(b,'# Other file\n\nPlain text.\n','utf8');
   const fences=()=>[...document.querySelectorAll('#write .md-fences')];
   const open=async target=>{await files.open_file(target);await wait(()=>File.bundle.filePath===target&&!File.isFileLoading()&&fences().length===(target===a?2:0),'native file loaded');for(const fence of fences()){fence.scrollIntoView({block:'center'});await wait(()=>fence.querySelector('.linux-note-code-toggle'),'fold ready');}await pause(200);};
+  await pause(1200);
   await open(a);await click(fences()[0].querySelector('.linux-note-code-toggle'));assert(fences()[0].classList.contains('is-code-expanded'),'explicitly expanded first fence');assert(!fences()[1].classList.contains('is-code-expanded'),'duplicate second fence independent');
   for(let i=0;i<20;i++){
    await open(b);assert(fences().length===0,'other file isolated '+i);

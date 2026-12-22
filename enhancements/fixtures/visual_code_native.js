@@ -8,6 +8,7 @@
  try{
   await wait(()=>fs.existsSync(path.join(base,'window_bounds_ready.json')),'window ready');
   const core=window[Symbol.for('typora-code:workspace')],files=core.app[Symbol.for('linux-note.workspace-files@v1')].host;
+  await pause(1200);
   const samples=JSON.parse(fs.readFileSync(path.join(base,'visual_code_samples.json'),'utf8'));
   const aliases={graphviz:'dot',vega_lite:'vega-lite',react:'tsx',html_live:'html-live',javascript_live:'javascript-live'};
   for(const [format,source] of Object.entries(samples)){
@@ -53,7 +54,16 @@
   await wait(()=>document.querySelector('#write img')&&getComputedStyle(document.querySelector('#write img')).getPropertyValue('--reading-image-natural-width').includes('em'),'SVG text metadata');
   await wait(()=>document.querySelector('#write .mermaid-svg'),'readable native Mermaid');await pause(350);
   const reading=document.querySelector('#write'),reading_image=reading.querySelector('img'),diagram=reading.querySelector('.mermaid-svg');
-  const sample_readable=()=>{const body_font=parseFloat(getComputedStyle(reading).fontSize),label=diagram.querySelector('.nodeLabel')||diagram.querySelector('text'),owner=label.closest('foreignObject')||label,matrix=owner.getScreenCTM(),label_font=parseFloat(getComputedStyle(label).fontSize)*Math.hypot(matrix.c,matrix.d);return {body_font,label_font,image:reading_image.getBoundingClientRect().width-['borderLeftWidth','borderRightWidth','paddingLeft','paddingRight'].reduce((sum,key)=>sum+(parseFloat(getComputedStyle(reading_image)[key])||0),0),svg:diagram.getBoundingClientRect().width};};
+  // A column-wide frame uses object-fit: contain. Measure the fitted image inside its content box.
+  const painted_width=image=>{
+   const style=getComputedStyle(image),rect=image.getBoundingClientRect();
+   const inset=keys=>keys.reduce((sum,key)=>sum+parseFloat(style[key]),0);
+   const width=rect.width-inset(['borderLeftWidth','borderRightWidth','paddingLeft','paddingRight']);
+   const height=rect.height-inset(['borderTopWidth','borderBottomWidth','paddingTop','paddingBottom']);
+   if(style.objectFit!=='contain'||!image.naturalHeight)throw Error('expected a decoded, contained image');
+   return Math.min(width,height*image.naturalWidth/image.naturalHeight);
+  };
+  const sample_readable=()=>{const body_font=parseFloat(getComputedStyle(reading).fontSize),label=diagram.querySelector('.nodeLabel')||diagram.querySelector('text'),owner=label.closest('foreignObject')||label,matrix=owner.getScreenCTM(),label_font=parseFloat(getComputedStyle(label).fontSize)*Math.hypot(matrix.c,matrix.d);return {body_font,label_font,image:painted_width(reading_image),svg:diagram.getBoundingClientRect().width};};
   const before_readable=sample_readable();fs.writeFileSync(path.join(base,'readable-before.json'),JSON.stringify({sample:before_readable,image_font:getComputedStyle(reading_image).fontSize,image_style:getComputedStyle(reading_image).cssText,natural:getComputedStyle(reading_image).getPropertyValue('--reading-image-natural-width'),html:reading_image.outerHTML,parent:reading_image.parentElement.outerHTML,root:reading.getBoundingClientRect().toJSON(),settings:core.app.settings.get('reading_images')},null,2));assert(Math.abs(before_readable.image-280*before_readable.body_font/19)<3,'native viewBox SVG matches body label size');assert(Math.abs(before_readable.label_font-before_readable.body_font)<1,'native Mermaid label matches body font');
   const paragraph=reading.querySelector('p');paragraph.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,ctrlKey:true,bubbles:true,cancelable:true}));await pause(350);
   const after_readable=sample_readable();assert(after_readable.body_font>before_readable.body_font,'shared content font gesture applied');assert(Math.abs(after_readable.image-280*after_readable.body_font/19)<3,'native linked SVG follows content font');assert(Math.abs(after_readable.label_font-after_readable.body_font)<1,'native Mermaid follows content font');
@@ -68,7 +78,7 @@
   const portable_image=document.querySelector('#write img');await wait(()=>getComputedStyle(portable_image).getPropertyValue('--reading-image-natural-width').trim().endsWith('em'),'portable image dimensions applied');
   const portable_style=getComputedStyle(portable_image),portable_border=['borderLeftWidth','borderRightWidth','paddingLeft','paddingRight'].reduce((sum,key)=>sum+(parseFloat(portable_style[key])||0),0);
   fs.writeFileSync(path.join(base,'portable-image.json'),JSON.stringify({source:portable_image.src,current:portable_image.currentSrc,html:portable_image.outerHTML,wrapper:portable_image.parentElement.outerHTML,natural:portable_image.naturalWidth,rect:portable_image.getBoundingClientRect().toJSON(),border:portable_border,settings:core.app.settings.get('reading_images')},null,2));
-  assert(portable_image.getBoundingClientRect().width-portable_border>300,'linked SVG remains readable');assert(fs.readFileSync(portable_doc,'utf8')===portable_text,'portable image keeps Markdown reference');
+  assert(painted_width(portable_image)>300,'linked SVG remains readable');assert(fs.readFileSync(portable_doc,'utf8')===portable_text,'portable image keeps Markdown reference');
   portable_image.dispatchEvent(new PointerEvent('pointerenter'));await pause(300);
   const svg_action=label=>[...document.querySelectorAll('.reading-image-panel button')].find(button=>button.textContent===label);
   await wait(()=>svg_action('编辑 SVG 源文件'),'linked source action');
@@ -123,5 +133,5 @@
   }
   await files.open_file(path.join(base,'workspace','front.md'));await pause(500);assert(!document.querySelector('#write .visual-code-frame'),'native disposal');
   fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks,timings,edit_latency},null,2));
- }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'FAIL',checks,timings,edit_latency,error:String(error.stack||error)},null,2));}
+ }catch(error){fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'ERROR',checks,timings,edit_latency,error:String(error.stack||error)},null,2));}
 })();

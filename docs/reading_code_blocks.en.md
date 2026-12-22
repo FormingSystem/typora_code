@@ -139,6 +139,8 @@ R068.12 implementation verification: Typora 1.14.10 window/frame.js resolves fen
 
 ## R068.13 Preserve code expansion across navigation
 
+Rechecked on 2026-12-23. Activate the fence in the private window before clicking its hover control at the current position. Verify trusted input on the button, both fold states, navigation and saving.
+
 2026-10-03: A rebuilt native fence loses its DOM-only expansion class and defaults to collapsed after file navigation. Preserve each explicit fence choice within the current window workspace, including revisiting a replaced preview tab. Keep existing defaults, controls, geometry, document content and native selection; restart persistence is outside this fix.
 
 The reading state service owns explicit choices; native CodeMirror owns content and measurements. Match normalized document resources and content fingerprints with duplicate occurrence order. Update identities for edits to existing nodes, distinguish empty-path drafts by view identity, and skip transitional native loads/workspace changes. Existing scans restore new nodes; removed nodes release references and successful workspace changes/disposal clear records. No polling, global refresh or native parameter changes. Unmatched changed blocks retain the existing default rather than guessing by similar text.
@@ -265,6 +267,8 @@ Validate resolved Unicode/space paths, real source open/save/return, transparent
 
 <a id="r087-readable-diagrams"></a>
 ## R087.8 Diagram text proportions (2026-11-14)
+
+Rechecked on 2026-12-23. The default frame spans the text column. Subtract borders and padding from both dimensions, then use the intrinsic ratio and `object-fit: contain` to measure the fitted image. Check it against the intended label size before and after text zoom.
 
 A viewBox-only linked SVG can have a browser intrinsic size much smaller than its drawing coordinates. Scale text-bearing diagrams uniformly using the median rendered label size and the owning reader font. Preserve labels, nodes, edges and authored line breaks; do not override label CSS alone. This authorization supersedes R087.5's no-enlargement rule for text-bearing vectors. Bitmaps and text-free vectors retain their existing behavior.
 
