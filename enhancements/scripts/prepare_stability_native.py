@@ -36,6 +36,11 @@ try:
     if fixture_path.name == 'image_layout_native.js' and os.environ.get('TYPORA_IMAGE_SAMPLE'):
         sample = Path(os.environ['TYPORA_IMAGE_SAMPLE']).resolve(strict=True)
         shutil.copyfile(sample, workspace / 'reported_sample.png')
+    if fixture_path.name == 'math_stability_native.js' and os.environ.get('TYPORA_MATH_SAMPLES'):
+        samples = Path(os.environ['TYPORA_MATH_SAMPLES']).resolve(strict=True)
+        for sample in sorted(samples.glob('*.md')):
+            if sample.is_file() and not sample.is_symlink():
+                shutil.copyfile(sample, workspace / ('sample-' + sample.name))
     if fixture_path.name == 'animated_images_native.js':
         shutil.copyfile(fixture_directory / 'animated_image.json', case / 'animated_image.json')
     if fixture_path.name == 'community_plugins_native.js':
@@ -119,9 +124,11 @@ try:
                              'session_restart_native.js', 'navigation_history_native.js', 'navigation_links_native.js',
                            'rename_dismiss_native.js', 'language_plugins_native.js', 'git_interactions_native.js',
                            'window_restore_native.js', 'dismissal_native.js', 'code_editor_colors_native.js',
-                           'code_analysis_native.js'):
+                           'code_analysis_native.js', 'math_stability_native.js'):
         # These interactions require a normal document window with no first-launch or updater dialog.
         profile.update(version=host_version, didShowWelcomePanel2=True, enableAutoUpdate=False)
+    if fixture_path.name == 'math_stability_native.js':
+        profile.update(noHintForUnibody=True, enable_inline_math=True, theme='vscode_2026_default_light.css')
     (user_data / 'profile.data').write_text(json.dumps(profile).encode('utf-8').hex(), encoding='ascii')
     fixture = fixture_path.read_text(encoding='utf-8').replace('__CASE_ROOT__', json.dumps(case.as_posix()))
     runner = '(()=>{const poll=setInterval(async()=>{const core=window[Symbol.for("typora-code:workspace")];if(!core?.app?.[Symbol.for("linux-note.workspace-files@v1")]?.host||!core.app.workspace.activeLeaf)return;clearInterval(poll);await (0,eval)(' + json.dumps(fixture) + ')},100)})();'

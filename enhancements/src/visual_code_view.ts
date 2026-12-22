@@ -2,6 +2,7 @@ import {linked_svg_text_width} from './reading_vector_size';
 import {export_visual_svg,export_visual_png} from './visual_code_export';
 import {get_workspace_files} from './workspace_files';
 import {create_visual_sandbox} from './visual_code_sandbox';
+import {create_math_fence} from './visual_markdown_math';
 import {interactive_visual,visual_code_format,visual_code_language} from './visual_code_formats';
 import {workspace_element as el,workspace_button} from './workspace_widgets';
 import {workspace_text} from './workspace_i18n';
@@ -12,11 +13,12 @@ import {acquire_workspace_interaction} from './workspace_interaction';
 import css from './visual_code_view_shadow.css';
 
 export type svg_snapshot={blob:Blob;theme:string};
-type visual_options={edit_source?:()=>void;media?:ReturnType<typeof bind_reading_media_entries>};
+type visual_options={edit_source?:()=>void;media?:ReturnType<typeof bind_reading_media_entries>;current?:()=>boolean};
 /** Source stays with its owner; controls share the existing outside-document media layer. */
 export function create_visual_code_view(format:string,source:string,options:visual_options={}){
  const root=el('div','visual-code-view');root.contentEditable='false';root.dataset.visualFormat=format;root.dataset.workspaceReaderControls='true';const interaction=acquire_workspace_interaction(root);
  const output=el('div','visual-code-output'),error=el('div','visual-code-error');error.setAttribute('role','status');
+ const math=format==='math'?create_math_fence(output):undefined;
  const source_view=el('pre');source_view.textContent=source;source_view.hidden=true;
  const style=el('style');style.textContent=css;root.append(style,output,error,source_view);
  const owned_media=options.media?undefined:bind_reading_media_entries(root),media=options.media||owned_media!;
@@ -28,8 +30,18 @@ export function create_visual_code_view(format:string,source:string,options:visu
  const capture=()=>sandbox?sandbox.capture():cached_blob?.text();
  const show_source=()=>{entry.collapse();if(options.edit_source)options.edit_source();else source_view.hidden=!source_view.hidden;};
  const run=()=>{
-  if(disposed)return;if(format==='svg')rendered_theme=theme_key();entry.collapse();const current=++revision;sandbox?.dispose();sandbox=undefined;release_cached();output.replaceChildren();svg='';error.textContent='';root.dataset.visualState='loading';launch.hidden=true;entry.button.disabled=true;save.disabled=true;save_png.disabled=true;
-  sandbox=create_visual_sandbox(output,format,source,value=>{if(disposed||current!==revision)return;if(value.error){sandbox?.dispose();error.textContent=workspace_text('visual_code_failed',{value_0:value.error});if(!options.edit_source)source_view.hidden=false;root.dataset.visualState='error';}if(value.svg)svg=value.svg;if(value.ready)root.dataset.visualState='ready';entry.button.disabled=!svg;save.disabled=!svg;save_png.disabled=!svg;});
+  if(disposed)return;if(!math&&!interactive_visual(format))rendered_theme=theme_key();entry.collapse();const current=++revision;sandbox?.dispose();sandbox=undefined;release_cached();output.replaceChildren();svg='';error.textContent='';root.dataset.visualState='loading';launch.hidden=true;entry.button.disabled=true;save.disabled=true;save_png.disabled=true;
+  const failed=(message:string)=>{
+   sandbox?.dispose();error.textContent=workspace_text('visual_code_failed',{value_0:message});
+   if(!options.edit_source)source_view.hidden=false;
+   root.dataset.visualState='error';
+  };
+  if(math){
+   const active=()=>!disposed&&current===revision&&root.isConnected&&options.current?.()!==false;
+   return math.render(source,active).then(()=>{if(active())root.dataset.visualState='ready';},
+    failure=>{if(active())failed(String(failure.message||failure).slice(0,1000));});
+  }
+  sandbox=create_visual_sandbox(output,format,source,value=>{if(disposed||current!==revision)return;if(value.error)failed(value.error);if(value.svg)svg=value.svg;if(value.ready)root.dataset.visualState='ready';entry.button.disabled=!svg;save.disabled=!svg;save_png.disabled=!svg;});
   sandbox.frame.style.pointerEvents=interactive_visual(format)?'auto':'none';
  };
  const launch=workspace_button(workspace_text('visual_code_run'),run);launch.hidden=true;root.append(launch);
@@ -44,7 +56,8 @@ export function create_visual_code_view(format:string,source:string,options:visu
  const entry=media.add({source:root,host:root,label:workspace_text('visual_code_enlarge'),controls_label:workspace_text('visual_code_actions'),button_class:'visual-code-enlarge',controls:[controls],open:enlarge});entry.button.disabled=true;
  const activate=(event:MouseEvent)=>{if(!interactive_visual(format)&&options.edit_source&&event.button===0){event.preventDefault();event.stopPropagation();options.edit_source();}};
  root.addEventListener('mousedown',activate);
- const unwatch=observe_mermaid_theme(()=>{if(!interactive_visual(format)&&(format!=='svg'||rendered_theme!==theme_key()))run();});
+ // KaTeX inherits color and text size directly. It has no Mermaid theme to rebuild.
+ const unwatch=math||interactive_visual(format)?undefined:observe_mermaid_theme(()=>{if(rendered_theme!==theme_key())run();});
  return {root,source_view,snapshot(){if(format!=='svg'||root.dataset.visualState!=='ready')return;const blob=cached_blob||(svg?new Blob([svg],{type:'image/svg+xml'}):undefined);return blob?{blob,theme:rendered_theme}:undefined;},start(snapshot?:svg_snapshot){
   if(snapshot&&format==='svg'&&snapshot.theme===theme_key()){
    const blob=snapshot.blob;rendered_theme=snapshot.theme;
@@ -53,7 +66,7 @@ export function create_visual_code_view(format:string,source:string,options:visu
    image.onload=()=>{if(!disposed&&current===revision){root.dataset.visualState='ready';entry.button.disabled=false;save.disabled=false;save_png.disabled=false;}};
    image.onerror=()=>{if(!disposed&&current===revision)run();};image.src=cached_url;
    cached_measure=new AbortController();void linked_svg_text_width(cached_url,cached_measure.signal).then(ratio=>{if(!disposed&&current===revision&&image.isConnected&&ratio)image.style.width='calc('+ratio+' * var(--reading-diagram-font-size, 1em))';}).catch(()=>{});
-  }else if(!interactive_visual(format))run();else{root.dataset.visualState='idle';launch.hidden=false;}},dispose(){if(disposed)return;disposed=true;++revision;release_cached();unwatch();sandbox?.dispose();entry.dispose();owned_media?.dispose();interaction.remove();root.removeEventListener('mousedown',activate);close?.();if(url)URL.revokeObjectURL(url);style.remove();root.remove();}};
+  }else if(!interactive_visual(format))return run();else{root.dataset.visualState='idle';launch.hidden=false;}},dispose(){if(disposed)return;disposed=true;++revision;release_cached();unwatch?.();math?.dispose();sandbox?.dispose();entry.dispose();owned_media?.dispose();interaction.remove();root.removeEventListener('mousedown',activate);close?.();if(url)URL.revokeObjectURL(url);style.remove();root.remove();}};
 }
 
 /** Each reader owns one media layer for all its diagram views. */
@@ -64,15 +77,14 @@ export function create_visual_code_previews(highlight:(code:HTMLElement)=>Promis
   const format=visual_code_format(visual_code_language(code));if(!format||disposed||!current())return false;
   const pre=code.closest('pre');if(!pre)return false;
   for(const old of views)if(!old.root.isConnected){old.dispose();views.delete(old);}
-  const owner=pre.getRootNode();media??=bind_reading_media_entries(owner instanceof ShadowRoot?owner:document.body);const view=create_visual_code_view(format,code.textContent||'',{media});views.add(view);
+  const owner=pre.getRootNode();media??=bind_reading_media_entries(owner instanceof ShadowRoot?owner:document.body);const view=create_visual_code_view(format,code.textContent||'',{media,current});views.add(view);
   if(show_source)pre.before(view.root);
   else {
    pre.replaceWith(view.root);
    view.source_view.replaceChildren(code);
   }
-  view.start();
   // Keep the original text if the host has no highlighter for this format.
-  await highlight(code).catch(()=>{});
+  await Promise.all([view.start(),highlight(code).catch(()=>{})]);
   return true;
  },clear,dispose(){disposed=true;clear();}};
 }

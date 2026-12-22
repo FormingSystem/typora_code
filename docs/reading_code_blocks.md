@@ -5,6 +5,8 @@
 <a id="visual-code-blocks"></a>
 ## R087 本地图形代码块：当前实现与历史盘点
 
+[2026-12-22 的公式修复](workspace_responsiveness.md#r0718-math)取代本节旧版数学围栏的 iframe 路径。`latex` 和 `tex` 显示源码。正文 `math` 交给 Typora，只读公式由本地 KaTeX 排版，禁用信任选项并共享样式。其他图形继续使用原有隔离方式。
+
 2026-11-02：用户希望直接阅读 AI 生成的架构图、组成图和 SVG，要求先列缺口，再逐项实现。以下清单保留实施前盘点，后续全量授权与当前实现见本节后文及使用指南。格式选择依据表达用途，不把清单宣称为 Codex/ChatGPT 的完整内置格式或可直接移植的渲染器。
 
 当前尺寸与编辑响应修复为2026.11.03.2，已安装，见[R087.3–R087.5](#r087-portable-authoring)及[本次证据](../enhancements/tests/evidence/visual_portable_20261103.json)；保存后正常重启全部窗口加载。首次引擎交付2026.11.02.1随`e206efe`推送。清单格式已接入现成本地引擎；实际语言标签、点击运行、逐图导出和宿主版本限制以[使用指南](visual_code_blocks.md)为准。完整核心检查、相关UI及原生样本的既有证据见[交付记录](../enhancements/tests/evidence/visual_code_20261102.json)，不表示整篇HTML/PDF导出或所有图种/平台均已验收。

@@ -28,8 +28,8 @@ export function bind_reading_visual_code(){
   const live=new Set(fences);for(const fence of entries.keys())if(!live.has(fence)||!fence.isConnected)remove(fence);
   for(const fence of fences){
    const language=(fence.getAttribute('lang')||'').trim().toLowerCase(),format=visual_code_format(language);
-   // Existing native diagram families retain their verified editor and rendering owner.
-   const native=['mermaid','flow','flowchart','sequence'].includes(language);
+   // Typora also owns the decision to render a math fence or show its source.
+   const native=format==='math'||['mermaid','flow','flowchart','sequence'].includes(language);
    const model=(fence.querySelector('.CodeMirror') as any)?.CodeMirror as native_fence|undefined;
    if(!format||native||!model?.getValue){remove(fence);continue;}
    let entry=entries.get(fence);

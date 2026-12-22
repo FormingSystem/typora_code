@@ -16,6 +16,8 @@ check_xterm_patch();
 fs.rmSync('dist/appearance_bootstrap.js',{force:true});
 fs.mkdirSync('dist',{recursive:true});
 fs.rmSync('dist/workspace_main.cjs',{force:true});
+// Math previews now use the same KaTeX module as inline and display math.
+fs.rmSync('dist/assets/visual/math.js',{force:true});
 await build_workspace_core({outdir: path.resolve("dist")});
 await build_workspace_styles({outdir: path.resolve("dist")});
 await build_source_symbol_assets(path.resolve("dist"));

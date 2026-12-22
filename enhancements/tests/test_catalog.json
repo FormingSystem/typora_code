@@ -10951,6 +10951,7 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
+        "R071.8",
         "R087",
         "R087.2",
         "R087.4",
@@ -10961,6 +10962,9 @@
       ],
       "design": "docs/reading_code_blocks.md",
       "implementation": [
+        "enhancements/src/visual_code_formats.ts",
+        "enhancements/src/visual_code_view_shadow.css",
+        "enhancements/src/visual_markdown_math.ts",
         "enhancements/src/visual_code_sandbox.ts",
         "enhancements/src/visual_code_view.ts",
         "enhancements/src/reading_visual_code.ts",
@@ -10977,6 +10981,7 @@
       "environment": "Hidden Chromium with bundled real local engines",
       "preconditions": "Isolated temporary assets; no user documents",
       "steps": [
+        "Keep LaTeX source visible, render explicit math without duplicate frames and check theme, errors and disposal",
         "Render each engine offline, exercise React/HTML clicks, errors, isolation, cancellation and cleanup",
         "Check reading/edit source visibility, hover More actions, offscreen height reservation and cleanup",
         "Check natural/wide/10000px-tall SVG full height and scroll ranges at two zoom levels; preserve author-defined interactive scrolling."
@@ -11284,6 +11289,41 @@
       ],
       "expected": [
         "The progress view tracks the service state without installing an update into the real environment."
+      ],
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "requires_environment": [
+        "TYPORA_NATIVE_TEST_ROOT"
+      ]
+    },
+    {
+      "id": "TC-reading-math-stability-native",
+      "domain": "reading",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": [
+        "R071.8"
+      ],
+      "design": "docs/workspace_responsiveness.md#r0718-math",
+      "implementation": [
+        "enhancements/src/visual_code_formats.ts",
+        "enhancements/src/typora_enhancements.ts",
+        "enhancements/src/visual_code_sandbox.ts",
+        "enhancements/src/reading_visual_code.ts"
+      ],
+      "related_modules": [
+        "reading",
+        "editor"
+      ],
+      "script": "enhancements/fixtures/math_stability_native.js",
+      "environment": "Windows, private original Typora host",
+      "preconditions": "Use a verified host and built candidate. Optional TYPORA_MATH_SAMPLES points to Markdown chapters with LaTeX examples and display math.",
+      "steps": [
+        "Click the paired example in Explorer, scroll both ways, switch documents, edit source and save in the private host.",
+        "Render an adjacent diagram and verify small editable HTML and stable frame identity for unchanged colors."
+      ],
+      "expected": [
+        "Copyable source and native equations coexist without redundant frames, busy transitions, idle jumps or changes to saved Markdown."
       ],
       "timeout_ms": 240000,
       "platform": "win32",

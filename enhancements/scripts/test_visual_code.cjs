@@ -15,7 +15,7 @@ const samples={
  vega_lite:JSON.stringify({data:{values:[{a:'A',b:3},{a:'B',b:5}]},mark:'bar',encoding:{x:{field:'a',type:'nominal'},y:{field:'b',type:'quantitative'}}}),
  echarts:JSON.stringify({animation:false,xAxis:{data:['A','B']},yAxis:{},series:[{type:'bar',data:[2,3]}]}),
  plantuml:'@startuml\nAlice -> Bob : hello\n@enduml',
- math:'E=mc^2',flow:'st=>start: Start\ne=>end: End\nst->e',sequence:'Alice->Bob: hello',
+ flow:'st=>start: Start\ne=>end: End\nst->e',sequence:'Alice->Bob: hello',
  react:'import React, {useState} from "react"; export default function App(){const [n,set_n]=useState(0);return <button onClick={()=>set_n(n+1)}>Count {n}</button>}',
  html_live:'<button id="count">0</button><script>document.getElementById("count").onclick=e=>e.target.textContent=Number(e.target.textContent)+1;</script>',
  javascript_live:'root.textContent="isolated="+(typeof require)+","+(typeof process);try{parent.document.body.dataset.compromised="yes"}catch{root.dataset.isolated="yes"}'
@@ -52,14 +52,37 @@ app.whenReady().then(async()=>{
  })()`),'count limit, promotion, byte limit and oversized snapshot fallback');checks.push('bounded-offscreen-svg-cache');
  for(const [format,source] of Object.entries(samples)){
   const result=await render(format,source);assert(!result.error,format+': '+result.error);assert(result.ready,format);
-  if(!['html','math','react','html_live','javascript_live'].includes(format))assert(result.svg?.includes('<svg'),format+' SVG');
+  if(!['html','react','html_live','javascript_live'].includes(format))assert(result.svg?.includes('<svg'),format+' SVG');
   const frame=win.webContents.mainFrame.frames.find(frame=>frame.url==='about:srcdoc');assert(frame,format+' iframe');
   assert.equal(await frame.executeJavaScript('typeof require'),'undefined',format+' Node isolation');
+  assert(await ev('binding.frame.srcdoc.length<16384&&!binding.frame.srcdoc.includes('+JSON.stringify(source)+')'),format+' keeps libraries and user data out of editable HTML');
 
   assert.equal(await ev('document.body.dataset.compromised'),undefined,'parent intact');
   if(format==='react'||format==='html_live'){await pause(100);await frame.executeJavaScript('document.querySelector("button").click()');await pause(80);assert.match(await frame.executeJavaScript('document.querySelector("button").textContent'),/1/);}
   checks.push(format);console.log('PASS '+format);
  }
+ checks.push('bounded-frame-bootstrap');
+ const stable_sandbox=await ev(`(async()=>{
+  window.binding.dispose();
+  const out=document.getElementById('out'),views=[];
+  const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  const add=async()=>{
+   const view=qa.create_visual_code_view('html','<div>fixture</div>');views.push(view);
+   out.append(view.root);view.start();await frame();return view.root.querySelector('iframe');
+  };
+  try{
+   const first=await add();
+   for(let i=0;i<4;i++)await add();
+   document.body.classList.add('unrelated-state');await frame();await frame();
+   if(!first.isConnected)return false;
+   document.body.style.color='rgb(30, 50, 70)';await frame();await frame();
+   const updated=views[0].root.querySelector('iframe');
+   if(first.isConnected||!updated)return false;
+   document.body.classList.remove('unrelated-state');await frame();await frame();
+   return updated.isConnected;
+  }finally{views.forEach(view=>view.dispose());document.body.style.color='rgb(20,20,20)';}
+ })()`);
+ assert(stable_sandbox,'unchanged theme preserves sibling frames and actual color changes refresh them');checks.push('stable-static-theme');
  const sizing=[];
  for(const sample of [{name:'natural',width:240,height:80,attributes:''},{name:'explicit',width:240,height:80,attributes:'width="240" height="80"'},{name:'wide',width:1120,height:730,attributes:''},{name:'tall',width:120,height:10000,attributes:''}]){
   for(const zoom of [1,1.25]){
@@ -76,6 +99,42 @@ app.whenReady().then(async()=>{
  await ev('window.binding.dispose();window.result=null;window.binding=qa.create_visual_sandbox(document.getElementById("out"),"plantuml","@startuml\\nA->B:x\\n@enduml",v=>window.result=v);window.binding.dispose();');await pause(500);assert.equal(await ev('window.result'),null);assert.equal(await ev('document.querySelectorAll("iframe").length'),0);checks.push('cancel-cleanup');
  await ev(`(async()=>{const root=document.getElementById('out');root.innerHTML=qa.visual_marked.parse('Inline $x^2$ .\\n\\n$$\\n\\frac{1}{2}\\n$$');await qa.render_visual_math(root,()=>true);})()`);
  assert.equal(await ev('document.querySelectorAll(".katex").length'),2);checks.push('inline-and-block-math');
+ const math_checks=await ev(`(async()=>{
+  const root=document.getElementById('out'),initial=document.adoptedStyleSheets.length;
+  root.replaceChildren();
+  const pending=qa.create_visual_code_view('math','x');root.append(pending.root);
+  const loading=pending.start();pending.dispose();await loading;
+  const cancelled=!pending.root.querySelector('.visual-code-output').shadowRoot.querySelector('.katex')&&document.adoptedStyleSheets.length===initial;
+  const views=qa.create_visual_code_previews(async()=>{});
+  async function add(language,source){
+   const pre=document.createElement('pre'),code=document.createElement('code');
+   code.className='language-'+language;code.textContent=source;pre.append(code);root.append(pre);
+   return views.render(code,600,false,()=>true);
+  }
+  const examples=!await add('latex','x^2')&&!await add('tex','y^2')&&root.querySelectorAll('pre > code').length===2;
+  const output=()=>[...root.querySelectorAll('.visual-code-output')].map(node=>node.shadowRoot);
+  await add('math','x^2');
+  const first=output()[0].querySelector('.katex'),frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  for(let i=0;i<19;i++){await add('math','x_'+i);await frame();}
+  const outputs=output(),layout=outputs[0].adoptedStyleSheets[0];
+  const shared=!!layout&&document.adoptedStyleSheets.length===initial+1&&outputs.every(item=>item.adoptedStyleSheets[0]===layout);
+  const fonts=(await document.fonts.load('16px KaTeX_Main')).some(face=>face.status==='loaded');
+  const displayed=outputs.length===20&&outputs.every(item=>item.querySelector('.katex-html')?.getBoundingClientRect().height>0);
+  root.style.color='rgb(32, 64, 96)';document.body.classList.add('theme-notification');await frame();await frame();
+  const stable=first===output()[0].querySelector('.katex')&&getComputedStyle(first).color==='rgb(32, 64, 96)';
+  root.style.removeProperty('color');document.body.classList.remove('theme-notification');
+  const actions=document.querySelectorAll('.reading-image-panel button');
+  actions[0].click();const source=root.querySelector('.visual-code-view pre');
+  const visible=!source.hidden&&source.textContent==='x^2';actions[0].click();actions[2].click();await frame();
+  const refreshed=source.hidden&&first!==output()[0].querySelector('.katex')&&!!output()[0].querySelector('.katex');
+  await add('math','x^{');const bad=root.lastElementChild;
+  const local_error=bad.dataset.visualState==='error'&&!bad.querySelector('pre').hidden&&bad.querySelector('code').textContent==='x^{'&&!!bad.querySelector('.visual-code-error').textContent;
+  await add('math','\\\\href{https://example.invalid}{x}');
+  const restricted=!output().at(-1).querySelector('a')&&!root.querySelector('iframe');
+  views.dispose();const cleaned=document.adoptedStyleSheets.length===initial&&!root.querySelector('.visual-code-view');
+  root.replaceChildren();return {cancelled,examples,shared,fonts,displayed,stable,visible,refreshed,local_error,restricted,cleaned};
+ })()`);
+ for(const [label,ok] of Object.entries(math_checks)){assert(ok,'fenced math '+label);checks.push('math-'+label);}
  for(let i=0;i<20;i++){
   await ev(`window.preview?.dispose();document.getElementById('out').innerHTML='<pre><code class="language-svg"></code></pre>';document.querySelector('code').textContent=${JSON.stringify(samples.svg)};window.preview=qa.create_visual_code_previews(async code=>{code.dataset.highlighted=code.textContent;});void 0;`);
   await ev(`preview.render(document.querySelector('code'),600,false,()=>true)`);
@@ -132,17 +191,26 @@ app.whenReady().then(async()=>{
  await ev('shadow_preview.dispose();shadow_host.remove()');checks.push('shadow-scroll-hover-position');
 
 
- const markdown='# Diagram\n\n```svg\n'+samples.svg+'\n```\n\nInline $x^2$ .';
+ async function check_math_reader(owner,count){
+  const stats=await ev(`(()=>{
+   const root=${owner};
+   const math=[...root.querySelectorAll('[data-visual-format=math] .visual-code-output')];
+   const examples=[...root.querySelectorAll('pre code.language-latex, pre code.language-tex')];
+   return [math.filter(output=>output.shadowRoot?.querySelector('.katex')).length,examples.filter(code=>!code.closest('.visual-code-view')&&code.textContent.trim()).length];
+  })()`);
+  assert.deepEqual(stats,[count,count*2],owner+' equations alongside code examples');
+ }
+ const markdown='# Diagram\n\n```svg\n'+samples.svg+'\n```\n\nInline $x^2$ .\n\n```latex\na^2\n```\n\n```tex\nb^2\n```\n\n```math\nc^2\n```';
  await ev(`window.diff=qa.create_git_markdown_diff();document.getElementById('out').append(diff.container);diff.render(${JSON.stringify(markdown)},${JSON.stringify(markdown)},[],['old','new']);void 0;`);
- for(let n=0;n<400&&await ev('diff.shadow.querySelectorAll("[data-visual-state=ready]").length!==2');n++)await pause(25);
- assert.equal(await ev('diff.shadow.querySelectorAll("[data-visual-state=ready]").length'),2);assert.equal(await ev('diff.shadow.querySelectorAll(".katex").length'),2);await ev('diff.dispose()');checks.push('git-both-sides-svg-and-math');
+ for(let n=0;n<400&&await ev('diff.shadow.querySelectorAll("[data-visual-state=ready]").length!==4');n++)await pause(25);
+ assert.equal(await ev('diff.shadow.querySelectorAll("[data-visual-state=ready]").length'),4);assert.equal(await ev('diff.shadow.querySelectorAll(".katex").length'),2);await check_math_reader('diff.shadow',2);await ev('diff.dispose()');checks.push('git-both-sides-svg-and-math');
  await ev(`window.lookup=qa.create_lookup_preview({copy(){}},async()=>${JSON.stringify(markdown)});document.getElementById('out').append(lookup.container);void 0;`);
  await ev(`lookup.show({file_path:'F:/fixture.md',relative_path:'fixture.md',matches:[]},{id:'fixture',line:1,column:1,end_line:1,end_column:2,text:'#'})`);
- for(let n=0;n<400&&await ev('!lookup.container.querySelector(".workspace-lookup-markdown").shadowRoot.querySelector("[data-visual-state=ready]")');n++)await pause(25);
- assert.equal(await ev('lookup.container.querySelector(".workspace-lookup-markdown").shadowRoot.querySelectorAll("[data-visual-state=ready]").length'),1);assert.equal(await ev('lookup.container.querySelector(".workspace-lookup-markdown").shadowRoot.querySelectorAll(".katex").length'),1);await ev('lookup.dispose()');checks.push('lookup-svg-and-math');
- await ev(`window.split=qa.bind_workspace_split_markdown({copy(){}});const pane=document.createElement('div');pane.className='typ-markdown-preview';pane.innerHTML='<pre><code class="language-svg"></code></pre>';pane.querySelector('code').textContent=${JSON.stringify(samples.svg)};document.getElementById('out').append(pane);pane.dispatchEvent(new CustomEvent('typora-code:markdown-pane-rendered',{bubbles:true,detail:{root:pane}}));`);
- for(let n=0;n<400&&await ev('!document.querySelector("[data-visual-state=ready]")');n++)await pause(25);
- assert.equal(await ev('document.querySelectorAll("[data-visual-state=ready]").length'),1);await ev('split.dispose();document.getElementById("out").replaceChildren()');checks.push('split-svg');
+ for(let n=0;n<400&&await ev('lookup.container.querySelector(".workspace-lookup-markdown").shadowRoot.querySelectorAll("[data-visual-state=ready]").length!==2');n++)await pause(25);
+ assert.equal(await ev('lookup.container.querySelector(".workspace-lookup-markdown").shadowRoot.querySelectorAll("[data-visual-state=ready]").length'),2);assert.equal(await ev('lookup.container.querySelector(".workspace-lookup-markdown").shadowRoot.querySelectorAll(".katex").length'),1);await check_math_reader('lookup.container.querySelector(".workspace-lookup-markdown").shadowRoot',1);await ev('lookup.dispose()');checks.push('lookup-svg-and-math');
+ await ev(`window.split=qa.bind_workspace_split_markdown({copy(){}});const pane=document.createElement('div');pane.className='typ-markdown-preview';pane.innerHTML='<pre><code class="language-svg"></code></pre><pre><code class="language-math">c^2</code></pre><pre><code class="language-latex">a^2</code></pre><pre><code class="language-tex">b^2</code></pre>';pane.querySelector('code').textContent=${JSON.stringify(samples.svg)};document.getElementById('out').append(pane);pane.dispatchEvent(new CustomEvent('typora-code:markdown-pane-rendered',{bubbles:true,detail:{root:pane}}));`);
+ for(let n=0;n<400&&await ev('document.querySelectorAll("[data-visual-state=ready]").length!==2');n++)await pause(25);
+ assert.equal(await ev('document.querySelectorAll("[data-visual-state=ready]").length'),2);await check_math_reader('document.querySelector(".typ-markdown-preview")',1);await ev('split.dispose();document.getElementById("out").replaceChildren()');checks.push('split-svg');
  const save=path.join(root,'saved.svg');await ev(`window.JSBridge={invoke:async()=>({filePath:${JSON.stringify(save)}})};qa.export_visual_svg(${JSON.stringify(samples.svg)},()=>true)`);assert.equal(fs.readFileSync(save,'utf8'),samples.svg);
  await ev(`window.JSBridge={invoke:async()=>({canceled:true})};qa.export_visual_svg('cancel',()=>true)`);assert.equal(fs.readFileSync(save,'utf8'),samples.svg);checks.push('export-save-and-cancel');
  const source_bundle=await build({plugins:[{name:'source-file-port',setup(context){context.onResolve({filter:/^\.\/workspace_files$/},()=>({path:'files',namespace:'source-port'}));context.onLoad({filter:/.*/,namespace:'source-port'},()=>({contents:'export const get_workspace_files=()=>window.svg_files'}));}},...require('./editor_bundle.cjs').editor_plugins()],stdin:{contents:"export {create_reading_svg_controls,linked_svg_path} from './src/reading_svg_source';export {publish_workspace_file_saved} from './src/workspace_file_events';",resolveDir:path.join(__dirname,'..')},bundle:true,write:false,format:'iife',globalName:'source_qa',loader:{'.css':'text'}});

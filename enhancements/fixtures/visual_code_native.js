@@ -17,6 +17,13 @@
    await wait(()=>File.bundle.filePath===file&&!File.isFileLoading(),'open '+format);
    await wait(()=>document.querySelector('#write .md-fences'),'fence '+format);
    const fence=document.querySelector('#write .md-fences');fence.scrollIntoView({block:'center'});const start=performance.now();
+   if(format==='math'){
+    await wait(()=>fence.querySelector('mjx-container'),'native math');
+    assert(fence.matches('.md-fences-math')&&!fence.querySelector('.visual-code-view'),'math uses only the native renderer');
+    assert(fence.querySelector('.CodeMirror').CodeMirror.getValue().trim()===source.trim(),'math native source preserved');
+    assert(fs.readFileSync(file,'utf8')===text,'math disk preserved');
+    continue;
+   }
    if(['mermaid','flow','sequence'].includes(format)){await wait(()=>fence.querySelector('svg'),'native '+format);checks.push(format+' native rendered');continue;}
    await wait(()=>fence.querySelector('.visual-code-view'),'adapter '+format);
    if(['react','html_live','javascript_live'].includes(format))fence.querySelector('.visual-code-view>button').click();

@@ -151,6 +151,8 @@ Validate an old-candidate native red case, then 20 native round trips, same-file
 <a id="visual-code-blocks"></a>
 ## R087 Local visual code blocks: implementation and historical inventory
 
+[The December 22 math fix](workspace_responsiveness.en.md#r0718-math) supersedes the iframe path for math. Treat `latex` and `tex` as source. Typora owns the editor's `math` fence. Read-only math uses local KaTeX with trust disabled and shared styles. Other diagram sandboxes are unchanged.
+
 The current sizing and editing-response fix is 2026.11.03.2, installed; see [R087.3–R087.5](#r087-portable-authoring) and [current evidence](../enhancements/tests/evidence/visual_portable_20261103.json). Save and restart all windows normally to load it. The initial engine delivery 2026.11.02.1 was pushed in `e206efe`. Listed formats use existing local engines; [the usage guide](visual_code_blocks.en.md) owns language tags, click-to-run behavior, per-diagram export, and host-version limits. Existing core/UI/native evidence is recorded in [delivery evidence](../enhancements/tests/evidence/visual_code_20261102.json); it does not establish whole-document HTML/PDF export or acceptance of every diagram family/platform.
 
 2026-11-02: The user requests an inventory before implementing richer AI-authored architecture, composition, and SVG diagrams one format at a time. The inventory below records the pre-implementation state; subsequent all-format authorization and current integration follow. It is not a complete list of OpenAI built-in renderers.

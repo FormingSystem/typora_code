@@ -183,6 +183,7 @@ function collapsed_code_height(): number {
 
 function code_fence_is_diagram(fence: Element): boolean {
   const language = (fence.getAttribute("lang") ?? "").trim().toLowerCase();
+  if (language === "math") return fence.classList.contains("md-fences-math");
   return Boolean(visual_code_format(language))
     || Boolean(fence.querySelector(".md-diagram-panel-preview"));
 }

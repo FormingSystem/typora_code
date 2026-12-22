@@ -1,5 +1,16 @@
 [Chinese](workspace_responsiveness.md)
 
+<a id="r0718-math"></a>
+
+## R071.8 Flicker and stalls in math examples (2026-12-22)
+
+The window stays open while the document flickers, jumps or stalls. The manual pairs copyable LaTeX source with typeset results. The old renderer created an iframe with embedded scripts and fonts when a source example entered the viewport and removed it on exit. Typora 1.14.18 checks the size of the editable HTML and the node count in `tryEnterBusyMode` in `appsrc/window/frame.js`. An embedded `srcdoc` can change that decision. R071.7 tracks process termination separately.
+
+- Follow Typora's `isMathType`, `gitlabMath` and `.md-fences-math`. Typora owns inline and display math and the native `math` fence, including its preference, undo and selection. Leave its thresholds intact. Treat `latex` and `tex` as code in the shared dispatcher for the editor, search, link previews, split views and Git comparison.
+- Keep explicit math available in read-only views. The references at 6807068 are `extensions/markdown-math/src/extension.ts`, `package.json` (math enabled, empty macros by default) and disposal in `src/vs/editor/browser/view.ts`. Use local KaTeX with author scripts disabled. Adding a sibling must leave a rendered equation in place. Discard stale work on replacement or disposal and keep source and errors local on failure.
+- Root cause follow-up on 2026-12-22. A new theme subscription scheduled a broadcast. Static views that skipped the color comparison were rebuilt, alternating placeholder and result heights. Adjacent diagrams could also inflate the editable HTML. Keep only a small bootstrap in each sandbox frame. Verify the sender and per-frame token before delivering the bundled renderer and source once. Preserve the opaque origin, CSP, manual run and disposal rules. Refresh static diagrams on effective theme changes. Keep ordinary code actions when native math fences are disabled. Retire the old standalone math script through the installer’s explicit file list, backing it up and restoring its exact bytes on restore or rollback.
+- Compare both builds in the same isolated host with copies of the chapters and paired source and display fixtures. Check visible code, typesetting, view count, busy transitions, scroll settling, switching, editing and saving. Test read-only rendering and invalid input separately. Preserve native protection for large documents.
+
 ## R071.6 Adjacent pane dragging and document layout
 
 The October 1 report concerns slow sidebar dragging with rendered Markdown. Keep the existing appearance, live resizing, minimum widths and collapse threshold. Do not change document content, disable the minimap, or lock scrolling. The sash owns width and persistence; the shared editor frame owns its rectangle; native Markdown, source, Monaco and terminal retain their content ownership.

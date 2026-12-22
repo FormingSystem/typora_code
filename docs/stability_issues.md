@@ -1,5 +1,7 @@
 [English](stability_issues.en.md)
 
+2026-12-22 BUG-reading-math-flicker（R071.8，正文/响应）：同一示例在代码围栏和原生公式各渲染一次。检查滚动中的重复挂载、正文尺寸和繁忙模式，见[数学示例](workspace_responsiveness.md#r0718-math)。
+
 2026-11-03 R084.4 / BUG-setup-live-log-001（交付/P2）：File.ReadAllText与重定向日志写句柄的共享模式冲突，读取异常被显示为空，直到进程退出才出现日志。改为允许写入共享的只读快照，暂时失败保留缓存，结束排空后最后读取；设计与验收见[安装窗口实时日志](installation_design.md#r0844-live-setup-log)。
 
 2026-11-03 R087.4/R087.5 / BUG-reading-visual-layout-001（呈现与响应/P2）：SVG隔离容器的内部滚动及8192px高度封顶影响正文阅读；点击编辑主动刷新与原生展开叠加。改为自然尺寸、超宽等比缩小、完整高度，点击复用原生模型，已知几何失效由共享可见性队列处理。普通图片沿已有自然尺寸及显式手动配置；设计与验收范围见[尺寸](reading_code_blocks.md#r087-natural-media)和[响应](reading_code_blocks.md#r087-edit-performance)。
