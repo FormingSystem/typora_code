@@ -1,0 +1,295 @@
+{
+  "requirement": "R071.8",
+  "version": "2026.12.22.1",
+  "manifest_sha256": "639ec9c0699c971f0581f8e7d3db1f69efe3ecf2b2cb00ab2fc922802f4d2657",
+  "baseline": "6a6ad1c",
+  "feature": "545badd",
+  "native": {
+    "fixture": "enhancements/fixtures/math_stability_native.js",
+    "sha256": "19735fce623ef6cf40a24c5f9acfb5374e73db1ffe56505c3189171b7f49b47a",
+    "scope": "Private Windows desktop. Explorer click, 12 adjacent source and display pairs, inline math, one math fence, wheel in both directions, optional chapter copies, editing, save and one separate PlantUML neighbor.",
+    "limits": "The old build failed before edit/save and mixed checks. The new build exercised the native input route and set the private host active flag for Ctrl+S. Frame timings are observations under concurrent regression load.",
+    "before": {
+      "run": "0dbf935510254e5a9c60c3dafd7c0242",
+      "typora": "1.14.18",
+      "status": "reproduced",
+      "initial_html_characters": 5528387,
+      "after_scroll_html_characters": 3727523,
+      "wheel_events": 20,
+      "idle_drift_px": 0,
+      "example_mounts": 133,
+      "editable_changes": 27,
+      "busy_entries": 14,
+      "checks_passed": 4,
+      "chapters": 11,
+      "source_editors_visible": 0,
+      "display_equations": 93,
+      "equation_errors": 0,
+      "cumulative_frame_mounts_through_chapters": 393
+    },
+    "after": {
+      "run": "8a7c37d9286b42719af74fb0c0abf621",
+      "typora": "1.14.18",
+      "status": "passed",
+      "initial_html_characters": 98785,
+      "after_scroll_html_characters": 106667,
+      "wheel_events": 20,
+      "idle_drift_px": 0,
+      "example_mounts": 0,
+      "editable_changes": 0,
+      "busy_entries": 0,
+      "checks_passed": 25,
+      "mixed_diagram_frames": 1,
+      "wheel_to_frame_max_ms": 20.2,
+      "input_to_frame_ms": [
+        7.7,
+        5.1
+      ],
+      "chapters": 11,
+      "source_editors_visible": 90,
+      "display_equations": 93,
+      "equation_errors": 0,
+      "cumulative_frame_mounts_through_chapters": 0
+    },
+    "compatibility": {
+      "run": "8f0b8eb7396a4424b8660160aa7144e3",
+      "typora": "1.14.10",
+      "status": "passed",
+      "initial_html_characters": 98785,
+      "after_scroll_html_characters": 106667,
+      "wheel_events": 20,
+      "idle_drift_px": 0,
+      "example_mounts": 0,
+      "editable_changes": 0,
+      "busy_entries": 0,
+      "checks_passed": 14,
+      "mixed_diagram_frames": 1,
+      "wheel_to_frame_max_ms": 16.3,
+      "input_to_frame_ms": [
+        10.4,
+        8.8
+      ]
+    }
+  },
+  "dark_navigation": {
+    "run": "7ba9557af4244aae9cf2b1f2a577ab17",
+    "typora": "1.14.18",
+    "ctrl_clicks": 11,
+    "titlebar_back_clicks": 11,
+    "display_equations": 93,
+    "source_fences": 90,
+    "max_abs_idle_drift_px": 0,
+    "errors": 0,
+    "changed_copies": 0
+  },
+  "controlled_inputs": {
+    "typora": "1.14.18",
+    "method": "Independent startup copies with the same expressions. Stock omits the workbench. Old uses the baseline. Interim has the math fix before the shared sandbox change. Final uses this manifest.",
+    "variants": "LaTeX or text examples next to native inline and display math, raw LaTeX alone, pure math with one math fence, or a PlantUML diagram next to three inline and display pairs. Two unrelated body class changes leave colors unchanged.",
+    "cases": {
+      "interim_mixed": {
+        "run": "c3fd6d087e7e46e1b519b8cae33f3af1",
+        "after_settle_chars": 8483529,
+        "busy": false,
+        "replaced_after_same_colors": 1,
+        "largest_srcdoc_chars": 7882975
+      },
+      "old_latex": {
+        "run": "24e4d7b3d8cd4d04ba3087fc8b865097",
+        "after_settle_chars": 5592843,
+        "busy": true,
+        "replaced_after_same_colors": 3,
+        "largest_srcdoc_chars": 1730901
+      },
+      "old_text": {
+        "run": "ac6f695624d04dd6b7ced0d4ab28008c",
+        "after_settle_chars": 159286,
+        "busy": false,
+        "replaced_after_same_colors": 0,
+        "largest_srcdoc_chars": 0
+      },
+      "old_raw": {
+        "run": "358dc67d607f420aa66aaab5e3935e7e",
+        "after_settle_chars": 7267195,
+        "busy": true,
+        "replaced_after_same_colors": 4,
+        "largest_srcdoc_chars": 1730901
+      },
+      "old_pure": {
+        "run": "db7f3fcc84ed453186a89a2bf0ec1ea5",
+        "after_settle_chars": 137311,
+        "busy": false,
+        "replaced_after_same_colors": 0,
+        "largest_srcdoc_chars": 1730871
+      },
+      "stock_latex": {
+        "run": "6001f48d284f4d91bde01b1206bd0008",
+        "after_settle_chars": 154492,
+        "busy": false,
+        "replaced_after_same_colors": 0,
+        "largest_srcdoc_chars": 0
+      },
+      "stock_mixed": {
+        "run": "b28d22c311af4d26bb94699322c2c421",
+        "after_settle_chars": 35693,
+        "busy": false,
+        "replaced_after_same_colors": 0,
+        "largest_srcdoc_chars": 0
+      },
+      "final_latex": {
+        "run": "b228cc7dab4448ddbf78f7723e5cd423",
+        "after_settle_chars": 154390,
+        "busy": false,
+        "replaced_after_same_colors": 0,
+        "largest_srcdoc_chars": 0
+      },
+      "final_text": {
+        "run": "acaa5e46f9144e3887783f078253ae58",
+        "after_settle_chars": 159286,
+        "busy": false,
+        "replaced_after_same_colors": 0,
+        "largest_srcdoc_chars": 0
+      },
+      "final_raw": {
+        "run": "6898918c1a474911b8834a07dbb66b44",
+        "after_settle_chars": 27575,
+        "busy": false,
+        "replaced_after_same_colors": 0,
+        "largest_srcdoc_chars": 0
+      },
+      "final_pure": {
+        "run": "72a70c36b0a442aa898e884d6a8d4229",
+        "after_settle_chars": 137225,
+        "busy": false,
+        "replaced_after_same_colors": 0,
+        "largest_srcdoc_chars": 0
+      },
+      "final_mixed": {
+        "run": "e397120165f94af5aed8c3023afadee9",
+        "after_settle_chars": 53006,
+        "busy": false,
+        "replaced_after_same_colors": 0,
+        "largest_srcdoc_chars": 4180
+      }
+    }
+  },
+  "math_fence_disabled": {
+    "source_visible_with_copy": "f494a4d0aa7f4b71a2f1d88ed669f7e6",
+    "inline_and_display_100_each": [
+      "537305725787425e94f47cf2f0d0a1ea",
+      "4e9dc0861b334755ad41804e2e4ce044"
+    ],
+    "unexpected_frames": 0
+  },
+  "mixed_edit": [
+    {
+      "run": "c9f605fe73994ff7ad3d824011b83c6a",
+      "build": "interim",
+      "edited": true,
+      "after_edit_chars": 8487624
+    },
+    {
+      "run": "46e4232eaacb4021b5e263f5be4e9b14",
+      "build": "final",
+      "edited": true,
+      "after_edit_chars": 57101
+    }
+  ],
+  "electron": {
+    "run": "a8590b0911ce47299189e2d83c6beb4d",
+    "checks": 48,
+    "scope": "All 14 sandbox formats, isolation and cancellation, stable static frames, 20 read-only math fences, shared fonts, source, invalid input, Git comparison, lookup and split previews."
+  },
+  "test_corrections": "557e512",
+  "installer": "63dfafb",
+  "release": "5024f02",
+  "regression": {
+    "run": "regression_20261222T154256Z_50b26091cf",
+    "status": "needs_review",
+    "candidate_unchanged": true,
+    "build": "passed",
+    "core": "passed",
+    "electron_passed": 115,
+    "additional": {
+      "passed": 66,
+      "timeout": 1,
+      "not_run": 4,
+      "failed": 2
+    },
+    "review": {
+      "TC-delivery-002": "timeout",
+      "TC-terminal-scrollbar-win10-native": "not_run",
+      "TC-remote-terminal-native": "not_run",
+      "TC-remote-workspace-native": "not_run",
+      "TC-reading-performance-native-001": "not_run",
+      "TC-code-fold-state-native": "failed",
+      "TC-visual-code-native": "failed"
+    },
+    "preliminary_run": "regression_20261222T152411Z_7ab668fb08 started before mixed-document corrections, excluded from candidate totals."
+  },
+  "performance": {
+    "case": "TC-reading-performance-native-001",
+    "method": "Separate serial runs on 1.14.10 with early instrumentation, 20/100/1000 sections, under regression load. No speed comparison inferred.",
+    "runs": [
+      {
+        "run": "9f35b65e182a4968a5f2178d798c82e9",
+        "status": "passed",
+        "samples": 10,
+        "revision": "6a6ad1c"
+      },
+      {
+        "run": "d7a37928c3a349be8a2a3ea7d2af0f91",
+        "status": "passed",
+        "samples": 10,
+        "revision": "candidate"
+      }
+    ]
+  },
+  "native_rechecks": {
+    "TC-reading-math-stability-native": {
+      "run": "f7894a18f3e847d294968f7b4e71331b",
+      "status": "passed",
+      "checks": 14
+    },
+    "TC-code-fold-state-native": {
+      "run": "d9f0f420238e4a5194d046a36598e8cb",
+      "status": "passed",
+      "checks": 111,
+      "baseline_miss": "06b8c27e541749bea1ae0f2609dc7646",
+      "candidate_miss": "00b5e9fe441548a9ba1735d90c224225",
+      "trusted": true,
+      "correction": "Focus inside the code block before the hover control. Wait for a trusted click in the renderer instead of using a queued input receipt."
+    },
+    "TC-visual-code-native": {
+      "run": "d62e73380f804de3b69efb8df9054d35",
+      "status": "passed",
+      "checks": 84,
+      "old_width_check": "5090eae5f09643ce9ada870ecee253e6",
+      "candidate_width_check": "f7dc0f4c5f2644c0aa9e2bc6c0d300cc",
+      "correction": "Both measured the same 953.14 px column. Measure fitted image dimensions inside the frame.",
+      "width_px": [
+        235.78,
+        250.52
+      ],
+      "activations": 60
+    }
+  },
+  "delivery": {
+    "isolated_cycle": "f4a61588871f4a37b52f210d30f833aa",
+    "restore_and_detach": "passed",
+    "uninstall_assertions": 65,
+    "windows_transactions": [
+      "47bebb238b8a4d32b939ba00374e01ff",
+      "e1ff4640cd35461b846ce52b8c5c13d6"
+    ],
+    "windows_recheck": "Two standalone Windows PowerShell 5.1 passes. The repeat took 811.93 seconds. The runner stopped the same test at its 240 second limit.",
+    "local_preflight": "read-only before and after",
+    "local_check": "passed",
+    "previous_renderer": "backed up unchanged and retired",
+    "workbench": 215,
+    "terminal": 24,
+    "themes": 5,
+    "protected_unchanged": 9
+  },
+  "limits": "Windows 11. Windows 10 22H2 scrollbar and two remote SSH environments unavailable. No claim about a process exit, cross-platform behavior, or the running user window."
+}
