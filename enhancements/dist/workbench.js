@@ -167348,7 +167348,7 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/visual_code_formats.ts
-  var aliases = { svg: "svg", mermaid: "mermaid", dot: "graphviz", graphviz: "graphviz", wavedrom: "wavedrom", vega: "vega", "vega-lite": "vega_lite", vegalite: "vega_lite", echarts: "echarts", plantuml: "plantuml", puml: "plantuml", html: "html", "html-live": "html_live", javascript_live: "javascript_live", "javascript-live": "javascript_live", jsx: "react", tsx: "react", react: "react", math: "math", latex: "math", tex: "math", flow: "flow", flowchart: "flow", sequence: "sequence" };
+  var aliases = { svg: "svg", mermaid: "mermaid", dot: "graphviz", graphviz: "graphviz", wavedrom: "wavedrom", vega: "vega", "vega-lite": "vega_lite", vegalite: "vega_lite", echarts: "echarts", plantuml: "plantuml", puml: "plantuml", html: "html", "html-live": "html_live", javascript_live: "javascript_live", "javascript-live": "javascript_live", jsx: "react", tsx: "react", react: "react", math: "math", flow: "flow", flowchart: "flow", sequence: "sequence" };
   function visual_code_format(language44) {
     return aliases[language44.trim().toLowerCase()];
   }
@@ -214777,7 +214777,7 @@ https://creativecommons.org/licenses/by/4.0/
   // src/visual_code_sandbox.ts
   var assets = /* @__PURE__ */ new Map();
   async function read_visual_asset(name) {
-    const known = /^(svg|html|html_live|javascript_live|react|mermaid|graphviz|wavedrom|vega|vega_lite|echarts|plantuml|math|flow|sequence)\.(js|css)$/u;
+    const known = /^(?:(?:svg|html|html_live|javascript_live|react|mermaid|graphviz|wavedrom|vega|vega_lite|echarts|plantuml|flow|sequence)\.js|math\.css)$/u;
     if (!known.test(name)) throw Error("Unknown visual asset");
     let loading3 = assets.get(name);
     if (loading3) return loading3;
@@ -214792,11 +214792,10 @@ https://creativecommons.org/licenses/by/4.0/
     if (assets.size > 4) assets.delete(assets.keys().next().value);
     return loading3;
   }
-  function visual_document(script2, css, payload, token, format3) {
-    const encoded = JSON.stringify(payload).replace(/</gu, "\\u003c");
+  function visual_document(token, format3) {
     const vector = ["svg", "mermaid", "graphviz", "wavedrom", "vega", "vega_lite", "echarts", "plantuml", "flow", "sequence"].includes(format3);
-    const bootstrap = "(()=>{\n  const token=".concat(JSON.stringify(token), ",send=value=>parent.postMessage({visual_code:token,...value},'*');\n  const root=document.getElementById('root'),readable_width=").concat(readable_svg_width.toString(), ";let font=").concat(payload.font, ";\n  const snapshot=()=>{const original=root.querySelector('svg');if(!original)return;\n   const result=").concat(format3 === "svg", "?original.cloneNode(true):original;if(").concat(format3 === "svg", "){const style=getComputedStyle(original);result.style.color=style.color;result.style.font=style.font;\n    const rect=original.getBoundingClientRect(),width=parseFloat(original.style.width);if(original.style.width.endsWith('px')&&width>0&&rect.width>0){result.setAttribute('width',String(width));result.setAttribute('height',String(width*rect.height/rect.width));}}\n   return new XMLSerializer().serializeToString(result);};\n  addEventListener('message',event=>{if(event.source===parent&&event.data?.visual_code===token&&event.data.capture)send({capture:event.data.capture,svg:snapshot()});});\n  const fit=()=>{if(!").concat(vector, ")return;for(const svg of root.querySelectorAll('svg')){\n   if(svg.ownerSVGElement)continue;const width=svg.width.baseVal,box=svg.viewBox.baseVal;\n   const natural=svg.hasAttribute('width')&&width.unitType!==2&&width.value>0?width.value:box.width;\n   if(Number.isFinite(natural)&&natural>0)svg.style.width=natural+'px';\n   const readable=readable_width(svg,font);if(readable)svg.style.width=readable+'px';\n   svg.style.maxWidth='100%';svg.style.height='auto';svg.style.display='block';\n  }};\n  addEventListener('message',event=>{if(event.source===parent&&event.data?.visual_code===token&&Number.isFinite(event.data.font)&&event.data.font>0){font=event.data.font;fit();measure();}});\n  let last=0;\n  const measure=()=>{const height=Math.max(1,Math.ceil(Math.max(root.getBoundingClientRect().height,root.scrollHeight)));if(height!==last){last=height;send({height});}};\n  addEventListener('error',event=>send({error:event.message}));\n  addEventListener('unhandledrejection',event=>send({error:String(event.reason)}));\n  new ResizeObserver(measure).observe(root);\n  Promise.resolve().then(()=>globalThis.render_visual(").concat(encoded, ",root)).then(()=>{fit();measure();send({ready:true,svg:snapshot()});}).catch(error=>send({error:String(error.message||error)}));\n })();");
-    return "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'\"><style>html,body{margin:0;padding:0;overflow:".concat(vector ? "hidden" : "auto", ";background:transparent;color:").concat(payload.foreground, ";font:14px system-ui}#root{display:flow-root;box-sizing:border-box;padding:").concat(vector ? 0 : 8, "px;min-height:").concat(vector ? 0 : 64, "px;overflow:").concat(vector ? "visible" : "auto", "}svg{max-width:100%;height:auto}img{max-width:100%}").concat(css, '</style><div id="root"></div><script>').concat(script2.replace(/<\/script/giu, "<\\/script"), "<\/script><script>").concat(bootstrap, "<\/script>");
+    const bootstrap = "(()=>{\n  const token=".concat(JSON.stringify(token), ",send=value=>parent.postMessage({visual_code:token,...value},'*');\n  const root=document.getElementById('root'),readable_width=").concat(readable_svg_width.toString(), ";let font=0;\n  const snapshot=()=>{const original=root.querySelector('svg');if(!original)return;\n   const result=").concat(format3 === "svg", "?original.cloneNode(true):original;if(").concat(format3 === "svg", "){const style=getComputedStyle(original);result.style.color=style.color;result.style.font=style.font;\n    const rect=original.getBoundingClientRect(),width=parseFloat(original.style.width);if(original.style.width.endsWith('px')&&width>0&&rect.width>0){result.setAttribute('width',String(width));result.setAttribute('height',String(width*rect.height/rect.width));}}\n   return new XMLSerializer().serializeToString(result);};\n  addEventListener('message',event=>{if(event.source===parent&&event.data?.visual_code===token&&event.data.capture)send({capture:event.data.capture,svg:snapshot()});});\n  const fit=()=>{if(!").concat(vector, ")return;for(const svg of root.querySelectorAll('svg')){\n   if(svg.ownerSVGElement)continue;const width=svg.width.baseVal,box=svg.viewBox.baseVal;\n   const natural=svg.hasAttribute('width')&&width.unitType!==2&&width.value>0?width.value:box.width;\n   if(Number.isFinite(natural)&&natural>0)svg.style.width=natural+'px';\n   const readable=readable_width(svg,font);if(readable)svg.style.width=readable+'px';\n   svg.style.maxWidth='100%';svg.style.height='auto';svg.style.display='block';\n  }};\n  addEventListener('message',event=>{if(event.source===parent&&event.data?.visual_code===token&&Number.isFinite(event.data.font)&&event.data.font>0){font=event.data.font;fit();measure();}});\n  let last=0;\n  const measure=()=>{const height=Math.max(1,Math.ceil(Math.max(root.getBoundingClientRect().height,root.scrollHeight)));if(height!==last){last=height;send({height});}};\n  addEventListener('error',event=>send({error:event.message}));\n  addEventListener('unhandledrejection',event=>send({error:String(event.reason)}));\n  const load=event=>{\n   if(event.source!==parent||event.data?.visual_code!==token||typeof event.data.library!=='string')return;\n   removeEventListener('message',load);\n   const {library,payload}=event.data;\n   const script=document.createElement('script');\n   script.textContent=library;document.head.append(script);script.remove();\n   document.body.style.color=payload.foreground;\n   if(!font)font=payload.font;\n   new ResizeObserver(measure).observe(root);\n   Promise.resolve().then(()=>globalThis.render_visual(payload,root)).then(()=>{fit();measure();send({ready:true,svg:snapshot()});}).catch(error=>send({error:String(error.message||error)}));\n  };\n  addEventListener('message',load);\n  send({load:true});\n })();");
+    return "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'\"><style>html,body{margin:0;padding:0;overflow:".concat(vector ? "hidden" : "auto", ";background:transparent;font:14px system-ui}#root{display:flow-root;box-sizing:border-box;padding:").concat(vector ? 0 : 8, "px;min-height:").concat(vector ? 0 : 64, "px;overflow:").concat(vector ? "visible" : "auto", '}svg{max-width:100%;height:auto}img{max-width:100%}</style><div id="root"></div><script>').concat(bootstrap, "<\/script>");
   }
   function create_visual_sandbox(container, format3, source, on_result) {
     const frame3 = document.createElement("iframe");
@@ -214806,11 +214805,24 @@ https://creativecommons.org/licenses/by/4.0/
     frame3.setAttribute("referrerpolicy", "no-referrer");
     frame3.setAttribute("allow", "camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'");
     const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (value) => value.toString(16).padStart(2, "0")).join("");
-    let disposed = false, timer = 0, serial2 = 0;
+    let disposed = false, requested = false, timer = 0, serial2 = 0;
     const captures = /* @__PURE__ */ new Map();
     const receive = (event) => {
       if (disposed || event.source !== frame3.contentWindow || event.data?.visual_code !== token) return;
       const value = event.data;
+      if (value.load === true) {
+        if (requested) return;
+        requested = true;
+        void read_visual_asset(format3 + ".js").then((library) => {
+          if (!disposed) frame3.contentWindow?.postMessage({ visual_code: token, library, payload }, "*");
+        }).catch((error) => {
+          if (!disposed) {
+            clearTimeout(timer);
+            on_result({ error: String(error.message || error) });
+          }
+        });
+        return;
+      }
       if (value.capture) {
         const resolve3 = captures.get(value.capture);
         captures.delete(value.capture);
@@ -214824,18 +214836,14 @@ https://creativecommons.org/licenses/by/4.0/
     window.addEventListener("message", receive);
     container.append(frame3);
     const style = getComputedStyle(container), theme2 = mermaid_theme_options();
-    void Promise.all([read_visual_asset(format3 + ".js"), format3 === "math" ? read_visual_asset("math.css") : Promise.resolve("")]).then(([script2, css]) => {
-      if (disposed) return;
-      timer = window.setTimeout(() => {
-        if (!disposed) {
-          frame3.remove();
-          on_result({ error: "Rendering timed out" });
-        }
-      }, 3e4);
-      frame3.srcdoc = visual_document(script2, css, { source, theme: theme2, dark: theme2.theme === "dark", foreground: style.color, background: style.backgroundColor, font: reading_vector_font(container) }, token, format3);
-    }).catch((error) => {
-      if (!disposed) on_result({ error: String(error.message || error) });
-    });
+    const payload = { source, theme: theme2, dark: theme2.theme === "dark", foreground: style.color, background: style.backgroundColor, font: reading_vector_font(container) };
+    timer = window.setTimeout(() => {
+      if (!disposed) {
+        frame3.remove();
+        on_result({ error: "Rendering timed out" });
+      }
+    }, 3e4);
+    frame3.srcdoc = visual_document(token, format3);
     let font_frame = 0;
     const sync_font = () => {
       if (!font_frame) font_frame = requestAnimationFrame(() => {
@@ -214903,6 +214911,45 @@ https://creativecommons.org/licenses/by/4.0/
       katex.render(node.textContent || "", node, { displayMode: node.classList.contains("visual-math-block"), throwOnError: false, trust: false });
       node.dataset.visualMath = "ready";
     }
+  }
+  var fence_styles;
+  function load_fence_styles() {
+    return fence_styles ??= read_visual_asset("math.css").then((css) => {
+      const layout2 = new CSSStyleSheet(), fonts2 = new CSSStyleSheet();
+      const faces = [];
+      layout2.replaceSync(css.replace(/@font-face\s*\{[^}]*\}/gu, (rule) => {
+        faces.push(rule);
+        return "";
+      }));
+      fonts2.replaceSync(faces.join("\n"));
+      return { layout: layout2, fonts: fonts2, users: 0 };
+    }).catch((error) => {
+      fence_styles = void 0;
+      throw error;
+    });
+  }
+  function create_math_fence(output) {
+    const shadow = output.attachShadow({ mode: "open" }), formula = document.createElement("div");
+    shadow.append(formula);
+    let styles2;
+    return {
+      async render(source, current2) {
+        const sheets = await load_fence_styles();
+        if (!current2()) return;
+        if (!styles2) {
+          styles2 = sheets;
+          if (styles2.users++ === 0) document.adoptedStyleSheets.push(styles2.fonts);
+          shadow.adoptedStyleSheets = [styles2.layout];
+        }
+        katex.render(source, formula, { displayMode: true, throwOnError: true, trust: false });
+      },
+      dispose() {
+        if (styles2 && --styles2.users === 0) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== styles2.fonts);
+        styles2 = void 0;
+        shadow.adoptedStyleSheets = [];
+        formula.replaceChildren();
+      }
+    };
   }
 
   // src/native_source_font_zoom.ts
@@ -227238,7 +227285,7 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/visual_code_view_shadow.css
-  var visual_code_view_shadow_default = '.visual-code-view{display:block;position:relative;clear:both;max-width:100%;white-space:normal;contain:layout style}\n.visual-code-view[data-visual-state="idle"]{min-height:64px}\n.visual-code-frame{display:block;width:100%;height:160px;border:0;background:transparent}\n.visual-code-error{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--vscode-errorForeground,#f14c4c)}\n.visual-code-view [hidden]{display:none!important}\n.visual-code-view pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto}\n\n.visual-code-view>button{font:inherit;color:inherit;background:transparent;border:0;padding:4px 8px;cursor:pointer}\n/* VS Code 6807068 semantic colors, 4px control rounding: only draw within the declared UI range.\n   Internal variables are used for default/selected priority; public variables are for domain override, avoiding competition for hover selector. */\n:root {\n  /* R061: partition uses existing SCM compact slots; tree slots use 645f29c tree.css, depth defaults to 8px. */\n  --workspace-disclosure-inset:4px;\n  --workspace-disclosure-size:16px;\n  --workspace-disclosure-gap:4px;\n  --workspace-tree-indent:8px;\n  --workspace-tree-twistie-gap:6px;\n  --workspace-tree-twistie-offset:3px;\n  --workspace-list-active-background:var(--vscode-list-activeSelectionBackground,#00000025);\n  --workspace-list-active-foreground:var(--vscode-list-activeSelectionForeground,#202020);\n  --workspace-control-radius:var(--vscode-cornerRadius-small,4px);\n  --workspace-hover-background:var(--vscode-list-hoverBackground,#00000014);\n  --workspace-hover-foreground:var(--vscode-list-hoverForeground,#202020);\n  --workspace-action-hover:var(--vscode-toolbar-hoverBackground,#0000001f);\n  --workspace-menu-hover:var(--vscode-menubar-selectionBackground,#eaeaea);\n  --workspace-menu-item-hover:var(--vscode-menu-selectionBackground,#0069cc1a);\n  --workspace-focus-border:var(--vscode-focusBorder,#0069cc);\n  /* 6807068 Light/Dark 2026: selected background and foreground must be toggled in pairs. */\n  --linux-note-shell-inactive-selection-background:var(--vscode-list-inactiveSelectionBackground,#dadada99);\n  --linux-note-shell-inactive-selection-foreground:var(--vscode-list-inactiveSelectionForeground,#202020);\n}\n:root[data-workspace-file-icon-theme="dark"] {\n  --workspace-list-active-background:var(--vscode-list-activeSelectionBackground,#ffffff22);\n  --workspace-list-active-foreground:var(--vscode-list-activeSelectionForeground,#ededed);\n  --workspace-hover-background:var(--vscode-list-hoverBackground,#ffffff14);\n  --workspace-hover-foreground:var(--vscode-list-hoverForeground,#bfbfbf);\n  --workspace-action-hover:var(--vscode-toolbar-hoverBackground,#5a5d5e50);\n  --workspace-menu-hover:var(--vscode-menubar-selectionBackground,#242526);\n  --workspace-menu-item-hover:var(--vscode-menu-selectionBackground,#3994bc26);\n  --workspace-focus-border:var(--vscode-focusBorder,#3994bcb3);\n  --linux-note-shell-inactive-selection-background:var(--vscode-list-inactiveSelectionBackground,#2c2d2e);\n  --linux-note-shell-inactive-selection-foreground:var(--vscode-list-inactiveSelectionForeground,#ededed);\n}\n:where(:is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]))) { --workspace-default-hover:var(--workspace-action-hover);--workspace-default-foreground:var(--workspace-hover-foreground); }\n:where([data-workspace-interaction="row"],[data-workspace-interaction="tab"],[data-workspace-interaction="activity"],[role="tab"],[role="treeitem"],summary) { --workspace-default-hover:var(--workspace-hover-background); }\n:where([role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]) { --workspace-default-hover:var(--workspace-menu-item-hover);--workspace-default-foreground:var(--vscode-menu-selectionForeground,var(--workspace-hover-foreground)); }\n:where([data-workspace-interaction="menu"],[role="menubar"]>[role="menuitem"]) { --workspace-default-hover:var(--workspace-menu-hover);--workspace-default-foreground:var(--workspace-hover-foreground); }\n/* VS Code button.css theme roles: main operations share colors, domains only retain size and split shape. */\n:is(body,[data-workspace-reader-controls]) [data-workspace-interaction="primary"]:not(:where([data-workspace-interaction="none"] *,.monaco-editor *,.cm-editor *,.CodeMirror *,.xterm *,#write *:not([data-workspace-reader-controls] *),#typora-source *)) {\n  background-color:var(--vscode-button-background,#0078d4)!important;\n  color:var(--vscode-button-foreground,#fff)!important;\n  --workspace-interaction-hover:var(--vscode-button-hoverBackground,#006cbe);\n  --workspace-interaction-foreground:var(--vscode-button-foreground,#fff);\n}\n/* Local shapes are not inherited to sub-operations; cross-control defaults are managed by control-radius.\n   Stable rounding overrides default/hover/selected/disabled, without changing the hit box size or content clipping. */\n:where(:is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]))):not(:where([data-workspace-interaction="none"],[data-workspace-interaction="none"] *,.monaco-editor *,.cm-editor *,.CodeMirror *,.xterm *,#write *:not([data-workspace-reader-controls] *),#typora-source *)) { --workspace-interaction-radius:initial; }\n:is(body,[data-workspace-reader-controls]) :is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"])):not(:where([data-workspace-interaction="none"],[data-workspace-interaction="none"] *,.monaco-editor *,.cm-editor *,.CodeMirror *,.xterm *,#write *:not([data-workspace-reader-controls] *),#typora-source *)) { border-radius:var(--workspace-interaction-radius,var(--workspace-control-radius))!important; }\n/* The real selected state is maintained by the domain, hover does not clear selected; ordinary menus checked only indicate toggle. */\n:where([role="treeitem"][aria-selected="true"],[role="tab"][aria-selected="true"],button.selected,[role="button"].selected) { --workspace-default-hover:var(--linux-note-shell-inactive-selection-background);--workspace-default-foreground:var(--linux-note-shell-inactive-selection-foreground); }\n:where([data-workspace-interaction="activity"][aria-pressed="true"]) { --workspace-default-hover:var(--workspace-activity-active-background,#dadada99);--workspace-default-foreground:var(--workspace-activity-active-foreground,#202020); }\n/* :where zero state selector weight, avoid :disabled/selected priority being changed by :not quantity. */\n:is(body,[data-workspace-reader-controls]) :is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"])):not(:where([data-workspace-interaction="none"],[data-workspace-interaction="none"] *,.monaco-editor *,.cm-editor *,.CodeMirror *,.xterm *,#write *:not([data-workspace-reader-controls] *),#typora-source *,[inert],[inert] *,:disabled,[aria-disabled="true"],[aria-disabled="true"] *)):where(:hover):not(:has(:where(:is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]))):hover)) {\n  background-color:var(--workspace-interaction-hover,var(--workspace-default-hover))!important;\n  color:var(--workspace-interaction-foreground,var(--workspace-default-foreground))!important;\n}\n:is(body,[data-workspace-reader-controls]) :is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"])):not(:where([data-workspace-interaction="none"],[data-workspace-interaction="none"] *,.monaco-editor *,.cm-editor *,.CodeMirror *,.xterm *,#write *:not([data-workspace-reader-controls] *),#typora-source *,[inert],[inert] *,:disabled,[aria-disabled="true"],[aria-disabled="true"] *)):where(:focus-visible) { outline:1px solid var(--workspace-focus-border)!important;outline-offset:-1px; }\n:is(body,[data-workspace-reader-controls]) :is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"])):not(:where([data-workspace-interaction="none"],[data-workspace-interaction="none"] *,.monaco-editor *,.cm-editor *,.CodeMirror *,.xterm *,#write *:not([data-workspace-reader-controls] *),#typora-source *,[inert],[inert] *,:disabled,[aria-disabled="true"],[aria-disabled="true"] *)):where([data-workspace-interaction="menu"][aria-expanded="true"],[role="menuitem"]:focus-visible,[role="menuitemcheckbox"]:focus-visible,[role="menuitemradio"]:focus-visible) {\n  background-color:var(--workspace-interaction-hover,var(--workspace-default-hover))!important;\n  color:var(--workspace-interaction-foreground,var(--workspace-default-foreground))!important;\n}\n\n/* The outer margin and full-line background of the first sidebar partition are unified; each view continues to have height, folding, and tool visibility. */\nbody .workspace-section-header.workspace-section-header {\n  box-sizing:border-box; margin-left:var(--workspace-disclosure-inset);margin-right:var(--workspace-disclosure-inset);\n  padding-left:0;padding-right:0;min-width:0;width:calc(100% - 2 * var(--workspace-disclosure-inset));\n  --workspace-interaction-hover:var(--workspace-hover-background);background-color:transparent;\n  border-radius:var(--workspace-control-radius);\n}\nbody .workspace-section-header.workspace-section-header:hover {background-color:var(--workspace-hover-background)!important;}\nbody .workspace-section-header > .workspace-section-title {--workspace-interaction-hover:transparent;}\nbody .workspace-section-header > .workspace-section-actions {margin-right:0;}\n\n/* R020.1: common full-line state for list/tree. Business modules only project keys, not copy selected background. */\n[data-workspace-list] {--workspace-list-surface:var(--workspace-list-background,var(--vscode-sideBar-background,#fafafd));}\nbody [data-workspace-list] [data-workspace-selected] {\n  --workspace-row-background:transparent;\n  --workspace-row-foreground:inherit;\n  --workspace-interaction-hover:var(--vscode-list-hoverBackground,#00000014);\n  --workspace-interaction-foreground:var(--vscode-list-hoverForeground,inherit);\n  background-color:var(--workspace-row-background)!important;color:var(--workspace-row-foreground)!important;\n}\nbody [data-workspace-list] [data-workspace-selected=false]:hover {--workspace-row-background:var(--workspace-hover-background);--workspace-row-foreground:var(--workspace-hover-foreground);}\nbody [data-workspace-list] [data-workspace-selected=true] {\n  --workspace-row-background:var(--linux-note-shell-inactive-selection-background);\n  --workspace-row-foreground:var(--linux-note-shell-inactive-selection-foreground);\n  --workspace-interaction-hover:var(--workspace-row-background);\n  --workspace-interaction-foreground:var(--workspace-row-foreground);\n}\nbody [data-workspace-list]:focus-within [data-workspace-selected=true] {\n  --workspace-row-background:var(--workspace-list-active-background);\n  --workspace-row-foreground:var(--workspace-list-active-foreground);\n}\nbody [data-workspace-list]:focus-visible [data-workspace-focused=true],\nbody [data-workspace-list] [data-workspace-focused=true]:focus-visible {outline:1px solid var(--vscode-list-focusOutline,var(--workspace-focus-border))!important;outline-offset:-1px;}\n\n';
+  var visual_code_view_shadow_default = '.visual-code-view{display:block;position:relative;clear:both;max-width:100%;white-space:normal;contain:layout style}\n.visual-code-view[data-visual-state="idle"]{min-height:64px}\n.visual-code-frame{display:block;width:100%;height:160px;border:0;background:transparent}\n.visual-code-view[data-visual-format="math"]>.visual-code-output{display:flow-root;box-sizing:border-box;padding:8px;min-height:64px;overflow:auto}\n.visual-code-error{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--vscode-errorForeground,#f14c4c)}\n.visual-code-view [hidden]{display:none!important}\n.visual-code-view pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto}\n\n.visual-code-view>button{font:inherit;color:inherit;background:transparent;border:0;padding:4px 8px;cursor:pointer}\n/* VS Code 6807068 semantic colors, 4px control rounding: only draw within the declared UI range.\n   Internal variables are used for default/selected priority; public variables are for domain override, avoiding competition for hover selector. */\n:root {\n  /* R061: partition uses existing SCM compact slots; tree slots use 645f29c tree.css, depth defaults to 8px. */\n  --workspace-disclosure-inset:4px;\n  --workspace-disclosure-size:16px;\n  --workspace-disclosure-gap:4px;\n  --workspace-tree-indent:8px;\n  --workspace-tree-twistie-gap:6px;\n  --workspace-tree-twistie-offset:3px;\n  --workspace-list-active-background:var(--vscode-list-activeSelectionBackground,#00000025);\n  --workspace-list-active-foreground:var(--vscode-list-activeSelectionForeground,#202020);\n  --workspace-control-radius:var(--vscode-cornerRadius-small,4px);\n  --workspace-hover-background:var(--vscode-list-hoverBackground,#00000014);\n  --workspace-hover-foreground:var(--vscode-list-hoverForeground,#202020);\n  --workspace-action-hover:var(--vscode-toolbar-hoverBackground,#0000001f);\n  --workspace-menu-hover:var(--vscode-menubar-selectionBackground,#eaeaea);\n  --workspace-menu-item-hover:var(--vscode-menu-selectionBackground,#0069cc1a);\n  --workspace-focus-border:var(--vscode-focusBorder,#0069cc);\n  /* 6807068 Light/Dark 2026: selected background and foreground must be toggled in pairs. */\n  --linux-note-shell-inactive-selection-background:var(--vscode-list-inactiveSelectionBackground,#dadada99);\n  --linux-note-shell-inactive-selection-foreground:var(--vscode-list-inactiveSelectionForeground,#202020);\n}\n:root[data-workspace-file-icon-theme="dark"] {\n  --workspace-list-active-background:var(--vscode-list-activeSelectionBackground,#ffffff22);\n  --workspace-list-active-foreground:var(--vscode-list-activeSelectionForeground,#ededed);\n  --workspace-hover-background:var(--vscode-list-hoverBackground,#ffffff14);\n  --workspace-hover-foreground:var(--vscode-list-hoverForeground,#bfbfbf);\n  --workspace-action-hover:var(--vscode-toolbar-hoverBackground,#5a5d5e50);\n  --workspace-menu-hover:var(--vscode-menubar-selectionBackground,#242526);\n  --workspace-menu-item-hover:var(--vscode-menu-selectionBackground,#3994bc26);\n  --workspace-focus-border:var(--vscode-focusBorder,#3994bcb3);\n  --linux-note-shell-inactive-selection-background:var(--vscode-list-inactiveSelectionBackground,#2c2d2e);\n  --linux-note-shell-inactive-selection-foreground:var(--vscode-list-inactiveSelectionForeground,#ededed);\n}\n:where(:is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]))) { --workspace-default-hover:var(--workspace-action-hover);--workspace-default-foreground:var(--workspace-hover-foreground); }\n:where([data-workspace-interaction="row"],[data-workspace-interaction="tab"],[data-workspace-interaction="activity"],[role="tab"],[role="treeitem"],summary) { --workspace-default-hover:var(--workspace-hover-background); }\n:where([role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]) { --workspace-default-hover:var(--workspace-menu-item-hover);--workspace-default-foreground:var(--vscode-menu-selectionForeground,var(--workspace-hover-foreground)); }\n:where([data-workspace-interaction="menu"],[role="menubar"]>[role="menuitem"]) { --workspace-default-hover:var(--workspace-menu-hover);--workspace-default-foreground:var(--workspace-hover-foreground); }\n/* VS Code button.css theme roles: main operations share colors, domains only retain size and split shape. */\n:is(body,[data-workspace-reader-controls]) [data-workspace-interaction="primary"]:not(:where([data-workspace-interaction="none"] *,.monaco-editor *,.cm-editor *,.CodeMirror *,.xterm *,#write *:not([data-workspace-reader-controls] *),#typora-source *)) {\n  background-color:var(--vscode-button-background,#0078d4)!important;\n  color:var(--vscode-button-foreground,#fff)!important;\n  --workspace-interaction-hover:var(--vscode-button-hoverBackground,#006cbe);\n  --workspace-interaction-foreground:var(--vscode-button-foreground,#fff);\n}\n/* Local shapes are not inherited to sub-operations; cross-control defaults are managed by control-radius.\n   Stable rounding overrides default/hover/selected/disabled, without changing the hit box size or content clipping. */\n:where(:is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]))):not(:where([data-workspace-interaction="none"],[data-workspace-interaction="none"] *,.monaco-editor *,.cm-editor *,.CodeMirror *,.xterm *,#write *:not([data-workspace-reader-controls] *),#typora-source *)) { --workspace-interaction-radius:initial; }\n:is(body,[data-workspace-reader-controls]) :is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"])):not(:where([data-workspace-interaction="none"],[data-workspace-interaction="none"] *,.monaco-editor *,.cm-editor *,.CodeMirror *,.xterm *,#write *:not([data-workspace-reader-controls] *),#typora-source *)) { border-radius:var(--workspace-interaction-radius,var(--workspace-control-radius))!important; }\n/* The real selected state is maintained by the domain, hover does not clear selected; ordinary menus checked only indicate toggle. */\n:where([role="treeitem"][aria-selected="true"],[role="tab"][aria-selected="true"],button.selected,[role="button"].selected) { --workspace-default-hover:var(--linux-note-shell-inactive-selection-background);--workspace-default-foreground:var(--linux-note-shell-inactive-selection-foreground); }\n:where([data-workspace-interaction="activity"][aria-pressed="true"]) { --workspace-default-hover:var(--workspace-activity-active-background,#dadada99);--workspace-default-foreground:var(--workspace-activity-active-foreground,#202020); }\n/* :where zero state selector weight, avoid :disabled/selected priority being changed by :not quantity. */\n:is(body,[data-workspace-reader-controls]) :is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"])):not(:where([data-workspace-interaction="none"],[data-workspace-interaction="none"] *,.monaco-editor *,.cm-editor *,.CodeMirror *,.xterm *,#write *:not([data-workspace-reader-controls] *),#typora-source *,[inert],[inert] *,:disabled,[aria-disabled="true"],[aria-disabled="true"] *)):where(:hover):not(:has(:where(:is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]))):hover)) {\n  background-color:var(--workspace-interaction-hover,var(--workspace-default-hover))!important;\n  color:var(--workspace-interaction-foreground,var(--workspace-default-foreground))!important;\n}\n:is(body,[data-workspace-reader-controls]) :is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"])):not(:where([data-workspace-interaction="none"],[data-workspace-interaction="none"] *,.monaco-editor *,.cm-editor *,.CodeMirror *,.xterm *,#write *:not([data-workspace-reader-controls] *),#typora-source *,[inert],[inert] *,:disabled,[aria-disabled="true"],[aria-disabled="true"] *)):where(:focus-visible) { outline:1px solid var(--workspace-focus-border)!important;outline-offset:-1px; }\n:is(body,[data-workspace-reader-controls]) :is([data-workspace-interaction],:where([data-workspace-surface]) :is(button,summary,[role="button"],[role="tab"],[role="treeitem"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"])):not(:where([data-workspace-interaction="none"],[data-workspace-interaction="none"] *,.monaco-editor *,.cm-editor *,.CodeMirror *,.xterm *,#write *:not([data-workspace-reader-controls] *),#typora-source *,[inert],[inert] *,:disabled,[aria-disabled="true"],[aria-disabled="true"] *)):where([data-workspace-interaction="menu"][aria-expanded="true"],[role="menuitem"]:focus-visible,[role="menuitemcheckbox"]:focus-visible,[role="menuitemradio"]:focus-visible) {\n  background-color:var(--workspace-interaction-hover,var(--workspace-default-hover))!important;\n  color:var(--workspace-interaction-foreground,var(--workspace-default-foreground))!important;\n}\n\n/* The outer margin and full-line background of the first sidebar partition are unified; each view continues to have height, folding, and tool visibility. */\nbody .workspace-section-header.workspace-section-header {\n  box-sizing:border-box; margin-left:var(--workspace-disclosure-inset);margin-right:var(--workspace-disclosure-inset);\n  padding-left:0;padding-right:0;min-width:0;width:calc(100% - 2 * var(--workspace-disclosure-inset));\n  --workspace-interaction-hover:var(--workspace-hover-background);background-color:transparent;\n  border-radius:var(--workspace-control-radius);\n}\nbody .workspace-section-header.workspace-section-header:hover {background-color:var(--workspace-hover-background)!important;}\nbody .workspace-section-header > .workspace-section-title {--workspace-interaction-hover:transparent;}\nbody .workspace-section-header > .workspace-section-actions {margin-right:0;}\n\n/* R020.1: common full-line state for list/tree. Business modules only project keys, not copy selected background. */\n[data-workspace-list] {--workspace-list-surface:var(--workspace-list-background,var(--vscode-sideBar-background,#fafafd));}\nbody [data-workspace-list] [data-workspace-selected] {\n  --workspace-row-background:transparent;\n  --workspace-row-foreground:inherit;\n  --workspace-interaction-hover:var(--vscode-list-hoverBackground,#00000014);\n  --workspace-interaction-foreground:var(--vscode-list-hoverForeground,inherit);\n  background-color:var(--workspace-row-background)!important;color:var(--workspace-row-foreground)!important;\n}\nbody [data-workspace-list] [data-workspace-selected=false]:hover {--workspace-row-background:var(--workspace-hover-background);--workspace-row-foreground:var(--workspace-hover-foreground);}\nbody [data-workspace-list] [data-workspace-selected=true] {\n  --workspace-row-background:var(--linux-note-shell-inactive-selection-background);\n  --workspace-row-foreground:var(--linux-note-shell-inactive-selection-foreground);\n  --workspace-interaction-hover:var(--workspace-row-background);\n  --workspace-interaction-foreground:var(--workspace-row-foreground);\n}\nbody [data-workspace-list]:focus-within [data-workspace-selected=true] {\n  --workspace-row-background:var(--workspace-list-active-background);\n  --workspace-row-foreground:var(--workspace-list-active-foreground);\n}\nbody [data-workspace-list]:focus-visible [data-workspace-focused=true],\nbody [data-workspace-list] [data-workspace-focused=true]:focus-visible {outline:1px solid var(--vscode-list-focusOutline,var(--workspace-focus-border))!important;outline-offset:-1px;}\n\n';
 
   // src/visual_code_view.ts
   function create_visual_code_view(format3, source, options2 = {}) {
@@ -227249,6 +227296,7 @@ https://creativecommons.org/licenses/by/4.0/
     const interaction = acquire_workspace_interaction(root);
     const output = workspace_element("div", "visual-code-output"), error = workspace_element("div", "visual-code-error");
     error.setAttribute("role", "status");
+    const math2 = format3 === "math" ? create_math_fence(output) : void 0;
     const source_view = workspace_element("pre");
     source_view.textContent = source;
     source_view.hidden = true;
@@ -227278,7 +227326,7 @@ https://creativecommons.org/licenses/by/4.0/
     };
     const run = () => {
       if (disposed) return;
-      if (format3 === "svg") rendered_theme = theme_key();
+      if (!math2 && !interactive_visual(format3)) rendered_theme = theme_key();
       entry.collapse();
       const current2 = ++revision;
       sandbox?.dispose();
@@ -227292,14 +227340,26 @@ https://creativecommons.org/licenses/by/4.0/
       entry.button.disabled = true;
       save2.disabled = true;
       save_png.disabled = true;
+      const failed = (message) => {
+        sandbox?.dispose();
+        error.textContent = workspace_text("visual_code_failed", { value_0: message });
+        if (!options2.edit_source) source_view.hidden = false;
+        root.dataset.visualState = "error";
+      };
+      if (math2) {
+        const active2 = () => !disposed && current2 === revision && root.isConnected && options2.current?.() !== false;
+        return math2.render(source, active2).then(
+          () => {
+            if (active2()) root.dataset.visualState = "ready";
+          },
+          (failure2) => {
+            if (active2()) failed(String(failure2.message || failure2).slice(0, 1e3));
+          }
+        );
+      }
       sandbox = create_visual_sandbox(output, format3, source, (value) => {
         if (disposed || current2 !== revision) return;
-        if (value.error) {
-          sandbox?.dispose();
-          error.textContent = workspace_text("visual_code_failed", { value_0: value.error });
-          if (!options2.edit_source) source_view.hidden = false;
-          root.dataset.visualState = "error";
-        }
+        if (value.error) failed(value.error);
         if (value.svg) svg4 = value.svg;
         if (value.ready) root.dataset.visualState = "ready";
         entry.button.disabled = !svg4;
@@ -227369,8 +227429,8 @@ https://creativecommons.org/licenses/by/4.0/
       }
     };
     root.addEventListener("mousedown", activate);
-    const unwatch = observe_mermaid_theme(() => {
-      if (!interactive_visual(format3) && (format3 !== "svg" || rendered_theme !== theme_key())) run();
+    const unwatch = math2 || interactive_visual(format3) ? void 0 : observe_mermaid_theme(() => {
+      if (rendered_theme !== theme_key()) run();
     });
     return { root, source_view, snapshot() {
       if (format3 !== "svg" || root.dataset.visualState !== "ready") return;
@@ -227405,7 +227465,7 @@ https://creativecommons.org/licenses/by/4.0/
           if (!disposed && current2 === revision && image.isConnected && ratio) image.style.width = "calc(" + ratio + " * var(--reading-diagram-font-size, 1em))";
         }).catch(() => {
         });
-      } else if (!interactive_visual(format3)) run();
+      } else if (!interactive_visual(format3)) return run();
       else {
         root.dataset.visualState = "idle";
         launch.hidden = false;
@@ -227415,7 +227475,8 @@ https://creativecommons.org/licenses/by/4.0/
       disposed = true;
       ++revision;
       release_cached();
-      unwatch();
+      unwatch?.();
+      math2?.dispose();
       sandbox?.dispose();
       entry.dispose();
       owned_media?.dispose();
@@ -227447,16 +227508,15 @@ https://creativecommons.org/licenses/by/4.0/
       }
       const owner3 = pre.getRootNode();
       media ??= bind_reading_media_entries(owner3 instanceof ShadowRoot ? owner3 : document.body);
-      const view = create_visual_code_view(format3, code.textContent || "", { media });
+      const view = create_visual_code_view(format3, code.textContent || "", { media, current: current2 });
       views.add(view);
       if (show_source) pre.before(view.root);
       else {
         pre.replaceWith(view.root);
         view.source_view.replaceChildren(code);
       }
-      view.start();
-      await highlight(code).catch(() => {
-      });
+      await Promise.all([view.start(), highlight(code).catch(() => {
+      })]);
       return true;
     }, clear, dispose() {
       disposed = true;
@@ -227533,7 +227593,7 @@ https://creativecommons.org/licenses/by/4.0/
       for (const fence of entries3.keys()) if (!live.has(fence) || !fence.isConnected) remove(fence);
       for (const fence of fences3) {
         const language44 = (fence.getAttribute("lang") || "").trim().toLowerCase(), format3 = visual_code_format(language44);
-        const native = ["mermaid", "flow", "flowchart", "sequence"].includes(language44);
+        const native = format3 === "math" || ["mermaid", "flow", "flowchart", "sequence"].includes(language44);
         const model = fence.querySelector(".CodeMirror")?.CodeMirror;
         if (!format3 || native || !model?.getValue) {
           remove(fence);
@@ -272582,6 +272642,17 @@ https://creativecommons.org/licenses/by/4.0/
     schema: 1,
     releases: [
       {
+        sequence: 2026122201,
+        version: "2026.12.22.1",
+        date: "2026-12-22",
+        notes: [
+          "\u4FEE\u590D\u6D4F\u89C8\u6570\u5B66\u793A\u4F8B\u65F6\u6B63\u6587\u95EA\u70C1\u3001\u8DF3\u52A8\u548C\u5361\u987F\u7684\u95EE\u9898\u3002latex \u548C tex \u4EE3\u7801\u5757\u4FDD\u7559\u53EF\u590D\u5236\u7684\u6E90\u7801\uFF0C\u6B63\u6587\u516C\u5F0F\u7531 Typora \u6392\u7248\uFF0C\u53EA\u8BFB\u9884\u89C8\u590D\u7528\u672C\u5730\u516C\u5F0F\u6E32\u67D3\u5668\u3002\u6DF7\u6392\u56FE\u8868\u65F6\uFF0C\u6E32\u67D3\u5E93\u4E0D\u518D\u5199\u5165\u6B63\u6587\uFF0C\u914D\u8272\u672A\u53D8\u65F6\u4FDD\u6301\u5DF2\u6709\u56FE\u8868\u3002"
+        ],
+        notes_en: [
+          "Fixed flicker, jumping and stalls when reading math examples. The latex and tex fences keep their copyable source. Typora typesets equations in the editor and read-only previews share a local math renderer. Diagrams keep their libraries outside the editable text and stay in place when colors are unchanged."
+        ]
+      },
+      {
         sequence: 2026121304,
         version: "2026.12.13.4",
         date: "2026-12-13",
@@ -289834,6 +289905,7 @@ https://creativecommons.org/licenses/by/4.0/
   }
   function code_fence_is_diagram(fence) {
     const language44 = (fence.getAttribute("lang") ?? "").trim().toLowerCase();
+    if (language44 === "math") return fence.classList.contains("md-fences-math");
     return Boolean(visual_code_format(language44)) || Boolean(fence.querySelector(".md-diagram-panel-preview"));
   }
   function remove_code_collapse(fence) {

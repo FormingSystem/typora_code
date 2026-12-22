@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026122201,
+      "version": "2026.12.22.1",
+      "date": "2026-12-22",
+      "notes": [
+        "修复浏览数学示例时正文闪烁、跳动和卡顿的问题。latex 和 tex 代码块保留可复制的源码，正文公式由 Typora 排版，只读预览复用本地公式渲染器。混排图表时，渲染库不再写入正文，配色未变时保持已有图表。"
+      ],
+      "notes_en": [
+        "Fixed flicker, jumping and stalls when reading math examples. The latex and tex fences keep their copyable source. Typora typesets equations in the editor and read-only previews share a local math renderer. Diagrams keep their libraries outside the editable text and stay in place when colors are unchanged."
+      ]
+    },
+    {
       "sequence": 2026121304,
       "version": "2026.12.13.4",
       "date": "2026-12-13",

@@ -114,6 +114,8 @@ Alice -> Bob : hello
 
 ## Math
 
+Use `latex` or `tex` fences for copyable source. Add a separate `$$` block below the example to show the typeset result. In the editor, `math` follows Typora’s math fence preference. Search, link previews and Git comparison use local KaTeX for `math` fences.
+
 ```math
 E=mc^2
 ```
