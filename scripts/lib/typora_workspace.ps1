@@ -47,7 +47,7 @@ function get_typora_migration_assets {
 
 function get_typora_retired_product_assets {
     # Only retire published definite files; by the installation transaction, unified backup, removal, and recovery, without scanning the asset directory.
-    return @('appearance_bootstrap.js',
+    return @('appearance_bootstrap.js','assets/visual/math.js',
         'assets/source_symbols/tree-sitter-c.wasm','assets/source_symbols/tree-sitter-cpp.wasm',
         'assets/source_symbols/LICENSE_c','assets/source_symbols/LICENSE_cpp') |
         ForEach-Object { [pscustomobject]@{relative_path = $_} }

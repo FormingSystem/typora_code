@@ -118,7 +118,7 @@ def update_native_profile(path, operation, expected, backup=None):
 
 CORE_FILES = {'workspace_core.js', 'workspace_core.css', 'workspace.css',  'workbench.js'}
 # Only process explicitly retired product files, carry forward backup and recovery transactions, do not traverse deleted directories.
-RETIRED_PRODUCT_FILES = ['appearance_bootstrap.js',
+RETIRED_PRODUCT_FILES = ['appearance_bootstrap.js', 'assets/visual/math.js',
                          'assets/source_symbols/tree-sitter-c.wasm', 'assets/source_symbols/tree-sitter-cpp.wasm',
                          'assets/source_symbols/LICENSE_c', 'assets/source_symbols/LICENSE_cpp']
 PLUGIN_ID = 'forming_system.linux_note_enhancements'
