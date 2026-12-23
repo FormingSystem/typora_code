@@ -2860,13 +2860,15 @@ ${doc.documentElement.outerHTML}`;
     const source = options.source, doc = source.ownerDocument, view = doc.defaultView;
     cancel_pointer_drag(view, "replaced");
     const start_x = event.clientX, start_y = event.clientY, pointer_id = event.pointerId;
-    const origin = source.getBoundingClientRect(), previous_cursor = doc.documentElement.style.cursor, previous_select = doc.documentElement.style.userSelect, previous_opacity = source.style.opacity;
+    const style = (options.coordinate_only ? source : doc.documentElement).style;
+    const origin = source.getBoundingClientRect(), previous_cursor = style.cursor, previous_select = style.userSelect, previous_opacity = source.style.opacity;
     let started = false, ended = false, preview, drop_hint;
+    let drop_effect;
     const events = new AbortController();
     const observer = new MutationObserver(() => {
       if (!source.isConnected) cancel("source-removed");
     });
-    const point = (input) => ({ event: input, client_x: input.clientX, client_y: input.clientY, screen_x: input.screenX, screen_y: input.screenY, delta_x: input.clientX - start_x, delta_y: input.clientY - start_y, target: doc.elementFromPoint(input.clientX, input.clientY) });
+    const point = (input) => ({ event: input, client_x: input.clientX, client_y: input.clientY, screen_x: input.screenX, screen_y: input.screenY, delta_x: input.clientX - start_x, delta_y: input.clientY - start_y, target: options.coordinate_only ? null : doc.elementFromPoint(input.clientX, input.clientY) });
     const cleanup = () => {
       ended = true;
       events.abort();
@@ -2874,8 +2876,8 @@ ${doc.documentElement.outerHTML}`;
       preview?.remove();
       source.removeAttribute("data-workspace-drag-source");
       if (started) {
-        doc.documentElement.style.cursor = previous_cursor;
-        doc.documentElement.style.userSelect = previous_select;
+        style.cursor = previous_cursor;
+        style.userSelect = previous_select;
         source.style.opacity = previous_opacity;
       }
       if (source.hasPointerCapture?.(pointer_id)) source.releasePointerCapture(pointer_id);
@@ -2911,8 +2913,9 @@ ${doc.documentElement.outerHTML}`;
     const session = { cancel, get started() {
       return started;
     }, set_drop_effect(effect) {
-      if (!started || ended) return;
-      doc.documentElement.style.cursor = effect === "none" ? "not-allowed" : options.cursor || "grabbing";
+      if (!started || ended || drop_effect === effect) return;
+      drop_effect = effect;
+      style.cursor = effect === "none" ? "not-allowed" : options.cursor || "grabbing";
       if (preview) {
         preview.dataset.workspaceDropEffect = effect;
         if (effect === "detach" && !drop_hint) {
@@ -2940,8 +2943,8 @@ ${doc.documentElement.outerHTML}`;
       if (!started) {
         if (Math.hypot(state.delta_x, state.delta_y) < (options.threshold ?? 6)) return;
         started = true;
-        doc.documentElement.style.cursor = options.cursor || "grabbing";
-        doc.documentElement.style.userSelect = "none";
+        style.cursor = options.cursor || "grabbing";
+        style.userSelect = "none";
         try {
           if (options.preview !== false) preview = create_preview(source);
           source.dataset.workspaceDragSource = "true";
@@ -6961,6 +6964,7 @@ ${doc.documentElement.outerHTML}`;
         handle.setPointerCapture(pointer_id);
       } catch {
       }
+      document.dispatchEvent(new CustomEvent("typora-code:layout-resize", { detail: signal }));
       const capture = { capture: true, signal };
       document.addEventListener("pointermove", (input) => {
         if (input.pointerId !== pointer_id) return;

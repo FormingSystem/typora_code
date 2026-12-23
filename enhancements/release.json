@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026122305,
+      "version": "2026.12.23.5",
+      "date": "2026-12-23",
+      "notes": [
+        "加快长文滚动到新代码块后的首次显示，减少拖动侧栏和分栏时的重复排版。左侧功能图标拖动更跟手，松手后可立即点击。"
+      ],
+      "notes_en": [
+        "Code blocks appear sooner when scrolling through long documents. Sidebar and split dividers avoid repeated editor layout work. Activity icons follow the pointer and accept clicks immediately after a drop."
+      ]
+    },
+    {
       "sequence": 2026122304,
       "version": "2026.12.23.4",
       "date": "2026-12-23",
