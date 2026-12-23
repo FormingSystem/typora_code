@@ -5,12 +5,35 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));const evaluate=s=>win.webConten
 app.whenReady().then(async()=>{
  win=new BrowserWindow({show:false,width:1000,height:700,webPreferences:{nodeIntegration:true,contextIsolation:false,backgroundThrottling:false,offscreen:true}});
  await win.loadURL('data:text/html,<html><body><input id="focus"><div id="viewport" style="height:350px;width:600px;overflow:auto"><div id="long" class="fence"><div class="CodeMirror" style="height:80px">long</div></div><div id="short" class="fence"><div class="CodeMirror" style="height:150px">short</div></div><div style="height:1500px"></div><div id="off" class="fence"><div class="CodeMirror" style="height:150px">offscreen</div></div></div></body></html>');
- const bundle=await build({stdin:{contents:'export {bind_reading_code_geometry} from "./src/reading_code_geometry";',resolveDir:path.join(__dirname,'..')},bundle:true,format:'iife',globalName:'geometry',write:false});await evaluate(bundle.outputFiles[0].text);
- await evaluate(`window.counts={long:0,short:0,off:0};for(const f of document.querySelectorAll('.fence'))f.firstElementChild.CodeMirror={refresh(){counts[f.id]++;f.firstElementChild.style.height=f.id==='long'?'80px':'24px';}};window.binding=geometry.bind_reading_code_geometry();binding.reconcile(document.querySelectorAll('.fence'));document.querySelector('#focus').focus();void 0`);await pause(150);
+ const bundle=await build({stdin:{contents:'export {bind_reading_code_geometry,fence_structure_changed} from "./src/reading_code_geometry";',resolveDir:path.join(__dirname,'..')},bundle:true,format:'iife',globalName:'geometry',write:false});await evaluate(bundle.outputFiles[0].text);
+ await evaluate(`window.counts={long:0,short:0,off:0};for(const f of document.querySelectorAll('.fence'))f.firstElementChild.CodeMirror={refresh(){counts[f.id]++;f.firstElementChild.style.height=f.id==='long'?'80px':'24px';}};window.resized=[];window.binding=geometry.bind_reading_code_geometry(batch=>resized.push(...batch.map(node=>node.id)));binding.reconcile(document.querySelectorAll('.fence'));document.querySelector('#focus').focus();void 0`);await pause(150);
  assert.equal(await evaluate(`document.querySelector('#short .CodeMirror').offsetHeight`),24);assert.equal(await evaluate('counts.off'),0,'offscreen measurement deferred');
  const counts=await evaluate('({...counts})');await pause(200);assert.deepEqual(await evaluate('({...counts})'),counts,'height changes do not cause refresh loop');
  for(let i=0;i<20;i++){await evaluate(`binding.refresh(document.querySelector('#long'));binding.refresh(document.querySelector('#long'));void 0`);await pause(25);}
  assert.equal(await evaluate('counts.short'),counts.short,'another block toggle does not refresh unrelated visible blocks');assert.equal(await evaluate('counts.long'),counts.long+20,'one refresh per frame');
+ await evaluate(`window.resize_target=document.createElement('div');resize_target.className='CodeMirror-sizer';resize_target.style.height='10px';
+   const wrapper=document.querySelector('#long .CodeMirror');wrapper.append(resize_target);wrapper.CodeMirror={refresh(){counts.long++;}};
+   binding.reconcile(document.querySelectorAll('.fence'));void 0`);await pause(100);
+ await evaluate("resized.length=0;resize_target.style.height='180px'");await pause(100);
+ assert.deepEqual(await evaluate('[...resized]'),['long'],'inner content can grow while outer height stays fixed');
+ await evaluate("resized.length=0;resize_target.style.height='8px'");await pause(100);
+ assert.deepEqual(await evaluate('[...resized]'),['long'],'only the shrinking block is remeasured');
+ const events=await evaluate(`(()=>{
+   const tracker=new MutationObserver(()=>{});
+   const changed=fn=>{fn();return tracker.takeRecords().some(geometry.fence_structure_changed);};
+   const host=document.createElement('div'),pre=document.createElement('pre'),cm=document.createElement('div');
+   tracker.observe(host,{subtree:true,childList:true,attributes:true,attributeOldValue:true,attributeFilter:['class','hidden','lang']});
+   pre.className='md-fences';cm.className='CodeMirror';
+   const results=[
+     changed(()=>host.append(pre)),changed(()=>pre.append(cm)),changed(()=>pre.classList.add('md-focus')),
+     changed(()=>cm.innerHTML='<pre class="CodeMirror-line"><span>token</span></pre>'),
+     changed(()=>cm.classList.add('CodeMirror-focused')),changed(()=>pre.lang='cpp'),changed(()=>pre.lang='cpp'),
+     changed(()=>cm.remove()),changed(()=>pre.classList.add('md-fences-math')),changed(()=>pre.remove()),
+     changed(()=>host.innerHTML='<article><pre class="md-fences"></pre></article>'),
+     changed(()=>host.replaceChildren())
+   ];tracker.disconnect();return results;
+ })()`);
+ assert.deepEqual(events,[true,true,false,false,false,true,false,true,true,true,true,true],'only structural changes renew the registry');
  const before_focus=await evaluate('({...counts})');
  await evaluate("window.dispatchEvent(new FocusEvent('focus'))");await pause(100);
  assert.deepEqual(await evaluate('({...counts})'),before_focus,'regaining focus keeps reading geometry');

@@ -2,7 +2,7 @@ import {visual_code_format} from './visual_code_formats';
 import {bind_reading_visual_code} from './reading_visual_code';
 import {workspace_text} from "./workspace_i18n";
 import {bind_native_mermaid_theme} from './reading_mermaid_theme';
-import {bind_reading_code_geometry} from "./reading_code_geometry";
+import {bind_reading_code_geometry,fence_structure_changed} from "./reading_code_geometry";
 import {bind_reading_code_wheel} from "./reading_code_wheel";
 import {bind_reading_code_copy} from "./reading_code_copy";
 import {bind_reading_media_entries,type reading_media_entry} from "./reading_media_entry";
@@ -90,7 +90,7 @@ let runtime_lifetime = create_workspace_lifetime();
 let graph_binding: ReturnType<typeof bind_git_graph>;
 let reading_binding: ReturnType<typeof bind_reading_navigation>;
 let grammar_loading: Promise<void> | undefined;
-const original_code_modes = new Map<code_mirror_instance, unknown>();
+let original_code_modes = new WeakMap<code_mirror_instance, unknown>();
 let code_geometry:ReturnType<typeof bind_reading_code_geometry>|undefined;
 const code_fold_state=create_reading_code_fold_state();
 let code_copy:ReturnType<typeof bind_reading_code_copy>|undefined;
@@ -193,7 +193,7 @@ function remove_code_collapse(fence: HTMLElement): void {
   for (const class_name of ["linux-note-code-collapsible", "is-code-collapsed", "is-code-expanded"]) {
     if (fence.classList.contains(class_name)) fence.classList.remove(class_name);
   }
-  fence.style.removeProperty("--linux-note-code-collapsed-height");
+  if (fence.style.getPropertyValue("--linux-note-code-collapsed-height")) fence.style.removeProperty("--linux-note-code-collapsed-height");
   fence.querySelector(":scope > .linux-note-code-toolbar")?.remove();
   // Re-measure after automatic fold exit just as after an explicit expand action.
   if (was_collapsible) code_geometry?.refresh(fence);
@@ -258,18 +258,21 @@ function bind_reading_action_events(): () => void {
   };
 }
 
-function ensure_code_collapse(fence_element: Element): void {
-  if (!(fence_element instanceof HTMLElement)) return;
-  const fence = fence_element;
-  const scroller = fence.querySelector<HTMLElement>(".CodeMirror-scroll");
-  const sizer = fence.querySelector<HTMLElement>(".CodeMirror-sizer");
-  if (!scroller || code_fence_is_diagram(fence)) {
-    remove_code_collapse(fence);
-    return;
-  }
-
+function update_code_heights(fences: HTMLElement[]): void {
+  if (!runtime_active || workspace_context_switching()) return;
   const maximum_height = collapsed_code_height();
-  const content_height = Math.max(scroller.scrollHeight, sizer?.scrollHeight ?? 0, sizer?.offsetHeight ?? 0);
+  // Read the whole batch before changing fold classes or inserting toolbars.
+  const heights = fences.map(fence => {
+    if (!fence.isConnected || code_fence_is_diagram(fence)) return 0;
+    const scroller = fence.querySelector<HTMLElement>(".CodeMirror-scroll");
+    if (!scroller) return 0;
+    const sizer = fence.querySelector<HTMLElement>(".CodeMirror-sizer");
+    return Math.max(scroller.scrollHeight, sizer?.scrollHeight ?? 0, sizer?.offsetHeight ?? 0);
+  });
+  fences.forEach((fence,index) => ensure_code_collapse(fence, heights[index], maximum_height));
+}
+
+function ensure_code_collapse(fence: HTMLElement, content_height: number, maximum_height: number): void {
   if (content_height <= maximum_height + CODE_COLLAPSE_TOLERANCE) {
     remove_code_collapse(fence);
     return;
@@ -278,7 +281,9 @@ function ensure_code_collapse(fence_element: Element): void {
   if (!fence.classList.contains("linux-note-code-collapsible")) {
     fence.classList.add("linux-note-code-collapsible");
   }
-  fence.style.setProperty("--linux-note-code-collapsed-height", `${maximum_height}px`);
+  if (fence.style.getPropertyValue("--linux-note-code-collapsed-height") !== maximum_height+"px") {
+    fence.style.setProperty("--linux-note-code-collapsed-height", `${maximum_height}px`);
+  }
   let toolbar = fence.querySelector<HTMLElement>(":scope > .linux-note-code-toolbar");
   let button = toolbar?.querySelector<HTMLButtonElement>(".linux-note-code-toggle");
   if (!toolbar || !button) {
@@ -314,8 +319,8 @@ function scan_document(): void {
   if (!runtime_active) return;
   mermaid_theme?.reconcile();
   if (!reading_binding && document.documentElement.getAttribute("data-linux-note-workspace") !== "loading") reading_binding=runtime_lifetime.own(bind_reading_navigation());
-  document.querySelectorAll(".md-fences[lang]").forEach(apply_textmate_mode);
   const fences=[...document.querySelectorAll<HTMLElement>(".md-fences")];
+  fences.forEach(apply_textmate_mode);
   visual_code?.reconcile(fences);
   code_geometry?.reconcile(fences.filter(fence=>!code_fence_is_diagram(fence)||fence.classList.contains('visual-code-native')));
   code_copy?.reconcile(fences.filter(fence=>!code_fence_is_diagram(fence)&&Boolean(code_mirror_for_fence(fence))).map(element=>({element,read_text:()=>{
@@ -332,7 +337,7 @@ function scan_document(): void {
       return [{element,owner:native_owner,read_text:()=>editor.getValue()}];
     });
     code_fold_state.reconcile(entries);
-    fences.forEach(ensure_code_collapse);
+    update_code_heights(fences);
   }
   const diagram_containers = new Set<Element>();
   document.querySelectorAll(".md-diagram-panel-preview").forEach((preview) => {
@@ -497,18 +502,23 @@ async function initialize(controller: AbortController, lifetime: ReturnType<type
   const mode_names=Object.keys(textmate_grammars).map(language=>"linux-note-vscode-textmate-"+language),previous_modes=mode_names.map(name=>code_mirror.modes?.[name]);
   for(const [language,grammar]of Object.entries(textmate_grammars))code_mirror.defineMode("linux-note-vscode-textmate-"+language,()=>create_textmate_mode(grammar));
   lifetime.add(()=>{if(code_mirror.modes)for(const [index,name]of mode_names.entries()){const previous=previous_modes[index];if(previous)code_mirror.modes[name]=previous;else delete code_mirror.modes[name];}});
-  code_geometry=bind_reading_code_geometry();
+  code_geometry=bind_reading_code_geometry(update_code_heights);
   runtime_lifetime.add(bind_reading_code_wheel());
   code_copy=bind_reading_code_copy(document.body,text=>{const files=get_workspace_files();if(!files)throw new Error(workspace_text("typora_enhancements_clipboard_is_not_ready"));files.copy(text);});
   dispose_reading_action_events = bind_reading_action_events();
   const release_fold_checkpoint=get_workspace_app()?.workspace.on('file:will-open',()=>code_fold_state.checkpoint());
   if(typeof release_fold_checkpoint==='function')lifetime.add(release_fold_checkpoint as ()=>void);
-  const clear_fold_state=()=>code_fold_state.clear();
+  const release_open=get_workspace_app()?.workspace.on('file:open',schedule_scan);
+  if(typeof release_open==='function')lifetime.add(release_open as ()=>void);
+  const clear_fold_state=()=>{code_fold_state.clear();schedule_scan();};
   window.addEventListener('linux-note-workspace-context-changed',clear_fold_state);
   lifetime.add(()=>window.removeEventListener('linux-note-workspace-context-changed',clear_fold_state));
   scan_document();
-  runtime_observer = new MutationObserver(schedule_scan);
-  runtime_observer.observe(document.body, {subtree:true,childList:true,attributes:true,attributeFilter:["class","hidden","lang"]});
+  runtime_observer = new MutationObserver(records => {
+    if (!scan_timer && records.some(fence_structure_changed)) schedule_scan();
+  });
+  runtime_observer.observe(document.body, {subtree:true,childList:true,attributes:true,attributeOldValue:true,attributeFilter:["class","hidden","lang"]});
+  runtime_observer.observe(document.documentElement, {attributes:true,attributeFilter:["data-linux-note-workspace"]});
   window.addEventListener("resize", schedule_scan, { passive: true });
   document.documentElement.setAttribute("data-linux-note-typora-enhancements", "ready");
 }
@@ -558,10 +568,13 @@ export function deactivate_typora_enhancements(): void {
   mermaid_entries?.dispose();mermaid_entries=undefined;
   mermaid_buttons.clear();
   document.querySelectorAll<HTMLElement>(".linux-note-code-collapsible").forEach(remove_code_collapse);
-  for(const [editor,mode]of original_code_modes){
+  for(const fence of document.querySelectorAll(".md-fences")){
+    const editor=code_mirror_for_fence(fence);
+    if(!editor || !original_code_modes.has(editor))continue;
+    const mode=original_code_modes.get(editor);
     try{if(String(editor.getOption("mode")).startsWith("linux-note-vscode-textmate-"))editor.setOption("mode",mode);delete editor.state.linux_note_textmate_language;}catch(error){console.error("[Typora Code restore syntax]",error);}
   }
-  original_code_modes.clear();
+  original_code_modes=new WeakMap();
   runtime_lifetime.dispose();graph_binding=undefined;reading_binding=undefined;
   document.documentElement.removeAttribute("data-linux-note-workspace");
   extension_style?.remove();extension_style=undefined;

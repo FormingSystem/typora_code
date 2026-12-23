@@ -2,8 +2,31 @@ import {observe_content_zoom} from './workspace_content_zoom';
 import {observe_workspace_theme} from './workspace_theme';
 /** The layout measurement of native fences belongs to their respective CodeMirror; off-screen rendering is deferred, and merged refresh is performed when visible. */
 type fence_editor = {refresh():void};
-type fence_measurement = {wrapper:HTMLElement;editor:fence_editor;visible:boolean;width:number;pending:boolean};
-export function bind_reading_code_geometry() {
+type fence_measurement = {wrapper:HTMLElement;editor:fence_editor;sizer:Element|null;visible:boolean;width:number;pending:boolean};
+const structure = '.md-fences,.CodeMirror,.md-diagram-panel-preview';
+
+/** Cursor, token and toolbar changes are private to their owners. Only structural changes need a new registry. */
+export function fence_structure_changed(record: MutationRecord): boolean {
+  const target = record.target;
+  if (!(target instanceof Element)) return false;
+  if (target === document.documentElement) return true;
+  if (record.type === 'attributes') {
+    if (record.attributeName === 'lang') return target.matches('.md-fences') && target.getAttribute('lang') !== record.oldValue;
+    if (record.attributeName === 'hidden') return target.matches('.md-diagram-panel-preview');
+    const previous = record.oldValue?.split(/\s+/u) ?? [];
+    return ['md-fences','md-fences-math','CodeMirror','md-diagram-panel-preview'].some(name => target.classList.contains(name) !== previous.includes(name));
+  }
+  if (target.closest('.CodeMirror')) return false;
+  if (target.closest('.md-diagram-panel-preview')) return true;
+  for (const nodes of [record.addedNodes,record.removedNodes]) {
+    for (const node of nodes) {
+      if (node instanceof Element && (node.matches(structure) || node.querySelector(structure))) return true;
+    }
+  }
+  return false;
+}
+
+export function bind_reading_code_geometry(on_height_change?:(fences:HTMLElement[])=>void) {
   const entries=new Map<HTMLElement,fence_measurement>();
   const wrappers=new Map<Element,HTMLElement>();
   const queued=new Set<HTMLElement>();let frame=0,disposed=false;
@@ -23,18 +46,27 @@ export function bind_reading_code_geometry() {
   const intersection=new IntersectionObserver(records=>{
     for(const record of records){const fence=record.target as HTMLElement,entry=entries.get(fence);if(!entry)continue;
       const entered=record.isIntersecting&&!entry.visible;entry.visible=record.isIntersecting;
-      if(entered)enqueue(fence);
+      if(entered && entry.pending)enqueue(fence);
     }
   });
   const resize=new ResizeObserver(records=>{
+    const changed=new Set<HTMLElement>();
     for(const record of records){const fence=wrappers.get(record.target),entry=fence&&entries.get(fence);if(!entry||!fence)continue;
+      // The inner sizer can grow or shrink while the collapsed viewport stays fixed.
+      if(record.contentRect.height>0 || record.target===entry.sizer)changed.add(fence);
+      if(record.target!==entry.wrapper)continue;
       const width=record.contentRect.width;if(width>0&&(width!==entry.width||entry.pending)){entry.width=width;enqueue(fence);}
     }
+    if(changed.size&&!disposed)on_height_change?.([...changed]);
   });
   const invalidate=()=>{for(const fence of entries.keys())enqueue(fence);};
   const stop_zoom=observe_content_zoom(invalidate),stop_theme=observe_workspace_theme(invalidate);
   window.addEventListener('resize',invalidate,{passive:true});document.fonts?.addEventListener('loadingdone',invalidate);
-  const remove=(fence:HTMLElement,entry:fence_measurement)=>{intersection.unobserve(fence);resize.unobserve(entry.wrapper);wrappers.delete(entry.wrapper);entries.delete(fence);queued.delete(fence);};
+  const remove=(fence:HTMLElement,entry:fence_measurement)=>{
+    intersection.unobserve(fence);
+    for(const node of [entry.wrapper,entry.sizer])if(node){resize.unobserve(node);wrappers.delete(node);}
+    entries.delete(fence);queued.delete(fence);
+  };
   return {
     reconcile(fences:Iterable<HTMLElement>){
       if(disposed)return;const current=new Set(fences);
@@ -46,7 +78,9 @@ export function bind_reading_code_geometry() {
         if(previous?.wrapper===wrapper&&previous.editor===editor)continue;
         if(previous)remove(fence,previous);
         if(!wrapper||!editor?.refresh)continue;
-        entries.set(fence,{wrapper,editor,visible:false,width:0,pending:true});wrappers.set(wrapper,fence);intersection.observe(fence);resize.observe(wrapper);
+        const sizer=wrapper.querySelector('.CodeMirror-sizer');
+        entries.set(fence,{wrapper,editor,sizer,visible:false,width:0,pending:true});intersection.observe(fence);
+        for(const node of [wrapper,sizer])if(node){wrappers.set(node,fence);resize.observe(node);}
       }
     },
     refresh:enqueue,
