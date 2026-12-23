@@ -1,0 +1,663 @@
+{
+  "requirement": "R071.10",
+  "date": "2026-12-23",
+  "builds": ["5b89442 / 2026.12.23.3", "560e993 / 2026.12.23.4"],
+  "manifests": ["7061b3eb3a814113eeed490c435317eefcd04e3cd29eeaf18f4a60a75cacbc6f", "97f90f2354228325d379d44adcb661359cfdf0f289fb9514b7f8e6365f95e9de"],
+  "method": "All pairs are reference then candidate. Distribution arrays have count, median, nearest-rank p95, maximum. The Electron probes measure synchronous work, not event-to-frame latency. Small single-run changes are not evidence of general speedups.",
+  "symbols": {
+    "method": "Isolated Electron. Mixed line endings, matching numbers of headings and C++ blocks. Three runs at each size. Count UTF-16 input to newline splits.",
+    "pair": [
+      {
+        "heading_workloads": [
+          {
+            "count": 20,
+            "source_units": 860,
+            "parse_ms": [1.1, 1.2, 1.2],
+            "split_input_units": 29460,
+            "symbol_reads_per_100_moves": 2000
+          },
+          {
+            "count": 100,
+            "source_units": 4380,
+            "parse_ms": [3, 3.4, 3.1],
+            "split_input_units": 785620,
+            "symbol_reads_per_100_moves": 10000
+          },
+          {
+            "count": 1000,
+            "source_units": 45780,
+            "parse_ms": [230.6, 235.3, 231],
+            "split_input_units": 83090620,
+            "symbol_reads_per_100_moves": 100000
+          }
+        ],
+        "after_definition": {
+          "offset": 0,
+          "expected": 27
+        }
+      },
+      {
+        "heading_workloads": [
+          {
+            "count": 20,
+            "source_units": 860,
+            "parse_ms": [1, 1.1, 1],
+            "split_input_units": 110,
+            "symbol_reads_per_100_moves": 584
+          },
+          {
+            "count": 100,
+            "source_units": 4380,
+            "parse_ms": [1, 1.1, 1.1],
+            "split_input_units": 590,
+            "symbol_reads_per_100_moves": 972
+          },
+          {
+            "count": 1000,
+            "source_units": 45780,
+            "parse_ms": [4.7, 4.9, 5],
+            "split_input_units": 6890,
+            "symbol_reads_per_100_moves": 3099
+          }
+        ],
+        "after_definition": {
+          "offset": 27,
+          "expected": 27
+        }
+      }
+    ]
+  },
+  "search": {
+    "method": "Isolated Electron. 20 moves, selections and follow operations on 1000 matches. Times are synchronous elapsed milliseconds. 100 files streamed into a tree. A stale result and a current query share the same ordinal. No replacement executed.",
+    "pair": [
+      {
+        "interaction": {
+          "keys": {
+            "reads": 20020,
+            "writes": 0,
+            "scans": 20,
+            "elapsed": 22.9
+          },
+          "reached": true,
+          "select": {
+            "reads": 0,
+            "writes": 40000,
+            "scans": 20,
+            "elapsed": 27.9
+          },
+          "follow": {
+            "reads": 20,
+            "writes": 20000,
+            "scans": 20,
+            "elapsed": 8.8
+          },
+          "repeat": {
+            "reads": 20,
+            "writes": 20000,
+            "scans": 20,
+            "elapsed": 8
+          }
+        },
+        "directory_lookup": {
+          "queries": 100,
+          "directories": 4950,
+          "identity": false,
+          "focus": false
+        },
+        "stale_row_selected_current_query": true,
+        "stale_preview_allowed_confirmation": true
+      },
+      {
+        "interaction": {
+          "keys": {
+            "reads": 20,
+            "writes": 0,
+            "scans": 0,
+            "elapsed": 1.1
+          },
+          "reached": true,
+          "select": {
+            "reads": 0,
+            "writes": 78,
+            "scans": 0,
+            "elapsed": 0.3
+          },
+          "follow": {
+            "reads": 20,
+            "writes": 40,
+            "scans": 0,
+            "elapsed": 0.7
+          },
+          "repeat": {
+            "reads": 20,
+            "writes": 0,
+            "scans": 0,
+            "elapsed": 0.1
+          }
+        },
+        "directory_lookup": {
+          "queries": 0,
+          "directories": 0,
+          "identity": true,
+          "focus": true
+        },
+        "stale_row_selected_current_query": false,
+        "stale_preview_allowed_confirmation": false
+      }
+    ]
+  },
+  "reading": {
+    "method": "Isolated Electron. 1000 headings and 1000 code blocks. Replace tokens over 24 frames, then register and release 20 theme consumers with text zoom active.",
+    "pair": [
+      {
+        "root_scans": 24,
+        "owner_style_reads": 12,
+        "diagram_scans": 12,
+        "new_subscribers": 20,
+        "existing_callbacks": 20,
+        "style_mutations": 80,
+        "editor_refreshes": 20
+      },
+      {
+        "root_scans": 0,
+        "owner_style_reads": 0,
+        "diagram_scans": 0,
+        "new_subscribers": 20,
+        "existing_callbacks": 0,
+        "style_mutations": 0,
+        "editor_refreshes": 0
+      }
+    ]
+  },
+  "native_fences": {
+    "host": "1.14.18",
+    "fixture_sha256": "ab4bd1d0c8ae3317c8a4fbf3f2bcde7442f9fcdddcf171c3c4c6c479d603c725",
+    "case_ids": ["fce6249aec6a40dfa22bc39aa62596d2", "20c0b93b27b04bf586668a47ea2684c7"],
+    "method": "Single paired pass on one private Windows desktop per build, software rendering, 24 characters and 2 bursts of 12 wheel messages per document. Synthetic 43k character pages, one collapsed 1000-line C++ sample and local copies of two chapters. Verified source hashes and native undo. No chapter content is included. Timings include rendering overhead and scheduler noise. A callback is not physical screen presentation.",
+    "columns": [
+      "open_frame_ms",
+      "reveal_ms",
+      "focus_max_gap_ms",
+      "edit_max_gap_ms",
+      "typing_to_model_frame_ms",
+      "wheel_frame_ms",
+      "wheel_tail_ms",
+      "reader_queries",
+      "svg_queries",
+      "bounds",
+      "style_reads"
+    ],
+    "scenarios": {
+      "tall": [
+        [992.9, 0.1, 70.7, 13.9, [24, 4.75, 7.4, 8.2], [24, 2.9, 14.7, 15.8], [2, 12.2, 19.5, 19.5], 52, 24, 1460, 1033],
+        [969.7, 0.2, 65.3, 13.7, [24, 4.6, 6.7, 8.8], [24, 2.75, 6.9, 6.9], [2, 9.95, 19.5, 19.5], 0, 0, 1460, 983]
+      ],
+      "1": [
+        [185, 0.1, 10.9, 11.1, [24, 4.15, 7, 8.5], [24, 1.75, 5.3, 6], [2, 12.35, 18.7, 18.7], 52, 24, 908, 770],
+        [215.1, 0.1, 9.4, 9.8, [24, 3.9, 6.7, 6.8], [24, 2.9, 5.9, 6.5], [2, 10.9, 15.7, 15.7], 0, 0, 906, 719]
+      ],
+      "20": [
+        [190.9, 124.9, 13.3, 10.5, [24, 4.85, 6.9, 7.1], [24, 2.15, 6.6, 9.3], [2, 1.3, 2.3, 2.3], 52, 24, 932, 753],
+        [178.4, 123.3, 14.6, 10.4, [24, 4.35, 7.6, 7.9], [24, 2.4, 5, 7.6], [2, 1.2, 1.9, 1.9], 0, 0, 924, 696]
+      ],
+      "100": [
+        [189.3, 133.9, 12.3, 10.9, [24, 4.45, 6.4, 6.8], [24, 2.4, 5.3, 6], [2, 1.35, 1.7, 1.7], 52, 24, 1246, 1549],
+        [186.9, 129.5, 16.6, 10.6, [24, 4.45, 6.4, 6.7], [24, 2.75, 6.2, 6.3], [2, 1.85, 3.2, 3.2], 0, 0, 1232, 1482]
+      ],
+      "1000": [
+        [327.9, 137.6, 18.1, 11.4, [24, 5.65, 7.6, 8], [24, 3.1, 20.6, 28], [2, 8.1, 15.2, 15.2], 52, 24, 1552, 4784],
+        [334.9, 139.7, 20.6, 11.5, [24, 5.3, 6.6, 6.8], [24, 4.0, 12.7, 17.6], [2, 13.95, 14.9, 14.9], 0, 0, 1572, 4761]
+      ],
+      "chapter1": [
+        [941.5, 157.1, 18.3, 12.9, [24, 6.1, 7.6, 7.7], [24, 4.1, 19.6, 24.2], [2, 16.65, 17.5, 17.5], 52, 24, 1290, 6108],
+        [904.1, 145.9, 20.3, 11.1, [24, 5.25, 6.7, 6.8], [24, 4.25, 21.6, 22.8], [2, 15.55, 18.2, 18.2], 0, 0, 1271, 6036]
+      ],
+      "chapter2": [
+        [885.7, 1252.6, 29.1, 14.7, [24, 10.45, 11.8, 13], [24, 2.65, 8.3, 15.8], [2, 17.4, 18.3, 18.3], 52, 24, 8537, 37637],
+        [941.6, 1212.4, 31.5, 13.2, [24, 10.1, 11, 12.8], [24, 4.35, 7.2, 15], [2, 7.75, 14.7, 14.7], 0, 0, 8283, 34134]
+      ]
+    }
+  },
+  "native_search_preview": {
+    "host": "1.14.10",
+    "method": "Same updated fixture and both builds. The legacy source preview measurement had a zero frame and missing motion. The new probe checks visible line content or the Markdown scroll offset. Each row contains first and last movement in milliseconds.",
+    "fixture_sha256": "1ed7079f32d385909bea69aa54bc3b3b3cbd8ae1e94f879be50b426025f9a927",
+    "case_ids": ["9d63ef23edf24602a388bf1f1864b318", "c3245857008140e3a855f0f870270b6b"],
+    "kinds": ["markdown", "markdown", "source", "markdown"],
+    "motion_ms": [[[5.8, 5.8], [20.1, 20.1], [7.4, 7.4], [2.9, 2.9]], [[6.2, 6.2], [12.2, 12.2], [13, 13], [15.9, 15.9]]]
+  },
+  "background": {
+    "id": "TC-reading-performance-native-001",
+    "host": "1.14.10",
+    "method": "Dedicated isolated reference and candidate. Two background Markdown comparisons and one source comparison. 50 programmatic steps each direction for the main reader and pinned preview. Host state changes 100 times on the 1000 section page. Callback totals include instrumentation and can include nested calls.",
+    "case_ids": ["554cda446a474cec9bd315b905353598", "8a49ea77e96e4ebb9d5b4c081f6be675"],
+    "columns": ["sections", "phase", "bounds", "callback_ms"],
+    "pair": [
+      [
+        [20, "main", 1538, 92.4],
+        [20, "preview", 1012, 64.3],
+        [20, "idle", 14, 2.2],
+        [100, "main", 1512, 91.8],
+        [100, "preview", 1012, 68.9],
+        [100, "idle", 14, 1.5],
+        [1000, "main", 1512, 137.7],
+        [1000, "preview", 1012, 69.8],
+        [1000, "idle", 14, 2.6],
+        [1000, "host-state", 2178, 345.4]
+      ],
+      [
+        [20, "main", 1544, 95.1],
+        [20, "preview", 1011, 68.4],
+        [20, "idle", 14, 2.4],
+        [100, "main", 1512, 91.8],
+        [100, "preview", 1012, 67.0],
+        [100, "idle", 14, 2.5],
+        [1000, "main", 1512, 134.6],
+        [1000, "preview", 1011, 73.4],
+        [1000, "idle", 14, 3.6],
+        [1000, "host-state", 2178, 355.7]
+      ]
+    ]
+  },
+  "sustained": {
+    "id": "TC-code-edit-stability-native-001",
+    "case": "dd96bf33fad4433c838cd6f7bfad1333",
+    "host": "1.14.10",
+    "fixture_sha256": "11fdebccc3409cc73486474ced0a124ab0dc7dc15750926666b78b7380e57d54",
+    "method": "Additional 50-cycle isolated Windows run using the first chapter copy plus 24 TeX and Bash fences. Alternate Ctrl+S and the save service. Verify saved edits against disk, remove the inserted character, verify the entire document and restore the original contents. Two themes, 24 seconds between cycles. Other UI tests ran concurrently. The final private desktop capture showed the text and code. No physical GPU test or claim about the historical black screen. Heap is the Chromium estimate and varies with garbage collection.",
+    "elapsed_ms": 1234241.9,
+    "cycles": 50,
+    "checks": 452,
+    "trusted_inputs": 50,
+    "trusted_ctrl_s": 25,
+    "input_frame_ms": [50, 5.65, 7.5, 37.1],
+    "errors": 0,
+    "frames_advanced_at_each_sample": true,
+    "snapshot_order": ["initial", "minimum", "maximum", "settled"],
+    "snapshots": {
+      "node_count": [1776, 1776, 1776, 1776],
+      "write_children": [1027, 1027, 1027, 1027],
+      "markdown_length": [45213, 45213, 45213, 45213],
+      "heap": [113376744, 85722726, 141549641, 101892395],
+      "frames": [540, 540, 176882, 176882]
+    }
+  },
+  "regression": {
+    "run": "regression_20261223T095934Z_d5831b25b8",
+    "additional_run": "2026-12-23T10-23-45-170Z_f3f1eeb1",
+    "build": "passed",
+    "core": "passed",
+    "ui": {
+      "passed": 115
+    },
+    "status": "needs_review",
+    "additional": {
+      "passed": 48,
+      "not_run": 1
+    },
+    "manual": "See the separately executed instrumented TC-reading-performance-native-001 comparison in background.",
+    "asset_manifest_unchanged": true
+  },
+  "native_profiles": {
+    "method": "Candidate only. Compacted from additional/performance.json. Each distribution is [n,median,p95,max] in milliseconds. Drag measurements track geometry, Git intervals track the event loop, and preview measurements track first and last visible movement. The fence profile here uses the catalog host. Separate full chapter comparisons use the installed host version in isolation.",
+    "cases": {
+      "TC-terminal-startup-native": {
+        "id": "82be1a876bdf44aba83ef1177d95bb90",
+        "host": "1.14.10",
+        "metrics": {
+          "first": {
+            "frame_ms": 21.9,
+            "output_ms": 1663.8
+          },
+          "subsequent": {
+            "frame_ms": [2, 9.55, 9.6, 9.6],
+            "output_ms": [2, 111.0, 111.3, 111.3]
+          }
+        }
+      },
+      "TC-git-responsive-native-071": {
+        "id": "d5e3289289d345b1be6f7ea1ef611cc1",
+        "host": "1.14.10",
+        "metrics": {
+          "refresh_ms": [20, 228.5, 235.9, 254.7],
+          "interval_ms": {
+            "count": 655,
+            "p95": 10.1,
+            "max": 118.4
+          }
+        }
+      },
+      "TC-git-scale-native-001": {
+        "id": "b2fea44a8e8741308747d4ac96f2c7f8",
+        "host": "1.14.10",
+        "metrics": {
+          "refresh_ms": [20, 386.45, 420.7, 443.9],
+          "interval_ms": {
+            "count": 1254,
+            "p95": 12.8,
+            "max": 350.9
+          }
+        }
+      },
+      "TC-code-wheel-native": {
+        "id": "3b175403b70147078d1acc4a38645414",
+        "host": "1.14.10",
+        "metrics": {
+          "frame_ms": [50, 0.3, 2.7, 6.8]
+        }
+      },
+      "TC-navigation-links-native": {
+        "id": "e7562e54add343fab3225e212ca5abc6",
+        "host": "1.14.10",
+        "metrics": {
+          "first_frame_ms": [23, 10.2, 10.9, 11.5],
+          "ready_ms": [23, 10.2, 10.9, 11.5]
+        }
+      },
+      "TC-fence-response-native-001": {
+        "id": "4f61be45f15a4533a2c4d1c6623b403c",
+        "host": "1.14.10",
+        "metrics": [
+          {
+            "scenario": "tall",
+            "input_to_model_frame_ms": [24, 4.5, 6.9, 7.6],
+            "focus_max_gap_ms": 73.3,
+            "edit_work": {
+              "scans": 0,
+              "reader_queries": 0,
+              "diagram_queries": 0,
+              "bounds": 1508,
+              "styles": 1003,
+              "height_reads": 0,
+              "copy_writes": 0,
+              "refreshes": 0
+            }
+          },
+          {
+            "scenario": 1,
+            "input_to_model_frame_ms": [24, 4.05, 6.2, 7],
+            "focus_max_gap_ms": 12.2,
+            "edit_work": {
+              "scans": 0,
+              "reader_queries": 0,
+              "diagram_queries": 0,
+              "bounds": 900,
+              "styles": 713,
+              "height_reads": 0,
+              "copy_writes": 0,
+              "refreshes": 0
+            }
+          },
+          {
+            "scenario": 20,
+            "input_to_model_frame_ms": [24, 4.2, 6.4, 7.1],
+            "focus_max_gap_ms": 10.3,
+            "edit_work": {
+              "scans": 0,
+              "reader_queries": 0,
+              "diagram_queries": 0,
+              "bounds": 924,
+              "styles": 696,
+              "height_reads": 0,
+              "copy_writes": 0,
+              "refreshes": 0
+            }
+          },
+          {
+            "scenario": 100,
+            "input_to_model_frame_ms": [24, 4.4, 6.8, 7.3],
+            "focus_max_gap_ms": 15.5,
+            "edit_work": {
+              "scans": 0,
+              "reader_queries": 0,
+              "diagram_queries": 0,
+              "bounds": 1232,
+              "styles": 1482,
+              "height_reads": 0,
+              "copy_writes": 0,
+              "refreshes": 0
+            }
+          },
+          {
+            "scenario": 1000,
+            "input_to_model_frame_ms": [24, 5.4, 7, 7.3],
+            "focus_max_gap_ms": 16.8,
+            "edit_work": {
+              "scans": 0,
+              "reader_queries": 0,
+              "diagram_queries": 0,
+              "bounds": 1868,
+              "styles": 5284,
+              "height_reads": 0,
+              "copy_writes": 0,
+              "refreshes": 0
+            }
+          }
+        ]
+      },
+      "TC-sidebar-resize-native-001": {
+        "id": "1feb3921c5984c07be6d0963742f2521",
+        "host": "1.14.10",
+        "metrics": [
+          {
+            "scenario": "short",
+            "inputs": 200,
+            "geometry_ms": [196, 7, 7.9, 12],
+            "frame_gap_ms": [729, 6.9, 7, 7.5],
+            "tail_ms": 12
+          },
+          {
+            "scenario": "paragraphs",
+            "inputs": 199,
+            "geometry_ms": [159, 0.4, 14.9, 21.7],
+            "frame_gap_ms": [559, 7, 14, 21.1],
+            "tail_ms": 18.8
+          },
+          {
+            "scenario": "fences_20",
+            "inputs": 165,
+            "geometry_ms": [157, 0.2, 9.2, 21],
+            "frame_gap_ms": [478, 7, 20.9, 34.7],
+            "tail_ms": 33.7
+          },
+          {
+            "scenario": "fences_100",
+            "inputs": 134,
+            "geometry_ms": [125, 0.3, 13.2, 34.4],
+            "frame_gap_ms": [418, 7, 27.8, 41.7],
+            "tail_ms": 39.1
+          },
+          {
+            "scenario": "fences_1000",
+            "inputs": 43,
+            "geometry_ms": [41, 0.6, 55.9, 103.2],
+            "frame_gap_ms": [333, 7, 83.3, 146.2],
+            "tail_ms": 145.2
+          }
+        ]
+      },
+      "TC-search-preview-native-001": {
+        "id": "35045a6639b24327819c069899158a8f",
+        "host": "1.14.10",
+        "metrics": [
+          {
+            "scenario": "markdown",
+            "first_frame_ms": 2.8,
+            "scroll_tail_ms": 2.8
+          },
+          {
+            "scenario": "markdown",
+            "first_frame_ms": 12.7,
+            "scroll_tail_ms": 12.7
+          },
+          {
+            "scenario": "source",
+            "first_frame_ms": 13.3,
+            "scroll_tail_ms": 13.3
+          },
+          {
+            "scenario": "markdown",
+            "first_frame_ms": 17.3,
+            "scroll_tail_ms": 17.3
+          }
+        ]
+      },
+      "TC-code-edit-stability-native-001": {
+        "id": "2daaf04db885456eabb016b45322fabc",
+        "host": "1.14.10",
+        "metrics": {
+          "cycles": 100,
+          "input_frame_ms": [100, 4.1, 6.7, 7.3],
+          "nodes": {
+            "initial": 50,
+            "peak": 50,
+            "settled": 50
+          },
+          "children": {
+            "initial": 50,
+            "peak": 50,
+            "settled": 50
+          },
+          "heap_bytes": {
+            "initial": 100853758,
+            "peak": 125505658,
+            "settled": 92312278
+          }
+        }
+      },
+      "TC-explorer-stable-native": {
+        "id": "9fc1e815b129415e9184a55112fa4da2",
+        "host": "1.14.10",
+        "metrics": {
+          "opened_ms": [20, 72.4, 97.5, 109.8],
+          "next_frame_ms": [20, 14.3, 15.8, 16.7]
+        }
+      },
+      "TC-preview-resize-native-001": {
+        "id": "3ff99313f296469792d35a114efddd81",
+        "host": "1.14.10",
+        "metrics": [
+          {
+            "scenario": "web/light/20/east",
+            "inputs": 100,
+            "geometry_ms": [100, 7.1, 7.9, 8.7],
+            "frame_gap_ms": [534, 6.9, 7, 8.7],
+            "tail_ms": 1.8
+          },
+          {
+            "scenario": "web/light/20/north",
+            "inputs": 100,
+            "geometry_ms": [100, 6.8, 8.1, 8.5],
+            "frame_gap_ms": [524, 6.9, 7, 20.8],
+            "tail_ms": 4.8
+          },
+          {
+            "scenario": "web/light/20/north-east",
+            "inputs": 100,
+            "geometry_ms": [100, 6.95, 7.7, 8.6],
+            "frame_gap_ms": [526, 6.9, 7, 7.7],
+            "tail_ms": 5.8
+          },
+          {
+            "scenario": "web/dark_2026/100/east",
+            "inputs": 100,
+            "geometry_ms": [100, 7, 7.8, 20.2],
+            "frame_gap_ms": [528, 6.9, 7, 34.7],
+            "tail_ms": 4.9
+          },
+          {
+            "scenario": "web/dark_2026/100/north",
+            "inputs": 100,
+            "geometry_ms": [100, 7, 7.7, 8.3],
+            "frame_gap_ms": [524, 6.9, 7, 7.6],
+            "tail_ms": 2.2
+          },
+          {
+            "scenario": "web/dark_2026/100/north-east",
+            "inputs": 100,
+            "geometry_ms": [100, 7.1, 7.9, 8.9],
+            "frame_gap_ms": [516, 6.9, 7, 27.8],
+            "tail_ms": 4.4
+          },
+          {
+            "scenario": "web/dark/1000/east",
+            "inputs": 100,
+            "geometry_ms": [100, 7, 8, 8.5],
+            "frame_gap_ms": [511, 6.9, 7, 69.4],
+            "tail_ms": 2.2
+          },
+          {
+            "scenario": "web/dark/1000/north",
+            "inputs": 100,
+            "geometry_ms": [100, 7.05, 7.9, 8.2],
+            "frame_gap_ms": [532, 6.9, 7, 7.8],
+            "tail_ms": 7.1
+          },
+          {
+            "scenario": "web/dark/1000/north-east",
+            "inputs": 99,
+            "geometry_ms": [99, 7.1, 8.1, 8.3],
+            "frame_gap_ms": [518, 6.9, 7, 62.4],
+            "tail_ms": 5
+          },
+          {
+            "scenario": "markdown/light_2026/20/east",
+            "inputs": 100,
+            "geometry_ms": [100, 7.1, 8.1, 8.3],
+            "frame_gap_ms": [535, 6.9, 7, 13.9],
+            "tail_ms": 5.2
+          },
+          {
+            "scenario": "markdown/light_2026/20/north",
+            "inputs": 100,
+            "geometry_ms": [100, 7.1, 7.7, 8],
+            "frame_gap_ms": [527, 6.9, 7, 7.6],
+            "tail_ms": 3.3
+          },
+          {
+            "scenario": "markdown/light_2026/20/north-east",
+            "inputs": 100,
+            "geometry_ms": [100, 7.1, 7.9, 8],
+            "frame_gap_ms": [524, 6.9, 7, 13.9],
+            "tail_ms": 3.1
+          }
+        ]
+      },
+      "TC-reading-math-stability-native": {
+        "id": "0169a85934b14986bc3c8b82b51f6c43",
+        "host": "1.14.10",
+        "metrics": {
+          "wheel": {
+            "frame_ms": [20, 2.8, 6.3, 13]
+          },
+          "edit_ms": [2, 4.15, 4.9, 4.9]
+        }
+      }
+    }
+  },
+  "delivery": {
+    "isolated_windows": {
+      "cases": {
+        "lifecycle": "c1ea4f5a150747e68315a4fa5bd74f7b",
+        "uninstall": "23b37653637844a18de6286d16a7e209",
+        "parent": "d7343c2e6cd84185b91f46ed97f20e4e"
+      },
+      "status": "passed",
+      "coverage": "Public install, check, uninstall with backup restore, reinstall and check, detach without a compatible backup, reinstall and check. Retained documents, settings, storage and backups. 65 uninstall assertions including cancellation, failure and rollback. Test payloads cleaned."
+    },
+    "local_windows": {
+      "host": "1.14.18",
+      "before": "2026.12.23.3",
+      "after": "2026.12.23.4",
+      "preflight_before_and_after": "passed, read only",
+      "install_and_check": "passed",
+      "workbench_files": 215,
+      "terminal_files": 24,
+      "theme_files": 5,
+      "matching_startup_entries": 1,
+      "protected_hashes_unchanged": 9,
+      "activation": "Existing windows were not closed. Save work, quit Typora and reopen to load the new assets."
+    },
+    "limits": "No physical keyboard, mouse or display timings, printer or PDF verification. HTML and print HTML retained all 1000 identifiers in order. No change to the native delayed creation of a newly revealed editor."
+  }
+}
