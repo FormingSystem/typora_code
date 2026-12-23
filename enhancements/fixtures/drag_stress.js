@@ -47,19 +47,84 @@
     const nodes = [new group.constructor(), new group.constructor(), new group.constructor(), new group.constructor()];
     split.containerEl.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:1000px;display:flex;z-index:500000;flex-direction:' + (direction === 'vertical' ? 'row' : 'column');
     document.body.append(split.containerEl);
-    nodes.forEach(node => { node.containerEl.style.setProperty('width','auto','important'); split.appendChild(node); });
+    nodes.forEach(node => {
+      node.containerEl.style.setProperty('width','auto','important');
+      node.containerEl.style.boxSizing = 'border-box';
+      split.appendChild(node);
+    });
     split.sizes = [.4,.3,.2,.1]; split.updatePaneSizes();
     const initial = [...split.sizes];
-    split.onChildResizeStart(nodes[1], new MouseEvent('mousedown', {clientX:400,clientY:400}));
-    for (const delta of [-2000, 100, 2000]) {
-      document.dispatchEvent(new MouseEvent('mousemove', {clientX:400+delta,clientY:400+delta}));
+    const handle = nodes[1].resizeHandleEl;
+    const next_frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    const input = (type, delta = 0, pointerId = 21) => {
+      const target = type === 'pointerdown' || type === 'lostpointercapture' ? handle : document;
+      const held = type === 'pointerdown' || type === 'pointermove';
+      const position = direction === 'vertical' ? {clientX:400+delta,clientY:50} : {clientX:50,clientY:400+delta};
+      target.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId,isPrimary:true,button:0,buttons:held?1:0,...position}));
+    };
+    const measure = () => nodes.map(node => node.containerEl.getBoundingClientRect()[direction === 'vertical' ? 'width' : 'height']);
+    const verify_pair = expected => {
+      const pixels = measure();
+      verify(Math.abs(pixels[0] - expected) < 1 && Math.abs(pixels[1] - (700 - expected)) < 1,
+        'resize did not apply the expected adjacent geometry: ' + direction + ' ' + pixels + ' expected ' + expected);
       verify(split.sizes[2] === initial[2] && split.sizes[3] === initial[3], 'resize changed non-adjacent panes: ' + direction);
       verify(split.sizes.every(value => value > 0) && Math.abs(split.sizes.reduce((a,b) => a+b,0)-1) < 1e-8, 'resize produces invalid weights: ' + direction);
+    };
+    const mutations = [];
+    const watch = new MutationObserver(records => mutations.push(...records));
+    for (const node of nodes) watch.observe(node.containerEl,{attributes:true,attributeFilter:['style']});
+    input('pointerdown');
+    for (let i = 1; i <= 1000; i++) input('pointermove',i / 10);
+    input('pointermove',-2000,22);
+    verify_pair(400);
+    await next_frame();
+    verify_pair(500);
+    mutations.push(...watch.takeRecords());
+    report.layout['frame_writes_' + direction] = mutations.map(record => nodes.findIndex(node => node.containerEl === record.target));
+    verify(mutations.length === 2 && mutations.every((record, index) => record.target === nodes[index].containerEl),
+      'one burst must write only the adjacent pair once: ' + direction);
+    input('pointermove',100);
+    await next_frame();
+    mutations.push(...watch.takeRecords());
+    verify(mutations.length === 2, 'unchanged split weights wrote layout again: ' + direction);
+    watch.disconnect();
+    for (const delta of [-2000, 100, 2000]) {
+      input('pointermove',delta);
+      await next_frame();
+      verify_pair(Math.max(120,Math.min(580,400+delta)));
     }
-    document.dispatchEvent(new MouseEvent('mouseup'));
+    input('pointermove',40);
+    input('pointerup',60);
+    verify_pair(460);
+    for (const interrupt of ['pointercancel','lostpointercapture']) {
+      input('pointerdown');
+      input('pointermove',80);
+      input(interrupt);
+      input('pointermove',120);
+      await next_frame();
+      verify_pair(460);
+    }
+    input('pointerdown');
+    input('pointermove',-60);
+    window.dispatchEvent(new Event('blur'));
+    verify_pair(400);
+    input('pointermove',80);
+    await next_frame();
+    verify_pair(400);
+    input('pointerdown');
+    input('pointermove',100);
     const replacement = new group.constructor(); split.replaceChild(nodes[0], replacement);
+    input('pointerup',140);
+    await next_frame();
+    verify(Math.abs(split.sizes[0] - initial[0]) < 1e-5, 'pending resize outlived the replaced pane: ' + direction);
     report.layout['replacement_' + direction] = {basis: replacement.containerEl.style.flexBasis, weight: split.sizes[0]};
     verify(Math.abs(parseFloat(replacement.containerEl.style.flexBasis)/100-split.sizes[0]) < 1e-5, 'nested replacement lost parent allocation');
+    replacement.containerEl.style.boxSizing = 'border-box';
+    split.containerEl.style[direction === 'vertical' ? 'width' : 'height'] = '300px';
+    input('pointerdown');
+    input('pointerup',100);
+    verify(Math.abs(split.sizes[0] - .35) < 1e-5 && Math.abs(split.sizes[1] - .35) < 1e-5,
+      'a pair below the minimum total must divide its available space evenly: ' + direction);
     split.containerEl.remove();
   }
 

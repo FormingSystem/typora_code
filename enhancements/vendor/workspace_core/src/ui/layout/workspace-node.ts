@@ -17,7 +17,7 @@ export abstract class WorkspaceNode extends Events<any> {
     super()
     this.containerEl = $('<div class="typ-workspace-node">')
       .append(this.resizeHandleEl = $('<hr class="typ-workspace-leaf-resize-handle">')
-        .on('mousedown', e => this.onResizeStart(e.originalEvent as MouseEvent))[0])[0]
+        .on('pointerdown', e => this.onResizeStart(e.originalEvent as PointerEvent))[0])[0]
   }
 
   abstract isLeaf(): this is WorkspaceLeaf
@@ -40,7 +40,7 @@ export abstract class WorkspaceNode extends Events<any> {
     this.parent?.removeChild(this)
   }
 
-  onResizeStart(event: MouseEvent): any {
+  onResizeStart(event: PointerEvent): any {
     if (event.button === 0 && this.parent?.type === 'split') {
       (this.parent as WorkspaceSplit).onChildResizeStart(this, event)
     }

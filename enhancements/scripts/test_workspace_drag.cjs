@@ -85,10 +85,27 @@ await delay(50);await check('group.children[2]===second&&ends.at(-1).local_drop&
 await win.webContents.debugger.sendCommand('Input.cancelDragging');
 await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent',{type:'mouseReleased',...actual_target,button:'left',buttons:0});
 win.webContents.debugger.detach();
+// Exercise the real split handle with a held primary button before the deterministic burst tests.
+const divider=await evaluate(`(()=>{
+ const handle=other.resizeHandleEl,box=handle.getBoundingClientRect();
+ const x=Math.round(box.left+box.width/2),y=Math.round(box.top+box.height/2);
+ handle.addEventListener('pointerdown',event=>{if(event.isTrusted)window.divider_pointer=event.pointerId},{once:true});
+ return {x,y,hit:document.elementFromPoint(x,y)===handle,width:group.containerEl.getBoundingClientRect().width};
+})()`);
+assert(divider.hit,'the adjacent editor group exposes its real resize handle');
+const resize_input=(type,dx)=>win.webContents.sendInputEvent({type,x:divider.x+dx,y:divider.y,button:'left',clickCount:1,modifiers:type==='mouseMove'?['leftButtonDown']:[]});
+resize_input('mouseDown',0);resize_input('mouseMove',80);
+await pause();
+await check(`window.divider_pointer!==undefined&&other.resizeHandleEl.hasPointerCapture(divider_pointer)&&Math.abs(group.containerEl.getBoundingClientRect().width-${divider.width+80})<2`,
+  'trusted editor divider drag follows the captured pointer before release');
+resize_input('mouseMove',0);resize_input('mouseUp',0);
+await pause();
+await check(`!other.resizeHandleEl.hasPointerCapture(divider_pointer)&&Math.abs(group.containerEl.getBoundingClientRect().width-${divider.width})<2`,
+  'the final split position survives release and the pointer is no longer held');
 const stress=await evaluate(fs.readFileSync(path.join(__dirname,'../fixtures/drag_stress.js'),'utf8'));
 fs.writeFileSync(path.join(root,'stress.json'),JSON.stringify(stress,null,2));
 console.log(JSON.stringify({stress,evidence:root}));
 assert.deepEqual(stress.failures,[]);
 await evaluate('begin(group.tabHeader.getTabById("two.c"));drag_binding();void 0');await check('ends.at(-1).cancelled&&clean()','adapter disposal cancels transfer and all own feedback');assert.deepEqual(await evaluate('fixture_errors'),[]);
-fs.writeFileSync(path.join(root,'checks.json'),JSON.stringify({status:'PASS',input_boundary:'DragEvent/DataTransfer adapter cases plus trusted Chromium native DnD interception and drop; generic tool pointer uses trusted Electron input. No physical OS cross-window DnD claim.',native_drag_data:intercepted,checks},null,2));console.log(JSON.stringify({status:'PASS',checks,evidence:root}));win.destroy();app.exit(0);
+fs.writeFileSync(path.join(root,'checks.json'),JSON.stringify({status:'PASS',input_boundary:'DragEvent/DataTransfer adapter cases plus trusted Chromium native DnD interception and drop. The generic tool and editor divider use trusted Electron mouse input. Split stress cases use synthetic pointer events. No physical OS cross-window DnD claim.',native_drag_data:intercepted,checks},null,2));console.log(JSON.stringify({status:'PASS',checks,evidence:root}));win.destroy();app.exit(0);
 }).catch(error=>{console.error(error);console.error(root);app.exit(1)});

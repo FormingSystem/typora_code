@@ -428,7 +428,7 @@
       "path": "src/ui/layout/sidedock/index.ts",
       "upstream_path": "src/ui/layout/sidedock/index.ts",
       "upstream_sha256": "c1325f5cf4e63fccc1213f555e298f896e91023b35a085e6f4a22dcb870d21ea",
-      "sha256": "09ac4537d9743d3dd1f8864c94043191aeb26c3f81e8183450801e2af0e03b92"
+      "sha256": "4daf9b7e53fced0cf9f4fe13a4194b7113012d99866e07fd94410f961be931bc"
     },
     {
       "path": "src/ui/layout/split/index.scss",
@@ -440,7 +440,7 @@
       "path": "src/ui/layout/split/index.ts",
       "upstream_path": "src/ui/layout/split/index.ts",
       "upstream_sha256": "e24d2ae016fa0fa1d35b7016e7d7825fd1ee46aa565e7fd385790ca493fe56f2",
-      "sha256": "acedcde2b24e2bcf4f32f401521964e64d3f8325c22185464b6bc93402a85c9f"
+      "sha256": "5259a35893d7cd50df9b57fbeb5faf1edfa9b82cbb87aba1cde41db004ab5ffd"
     },
     {
       "path": "src/ui/layout/tabs/contextmenu.ts",
@@ -500,7 +500,7 @@
       "path": "src/ui/layout/workspace-node.ts",
       "upstream_path": "src/ui/layout/workspace-node.ts",
       "upstream_sha256": "01de4667cf695017cd479f0d0c7674a3324c81be7d9a71871527c7a2a271529d",
-      "sha256": "01de4667cf695017cd479f0d0c7674a3324c81be7d9a71871527c7a2a271529d"
+      "sha256": "7d370fafdc566847bc79418e2cac3459defe1b57a471d84216de1f7c4c30817e"
     },
     {
       "path": "src/ui/layout/workspace-parent.ts",

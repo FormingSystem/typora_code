@@ -52,7 +52,7 @@ export class WorkspaceSidedock extends WorkspaceParent {
     this.resizeHandleEl.classList.add('sidedock-resize-handle')
     // Remove the default split-child-resize handler; sidedock handles its own resize.
     $(this.resizeHandleEl)
-      .off('mousedown')
+      .off('pointerdown')
       .on('mousedown', (e: any) => {
         e.stopImmediatePropagation()
         this._onResizeStart(e.originalEvent as MouseEvent)
