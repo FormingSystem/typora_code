@@ -6,16 +6,44 @@
  const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);};
  const core=window[Symbol.for('typora-code:workspace')],files=core.app[Symbol.for('linux-note.workspace-files@v1')].host;
  let input_id=0;
- const wheel=async(body)=>{
-  const rect=body.getBoundingClientRect(),id=++input_id;
-  let input_time=0,first_frame_ms=0,last_scroll=0;
-  const on_wheel=event=>{if(event.isTrusted&&!input_time)input_time=performance.now();};
-  const on_scroll=()=>{if(!input_time)return;last_scroll=performance.now();if(!first_frame_ms)requestAnimationFrame(()=>{if(!first_frame_ms)first_frame_ms=performance.now()-input_time;});};
-  body.addEventListener('wheel',on_wheel,true);body.addEventListener('scroll',on_scroll,true);
-  fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id,kind:'wheel',x:rect.left+rect.width/2,y:rect.top+rect.height/2,delta:-1200,width:innerWidth,height:innerHeight}));
-  await wait(()=>{try{return JSON.parse(fs.readFileSync(path.join(base,'native_input_result.json'),'utf8').replace(/^\uFEFF/,'')).id===id;}catch{return false;}},'wheel delivery');await pause(250);
-  body.removeEventListener('wheel',on_wheel,true);body.removeEventListener('scroll',on_scroll,true);
-  wheel_samples.push({id,kind:body.dataset.previewKind,first_frame_ms,scroll_tail_ms:last_scroll?last_scroll-input_time:null,trusted:!!input_time});
+ const wheel=async body=>{
+  const rect=body.getBoundingClientRect(),id=++input_id,kind=body.dataset.previewKind;
+  // Monaco moves its view lines without scrolling the surrounding DOM node.
+  // The source fixture has unique lines, so recycling a visible row also counts.
+  const position=()=>{
+   if(kind==='markdown')return body.scrollTop;
+   const line=body.querySelector('.monaco-editor .view-lines .view-line');
+   if(!line)return undefined;
+   return line.textContent+'@'+line.getBoundingClientRect().top;
+  };
+  const before=position();
+  assert(before!==undefined,'visible wheel target '+kind);
+  let input_time,first_frame_ms,scroll_tail_ms,frame,previous=before;
+  const tick=()=>{
+   const current=position();
+   if(current!==undefined&&current!==previous){
+    previous=current;
+    scroll_tail_ms=performance.now()-input_time;
+    first_frame_ms??=scroll_tail_ms;
+   }
+   frame=requestAnimationFrame(tick);
+  };
+  const on_wheel=event=>{
+   if(!event.isTrusted||input_time!==undefined)return;
+   input_time=event.timeStamp;
+   frame=requestAnimationFrame(tick);
+  };
+  body.addEventListener('wheel',on_wheel,true);
+  try{
+   fs.writeFileSync(path.join(base,'native_input_request.json'),JSON.stringify({id,kind:'wheel',x:rect.left+rect.width/2,y:rect.top+rect.height/2,delta:-1200,width:innerWidth,height:innerHeight}));
+   await wait(()=>{try{const r=JSON.parse(fs.readFileSync(path.join(base,'native_input_result.json'),'utf8').replace(/^\uFEFF/,''));return r.id===id&&r.delivered;}catch{return false;}},'wheel delivery');
+   await pause(500);
+   assert(Number.isFinite(first_frame_ms)&&previous!==before,kind+' content moved after trusted wheel');
+   wheel_samples.push({id,kind,first_frame_ms,scroll_tail_ms,trusted:true});
+  }finally{
+   body.removeEventListener('wheel',on_wheel,true);
+   if(frame!==undefined)cancelAnimationFrame(frame);
+  }
  };
  const capture=async(stage)=>{fs.writeFileSync(path.join(base,'capture_request.json'),JSON.stringify({stage}));await wait(()=>{try{return JSON.parse(fs.readFileSync(path.join(base,'capture_done.json'),'utf8').replace(/^\uFEFF/,'')).stage===stage;}catch{return false;}},'capture');};
  try{

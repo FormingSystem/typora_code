@@ -1,5 +1,12 @@
 [English](stability_issues.en.md)
 
+2026-12-23 R071.10 [跨模块响应测试](stability_testing.md#r07110-performance)识别出以下缺口。
+
+- BUG-quality-motion　源码预览由 Monaco 移动视图行，外层没有滚动事件。旧测试将无观测报成零毫秒。按实际内容位置采样，缺帧、空尾延迟及不完整负载必须失败。
+- BUG-reading-observer-scope　输入时阅读根和 SVG 重复全量查询，新订阅造成已有阅读器重排。按挂载关系、图形内容和主题变化分别更新。
+- BUG-workspace-symbol-offset　忽略链接定义造成标题错位。按词法偏移映射原文换行，避免为每个标题重复切割文档，保留有重叠范围的符号选择规则。
+- BUG-workspace-search-generation　旧结果可能把同一文件的新命中当成替换目标，流式结果完成时还会丢焦点。按查询和命中对象验证替换，重用结果行并只更新变化项。
+
 2026-12-23 BUG-reading-split-rewind（R071.9、R005.4）　分屏反复切换后，旧位置恢复在大纲选中新标题后继续写入旧偏移。按[标题定位](workspace_responsiveness.md#r0719-fences)取消目标栏旧任务。
 
 2026-12-23 BUG-reading-fence-latency（R071.9，正文响应）　代码块获焦时重复写入相同的正文类名，主题订阅者移除再恢复字号，整篇正文重新排版。光标及词元变化还会触发全量扫描、复制浮层定位和缩略图测量。原先仅测程序滚动或单字输入，无法识别这些开销。使用[分阶段性能回归](workspace_responsiveness.md#r0719-fences)检查连续输入、滚轮和静置。

@@ -6,6 +6,8 @@ import crypto from 'node:crypto';
 import {read_test_catalog, repository_root} from '../scripts/check_test_catalog.mjs';
 import {parse_quality_options, select_suites, quality_command, check_native_evidence, measured_iterations, reported_skip, sha256} from '../scripts/quality_dispatch.mjs';
 
+import {timing_ms, performance_samples} from '../scripts/performance_receipts.mjs';
+
 const suites = read_test_catalog().suites;
 const by_id = id => {
   const entry=suites.find(test=>test.id===id);
@@ -39,6 +41,51 @@ for (const entry of [git,by_id('TC-git-images-native-001'),by_id('TC-git-markdow
   assert.deepEqual(native.args.slice(-2),['-fixture',path.basename(entry.fixture??entry.script)]);
 }
 
+const durations = Array.from({length:20}, (_,i) => 20-i);
+assert.deepEqual(timing_ms(durations,'frames'),{count:20,median:10.5,p95:19,max:20});
+assert.equal(durations[0],20);
+assert.deepEqual(timing_ms([0,0,400],'frames'),{count:3,median:0,p95:400,max:400});
+for (const bad of [[],[null],[Infinity],[-1],[undefined],[NaN],['4']]) {
+  assert.throws(()=>timing_ms(bad,'missing'),/missing/);
+}
+const preview_profile = command(by_id('TC-search-preview-native-001'));
+assert.equal(preview_profile.performance_metrics,true);
+const wheel_samples = ['markdown','markdown','source','markdown'].map(kind => ({
+  kind, trusted:true, first_frame_ms:3, scroll_tail_ms:10
+}));
+assert.equal(performance_samples(preview_profile.fixture,{wheel_samples})[2].scroll_tail_ms,10);
+for(const bad of [{first_frame_ms:0,scroll_tail_ms:null},{trusted:false},{scroll_tail_ms:1},{kind:'markdown'}]){
+  const broken=structuredClone(wheel_samples);
+  Object.assign(broken[2],bad);
+  assert.throws(()=>performance_samples(preview_profile.fixture,{wheel_samples:broken}),/performance sample/);
+}
+const phase={frames:24,max_gap_ms:35,pending_ms:3,over_50_ms:0};
+const edit={...phase,scans:0,reader_queries:0,diagram_queries:0,bounds:125,styles:82,height_reads:0,copy_writes:0,refreshes:0};
+const sample={open:phase,focus:phase,edit,reveal:phase,scroll:phase,idle:phase,
+  undo:{native:true,cm:true,connected:true}, chars:43010,fence_nodes:34,open_frame_ms:300,ready_ms:100,click_ms:6,focus_ms:4,
+  input:Array.from({length:24},()=>({dispatch_ms:1,model_ms:3,frame_ms:5,model_frame_ms:6})),
+  bursts:[1,-1].map(direction=>({delta:direction,tail_ms:6,wheel:[{frame_ms:4,move_ms:5},{frame_ms:3}]}))};
+const fences={samples:['tall',1,20,100,1000].map(name=>structuredClone({...sample,name}))};
+const fence_profile=command(by_id('TC-fence-response-native-001'));
+const read_fences=data=>performance_samples(fence_profile.fixture,data);
+assert.equal(read_fences(fences)[0].input.model_frame_ms.count,24);
+for(const corrupt of [
+  rows=>rows.pop(), rows=>rows[2].name=1, rows=>rows[1].focus.frames=0,
+  rows=>rows[3].input.pop(), rows=>rows[2].input[2].model_frame_ms=2,
+  rows=>rows[1].undo.native=false, rows=>rows[3].bursts[0].delta=-1,
+  rows=>rows[4].bursts.pop(), rows=>delete rows[0].bursts[1].wheel[0].move_ms
+]){
+  const broken=structuredClone(fences);
+  corrupt(broken.samples);
+  assert.throws(()=>read_fences(broken),/performance sample/);
+}
+
+const edit_fixture='code_edit_stability_native.js';
+const saves={cycles:1,trusted_inputs:1,input_frames:[11],samples:['initial','edit 0','settled'].map(stage=>({stage,node_count:25,write_children:10}))};
+assert.equal(performance_samples(edit_fixture,saves).heap_bytes,null);
+assert.equal(performance_samples(edit_fixture,saves).nodes.settled,25);
+assert.throws(()=>performance_samples(edit_fixture,{...saves,input_frames:[]}),/performance sample/);
+
 const directory=fs.mkdtempSync(path.join(os.tmpdir(),'quality_native_receipt_'));
 const id=crypto.randomUUID().replaceAll('-',''), case_root=path.join(directory,id);
 const mark=(file, value)=>fs.writeFileSync(path.join(case_root,file),JSON.stringify(value));
@@ -56,6 +103,13 @@ try {
   assert.throws(verify,/未通过/);
   mark('checks.json',{status:'PASS',checks:['disk']});
   assert.equal(verify()[0].checks[0].checks,1);
+  const preview_hash=sha256(fs.readFileSync(path.join(repository_root,preview_profile.fixture)));
+  const verify_preview=()=>check_native_evidence(log,preview_profile,asset,start,directory);
+  mark('setup.json',{...setup,fixture_sha256:preview_hash});
+  mark('checks.json',{status:'PASS',checks:['motion'],wheel_samples:wheel_samples.slice(0,2)});
+  assert.throws(verify_preview,/performance sample/);
+  mark('checks.json',{status:'PASS',checks:['motion'],wheel_samples});
+  assert.equal(verify_preview()[0].checks[0].performance[2].first_frame_ms,3);
   mark('setup.json',{...setup,fixture_sha256:'other'});
   assert.throws(verify,/不匹配/);
   mark('setup.json',setup);

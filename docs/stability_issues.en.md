@@ -1,5 +1,12 @@
 [Chinese](stability_issues.md)
 
+2026-12-23 R071.10 [Cross-module response tests](stability_testing.en.md#r07110-performance) identified four gaps.
+
+- BUG-quality-motion. Monaco moves its view lines without scrolling the preview wrapper. Observing the wrapper reported missing motion as zero latency. Sample visible content and reject missing frames, null tails and incomplete workloads.
+- BUG-reading-observer-scope. Typing triggered document-wide reader and SVG scans. New subscribers forced existing readers to reflow. Update on actual attachment, diagram and theme changes.
+- BUG-workspace-symbol-offset. Dropped link definitions shifted headings. Map lexer positions to original newlines without repeatedly splitting the document. Preserve overlapping symbol selection.
+- BUG-workspace-search-generation. Old results could target a new match in the same file. Streaming completion also lost focus. Check query and match identity on replacement, retain rows and update only changed items.
+
 2026-12-23 BUG-reading-split-rewind (R071.9, R005.4). After repeated pane swaps an old restore overwrote an outline jump. [Heading navigation](workspace_responsiveness.en.md#r0719-fences) cancels restoration in the target group.
 
 2026-12-23 BUG-reading-fence-latency (R071.9, reading). A redundant body class write on focus triggered font removal, restoration and document reflow. Cursor and token changes also triggered global scans, copy overlay placement and minimap measurements. Programmatic scrolling and single-character checks missed this cost. The [phase-based checks](workspace_responsiveness.en.md#r0719-fences) cover continuous input, wheel bursts and idle work.

@@ -100,7 +100,7 @@ function run_child(route, env, log, timeout_ms, owned) {
 async function execute(entry, route, result) {
   const start = Date.now();
   const source_files = new Set([entry.script,...entry.implementation,entry.fixture,entry.runner,route.fixture,route.early_fixture,
-    'enhancements/scripts/run_quality.mjs','enhancements/scripts/quality_dispatch.mjs','enhancements/scripts/manage_test_artifacts.py'].filter(Boolean));
+    'enhancements/scripts/run_quality.mjs','enhancements/scripts/quality_dispatch.mjs','enhancements/scripts/performance_receipts.mjs','enhancements/scripts/manage_test_artifacts.py'].filter(Boolean));
   if (route.kind==='native') for (const name of ['prepare_stability_native.py','native_host_prerequisites.py','run_private_desktop.ps1']) source_files.add('enhancements/scripts/'+name);
   for (const arg of route.args) if (path.isAbsolute(arg) && arg.startsWith(repository_root+path.sep) && fs.statSync(arg).isFile()) source_files.add(path.relative(repository_root,arg).split(path.sep).join('/'));
   result.source_hashes = Object.fromEntries([...source_files].map(file=>[file,file_hash(file)]));
@@ -179,9 +179,25 @@ for (const entry of selected) {
   } catch(error){result.status='blocked';result.error=error.message;}
   persist();console.log('[quality]',result.status);
 }
+// Keep failed and skipped cases visible alongside the measurements.
+const performance_cases = report.results.filter((row,index) => selected[index].performance_metrics);
+
 report.finished_at=new Date().toISOString();
 report.asset_manifest_unchanged=report.asset_manifest_sha256===file_hash(manifest);
 report.status=report.asset_manifest_unchanged&&report.results.every(result=>result.status==='passed')?'passed':'incomplete';
 persist();
+if (performance_cases.length) {
+  const cases = performance_cases.map(row => ({
+    id:row.id, status:row.status, reason:row.reason ?? row.error,
+    observations:row.status === 'passed' && report.asset_manifest_unchanged
+      ? (row.native_cases ?? []).flatMap(test => test.checks.filter(check => check.performance).map(check => ({
+        case_id:test.id, host:test.host_version, fixture_sha256:test.fixture_sha256, checks_sha256:check.sha256, metrics:check.performance
+      }))) : []
+  }));
+  fs.writeFileSync(path.join(output,'performance.json'), JSON.stringify({
+    schema:1, run_id, revision:report.revision, environment:report.environment,
+    asset_manifest_sha256:report.asset_manifest_sha256, asset_manifest_unchanged:report.asset_manifest_unchanged, cases
+  }, null, 2) + '\n', {encoding:'utf8', flag:'wx'});
+}
 console.log(JSON.stringify({status:report.status,report:report_file,counts:report.results.reduce((counts,result)=>(counts[result.status]=(counts[result.status]||0)+1,counts),{})}));
 process.exitCode=report.status==='passed'?0:1;

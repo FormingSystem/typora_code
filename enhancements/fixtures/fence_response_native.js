@@ -19,7 +19,7 @@
     const values = events.map(item => item[key]).filter(Number.isFinite).sort((a,b) => a-b);
     return values[Math.ceil(values.length * .95)-1];
   };
-  let seq = 0, active, phase, previous, ticking = true;
+  let seq = 0, active, phase, previous, frame_id;
   const send = async (kind, x, y, options = {}) => {
     const id = ++seq;
     fs.writeFileSync(path.join(base, 'native_input_request.json'), JSON.stringify({id, kind, x, y, width:innerWidth, height:innerHeight, ...options}));
@@ -31,7 +31,7 @@
     }, kind + ' delivery');
   };
   const tick = () => {
-    if (!ticking) return;
+    if (!frame_id) return;
     const time = now();
     if (phase && previous) {
       phase.frames++;
@@ -39,15 +39,19 @@
       phase.max_gap_ms = Math.max(phase.max_gap_ms, time - previous);
     }
     previous = time;
-    requestAnimationFrame(tick);
+    frame_id = requestAnimationFrame(tick);
   };
   const start = name => {
     previous = now();
-    phase = active[name] = {start:previous, frames:0, over_50_ms:0, max_gap_ms:0, scans:0, bounds:0, fence_bounds:0, height_reads:0, styles:0, copy_writes:0, refreshes:0};
+    phase = active[name] = {label:name, start:previous, frames:0, over_50_ms:0, max_gap_ms:0, scans:0, reader_queries:0, diagram_queries:0, bounds:0, fence_bounds:0, height_reads:0, styles:0, copy_writes:0, refreshes:0};
     window.fence_trace?.start();
   };
   const stop = () => {
-    phase.duration_ms = now() - phase.start;
+    const end = now();
+    // A long task at the phase boundary may still be blocking the next frame.
+    phase.pending_ms = end - previous;
+    phase.duration_ms = end - phase.start;
+    assert(phase.frames > 0, active.name + ' observed frames in ' + phase.label);
     delete phase.start;
     phase.trace = window.fence_trace?.stop();
     phase = undefined;
@@ -86,7 +90,14 @@
       if (node.tagName === 'PRE' && node.classList.contains('md-fences')) phase.fence_bounds++;
     });
     wrap(window, 'getComputedStyle', () => phase.styles++);
-    wrap(Document.prototype, 'querySelectorAll', (_, args) => { if (args[0].startsWith('.md-fences')) phase.scans++; });
+    wrap(Document.prototype, 'querySelectorAll', (_, [selector]) => {
+      if (typeof selector !== 'string') return;
+      if (selector.startsWith('.md-fences')) phase.scans++;
+      if (selector.includes('.typ-markdown-preview') || selector === '#typora-source .CodeMirror') phase.reader_queries++;
+    });
+    wrap(Element.prototype, 'querySelectorAll', (node, [selector]) => {
+      if (node === root && typeof selector === 'string' && selector.includes('.md-diagram-panel-preview svg')) phase.diagram_queries++;
+    });
     wrap(CodeMirror.prototype, 'refresh', () => phase.refreshes++);
     const height = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight');
     Object.defineProperty(Element.prototype, 'scrollHeight', {...height, get() {
@@ -127,7 +138,7 @@
       rolling.last = now();
       for (const item of rolling.wheel) if (item.move_ms === undefined && item.top !== owner.scrollTop) item.move_ms = rolling.last - item.stamp;
     });
-    requestAnimationFrame(tick);
+    frame_id = requestAnimationFrame(tick);
     const real = ['chapter1','chapter2'].filter(name => fs.existsSync(path.join(dir, name + '.md')));
     const scenarios = fs.existsSync(path.join(base,'only')) ? real : ['tall',1,20,100,1000,...real];
     assert(scenarios.length, 'nonempty test matrix');
@@ -193,6 +204,7 @@
       active.focus_ms = click.focus_ms;
       click = undefined;
       await pause(200);stop();
+      assert(Number.isFinite(active.focus_ms) && cm.hasFocus(), name + ' trusted click entered editor');
       const content = File.editor.getMarkdown();
       const text = 'abcdefghijklmnopqrstuvwx', at = cm.indexFromPos(cm.getCursor());
       const expected = initial.slice(0, at) + text + initial.slice(at);
@@ -216,6 +228,8 @@
       active.input_p95_ms = percentile(active.input, 'model_frame_ms');
       if (!reference) {
         assert(active.edit.scans === 0, name + ' no document fence scan on typing');
+        assert(active.edit.reader_queries === 0 && active.edit.diagram_queries === 0, name + ' no document reader or SVG scans on typing');
+        assert(Math.max(active.edit.max_gap_ms, active.edit.pending_ms, active.focus.pending_ms) < 200, name + ' no late editing stall');
         assert(active.edit.copy_writes <= 2, name + ' no repeated copy visibility changes');
         assert(active.edit.refreshes === 0, name + ' no editor refresh on typing');
         assert(active.input_p95_ms < 100 && active.focus.max_gap_ms < 200, name + ' input and click frame budgets');
@@ -241,7 +255,7 @@
         await send('wheel',wheel_x,wheel_y,{delta,pulses:12,spacing_ms:32});
         await pause(500);
         rolling.delta = owner.scrollTop - top;
-        assert(rolling.wheel.length && rolling.wheel.every(item => Number.isFinite(item.frame_ms)) &&
+        assert(rolling.wheel.length >= 2 && rolling.wheel.every(item => Number.isFinite(item.frame_ms)) &&
           rolling.wheel.some(item => Number.isFinite(item.move_ms)) && rolling.delta*delta<0, name + ' scroll moved ' + delta);
         rolling.tail_ms = Math.max(0,rolling.last - rolling.wheel.at(-1).stamp);
         active.bursts.push(rolling);rolling=undefined;
@@ -284,5 +298,5 @@
     }
     report('PASS');
   } catch(error) {report('ERROR', String(error.stack || error));}
-  finally {ticking=false;for(const fn of cleanups.reverse())fn();}
+  finally {cancelAnimationFrame(frame_id);frame_id=0;for(const fn of cleanups.reverse())fn();}
 })();

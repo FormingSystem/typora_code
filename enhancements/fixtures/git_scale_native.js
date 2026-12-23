@@ -46,7 +46,7 @@
     assert(terminal.dataset.pid === pid, 'Git刷新和缩放保留终端进程');
     assert(fs.readFileSync(path.join(base, 'workspace/front.md'), 'utf8') === original, '阅读正文未修改');
     clearInterval(timer); intervals.sort((a, b) => a - b);
-    const metrics = {max_ms: intervals.at(-1), p95_ms: intervals[Math.floor(intervals.length * .95)], samples: intervals.length, refresh_ms, long_intervals};
+    const metrics = {max_ms: intervals.at(-1), p95_ms: intervals[Math.ceil(intervals.length * .95)-1], samples: intervals.length, refresh_ms, long_intervals};
     assert(metrics.p95_ms < 100 && metrics.max_ms < 500, '宿主事件循环P95小于100ms且最大间隔小于500ms');
     phase = 'welcome'; reqnode('electron').webFrame.setZoomFactor(1);
     const empty = fs.mkdtempSync(path.join(reqnode('os').tmpdir(), 'typora-git-welcome-'));

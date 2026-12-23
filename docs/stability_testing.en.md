@@ -3,6 +3,19 @@
 <a id="section_3af159a02445"></a>
 # Stability, Problem Classification and Test Tracing
 
+<a id="r07110-performance"></a>
+## R071.10 Responsiveness across workbench interactions (2026-12-23)
+
+R071.9 showed that a command can complete and its first frame can arrive promptly even when later work blocks input. Cover reading, source editing, search, pane resizing, previews, Git and terminal entry points. Record observable results, work counts, latency distributions and cleanup. Distinguish host events, programmatic actions, software rendering and physical presentation. Keep existing workload tiers and domain-specific budgets.
+
+Each native fixture owns pacing, expected state and raw timings. After verifying fixture, assets, host and cleanup, the runner extracts named measurements with units and sample counts. Preserve single observations, outliers, worst frame gaps and scroll tails. Skipped checks, lost required input, invalid values, missing phases and empty frame windows cannot count as successes. Compare runs under matching environments, loads and definitions. Keep original receipts and failed runs. Include negative controls for missing samples, repeated events, changes in scale and cold starts. Verify the model, visible content and undo.
+
+Run `python -X utf8 tests/run_regression.py --requirement R071.10`. The run directory contains `additional/performance.json` for 12 native profiles. Each scenario reports its own count, median, nearest-rank p95 and maximum for arrays. Git event loop gaps retain only count, p95 and maximum. Wheel events can coalesce, so retain movement sample counts. Drag timings end at geometry changes, preview wheels track the first and last visible movement, and fence scroll tails begin at the last wheel event. Record unfinished frame windows separately. Never substitute zero for missing data. Retain skip reasons. The design follows theme events, visible editors, adjacent list navigation, segmented text offsets and outline containment at 6807068 while measuring each host directly.
+
+Investigate reading subscriptions and search updates. Initialize new theme subscribers individually and notify all in order on real changes. Rebind reading positions on actual reader attachment, removal, movement or mode changes. Test cursor and token churn, disposal and theme refresh. Each search result view owns its directory and match lookup for one query. Update only affected rows on selection and preview tracking. Keyboard navigation skips collapsed directories. Cancellation, replacement, clearing and late results must leave the next query intact. Check scan counts, layout reads, writes, focus and operation results across sizes. Keep native commands, scrolling and layout unchanged. Repeated IDs in old result editors must not target the new query. Reject stale replacements with the existing message and leave the new preview and files untouched. Update SVGs on relevant content and size changes without scanning the document on token changes.
+
+The shared symbol service resolves Markdown heading offsets in source order, accounting for mixed newlines, reference definitions and code fences. Avoid scanning from the start for each heading. Preserve enclosing-symbol semantics on cursor moves. Restrict indexing to collections with known order and boundaries, retaining support for nested, overlapping and unordered symbols. Check navigation and work counts at 20, 100 and 1000 headings.
+
 <a id="section_1d362a077051"></a>
 ## R039 Requirement and Evidence Loop
 

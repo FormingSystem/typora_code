@@ -67,6 +67,8 @@ export function validate_test_catalog(catalog) {
     for (const key of ['fixture','runner']) if (entry[key] !== undefined) catalog_file(entry[key],id);
     if (entry.fixture && (!entry.fixture.startsWith('enhancements/fixtures/') || !entry.fixture.endsWith('.js'))) throw Error(`${id}: invalid native fixture location`);
     const native_script = entry.script.startsWith('enhancements/fixtures/') || entry.script === 'enhancements/scripts/test_stability_native.ps1';
+    if (entry.performance_metrics !== undefined && (entry.performance_metrics !== true || !native_script))
+      throw Error(`${id}: performance metrics require an instrumented native fixture`);
     if (native_script && (entry.level !== 'system' || entry.platform !== 'win32')) throw Error(`${id}: private Typora fixture requires Windows system level`);
     if (entry.purpose === 'stress' && !entry.workload_mode) throw Error(`${id}: missing workload mode for stress case`);
     if (entry.platform !== undefined && !['win32','linux','darwin'].includes(entry.platform)) throw Error(`${id}: invalid platform`);

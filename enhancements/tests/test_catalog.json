@@ -5804,9 +5804,11 @@
       "id": "TC-terminal-startup-native",
       "domain": "terminal",
       "level": "system",
+      "performance_metrics": true,
       "purpose": "implementation",
       "requirements": [
-        "R006.8"
+        "R006.8",
+        "R071.10"
       ],
       "design": "docs/terminal_operations.md",
       "implementation": [
@@ -6413,9 +6415,11 @@
       "id": "TC-git-responsive-native-071",
       "domain": "git",
       "level": "system",
+      "performance_metrics": true,
       "purpose": "stress",
       "requirements": [
-        "R071"
+        "R071",
+        "R071.10"
       ],
       "design": "docs/workspace_responsiveness.md",
       "implementation": [
@@ -7217,9 +7221,11 @@
       "id": "TC-git-scale-native-001",
       "domain": "git",
       "level": "system",
+      "performance_metrics": true,
       "purpose": "stress",
       "requirements": [
-        "R071.2"
+        "R071.2",
+        "R071.10"
       ],
       "design": "docs/workspace_responsiveness.md",
       "implementation": [
@@ -9135,10 +9141,12 @@
       "id": "TC-code-wheel-native",
       "domain": "reading",
       "level": "system",
+      "performance_metrics": true,
       "purpose": "implementation",
       "requirements": [
         "R068.9",
-        "R068.10"
+        "R068.10",
+        "R071.10"
       ],
       "design": "docs/reading_code_blocks.md",
       "implementation": [
@@ -9166,6 +9174,7 @@
       "id": "TC-navigation-links-native",
       "domain": "reading",
       "level": "system",
+      "performance_metrics": true,
       "purpose": "implementation",
       "requirements": [
         "R039.2",
@@ -9173,7 +9182,8 @@
         "R067.4",
         "R067.5",
         "R067.6",
-        "R067.8"
+        "R067.8",
+        "R071.10"
       ],
       "design": "docs/navigation_history.md",
       "implementation": [
@@ -9540,9 +9550,11 @@
       "id": "TC-fence-response-native-001",
       "domain": "reading",
       "level": "system",
+      "performance_metrics": true,
       "purpose": "stress",
       "requirements": [
-        "R071.9"
+        "R071.9",
+        "R071.10"
       ],
       "design": "docs/workspace_responsiveness.md#r0719-fences",
       "implementation": [
@@ -9581,10 +9593,12 @@
       "id": "TC-sidebar-resize-native-001",
       "domain": "workspace",
       "level": "system",
+      "performance_metrics": true,
       "purpose": "stress",
       "requirements": [
         "R071.6",
-        "R083"
+        "R083",
+        "R071.10"
       ],
       "design": "docs/workspace_responsiveness.md#r0716-相邻区域拖动与正文重排",
       "implementation": [
@@ -9621,10 +9635,12 @@
       "id": "TC-search-preview-native-001",
       "domain": "search",
       "level": "system",
+      "performance_metrics": true,
       "purpose": "implementation",
       "requirements": [
         "R023.1",
-        "R088"
+        "R088",
+        "R071.10"
       ],
       "design": "docs/search_performance.md#search-match-editor-preview",
       "implementation": [
@@ -9801,10 +9817,12 @@
       "id": "TC-code-edit-stability-native-001",
       "domain": "workspace",
       "level": "system",
+      "performance_metrics": true,
       "purpose": "stress",
       "requirements": [
         "R071.7",
-        "R074.9"
+        "R074.9",
+        "R071.10"
       ],
       "design": "docs/workspace_responsiveness.md#r0717-单屏代码编辑复现补充2026-10-02",
       "implementation": [
@@ -9946,11 +9964,13 @@
       "id": "TC-explorer-stable-native",
       "domain": "reading",
       "level": "system",
+      "performance_metrics": true,
       "purpose": "implementation",
       "requirements": [
         "R028.2",
         "R028.3",
-        "R041"
+        "R041",
+        "R071.10"
       ],
       "design": "docs/file_operations.md#r0282-相邻文件切换保持资源树位置2026-10-03",
       "implementation": [
@@ -10380,9 +10400,11 @@
       "id": "TC-preview-resize-native-001",
       "domain": "workspace",
       "level": "system",
+      "performance_metrics": true,
       "purpose": "implementation",
       "requirements": [
-        "R069.13"
+        "R069.13",
+        "R071.10"
       ],
       "design": "docs/link_preview.md#r06913-浮动预览尺寸隔离与拖动响应2026-10-05",
       "implementation": [
@@ -11368,9 +11390,11 @@
       "id": "TC-reading-math-stability-native",
       "domain": "reading",
       "level": "system",
+      "performance_metrics": true,
       "purpose": "implementation",
       "requirements": [
-        "R071.8"
+        "R071.8",
+        "R071.10"
       ],
       "design": "docs/workspace_responsiveness.md#r0718-math",
       "implementation": [
@@ -11462,11 +11486,14 @@
       "level": "unit",
       "purpose": "implementation",
       "requirements": [
-        "R039.1"
+        "R039.1",
+        "R071.10"
       ],
       "design": "docs/stability_testing.md#r0391",
       "implementation": [
-        "enhancements/scripts/quality_dispatch.mjs"
+        "enhancements/scripts/quality_dispatch.mjs",
+        "enhancements/scripts/performance_receipts.mjs",
+        "enhancements/scripts/run_quality.mjs"
       ],
       "related_modules": [
         "quality",
@@ -11479,7 +11506,8 @@
         "Select suites by ID and requirement, resolve their launchers and validate native evidence identity."
       ],
       "expected": [
-        "Unknown or contradictory selections fail; private native commands use the intended fixture and reject stale evidence."
+        "Unknown or contradictory selections fail; private native commands use the intended fixture and reject stale evidence.",
+        "Validate distributions, reject incomplete workloads and distinguish missing observations from zero latency."
       ],
       "timeout_ms": 240000
     },

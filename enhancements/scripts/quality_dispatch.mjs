@@ -3,6 +3,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {package_root, repository_root} from './check_test_catalog.mjs';
 
+import {performance_samples} from './performance_receipts.mjs';
+
 const scripts = path.join(package_root, 'scripts');
 const stability = path.join(scripts, 'test_stability_native.ps1');
 const node_suites = new Set(['test_remote_ssh_service.cjs', 'test_remote_ssh_accounts.cjs', 'test_remote_ssh_live.cjs']);
@@ -45,7 +47,7 @@ export function quality_command(entry, ui_suites) {
     const fixture = entry.fixture ?? (raw_fixture ? entry.script : 'enhancements/fixtures/stability_native.js');
     if (path.dirname(path.resolve(repository_root,fixture)) !== path.join(package_root,'fixtures') ||
         !/^[a-z0-9_]+\.js$/.test(path.basename(fixture)) || (raw_fixture && fixture !== entry.script)) throw Error('原生夹具不一致：' + fixture);
-    return powershell('native', stability, ['-fixture',path.basename(fixture)], {fixture});
+    return powershell('native', stability, ['-fixture',path.basename(fixture)], {fixture,performance_metrics:entry.performance_metrics});
   }
   if (file.endsWith('.ps1') && !runner) {
     if (name.endsWith('_native.ps1')) return powershell('native',file,[],{fixture:entry.fixture??'enhancements/fixtures/'+name.slice(5,-4)+'.js'});
@@ -114,7 +116,9 @@ export function check_native_evidence(log, command, asset_hash, started_at, nati
     const verified = checks.map(name => {
       const file = path.join(directory,name), data = json_at(file);
       if (data.status !== 'PASS') throw Error('原生用例未通过：' + id + '/' + name);
-      return {file:name,sha256:sha256(fs.readFileSync(file)),checks:Array.isArray(data.checks)?data.checks.length:null,iterations:data.samples?.find(sample=>Number.isInteger(sample.stress?.iterations))?.stress.iterations};
+      const performance = command.performance_metrics ? performance_samples(command.fixture, data) : undefined;
+      if (command.performance_metrics && !performance) throw Error('Missing performance profile: ' + command.fixture);
+      return {file:name,sha256:sha256(fs.readFileSync(file)),performance,checks:Array.isArray(data.checks)?data.checks.length:null,iterations:data.samples?.find(sample=>Number.isInteger(sample.stress?.iterations))?.stress.iterations};
     });
     cases.push({id,host_version:setup.host_version,fixture_sha256:setup.fixture_sha256,checks:verified});
   }
