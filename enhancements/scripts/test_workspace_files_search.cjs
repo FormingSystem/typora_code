@@ -293,6 +293,23 @@ app.whenReady().then(async()=>{
   await wait('document.querySelector(".linux-note-workspace-search").dataset.state==="ready"');
   assert(await evaluate('retained_search_row.isConnected&&document.activeElement===retained_search_row&&!retained_search_row.classList.contains("is-selected")'),'search completion preserves the focused row without activating a match');
   await evaluate('files.fs.promises.readFile=original_search_read;void 0');
+  // Two queries on the same file reuse match ordinals. A search editor keeps its own snapshot.
+  await click('.workspace-search-open-editor');await wait('document.querySelectorAll(".workspace-search-editor-results .workspace-search-match").length===6');
+  await set_input('搜索内容','old');
+  await wait('sidebar.activePanel.containerEl.dataset.state==="ready"&&sidebar.activePanel.result.options.query==="old"');
+  assert(await evaluate('document.querySelector(".workspace-search-editor-results .workspace-search-match").dataset.matchId===sidebar.activePanel.results.querySelector(".workspace-search-match").dataset.matchId'));
+  for(const selector of ['.workspace-search-match','.workspace-search-file>summary']){
+    await evaluate(`(()=>{
+      const item=document.querySelector('.workspace-search-editor-results '+${JSON.stringify(selector)});
+      item.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:120,clientY:80}));
+      [...document.querySelectorAll('.git-graph-menu button')].find(button=>button.textContent.includes('替换')).click();
+    })()`);
+    await wait('!!document.querySelector(".git-graph-dialog-shade")');
+    assert(await evaluate('document.querySelector(".git-graph-dialog-content").textContent.includes("搜索结果已失效")'),'old query cannot offer replacement of a new result sharing its path and ordinal');
+    assert(!await evaluate('[...document.querySelectorAll(".git-graph-dialog-footer button")].some(button=>button.textContent==="确认替换")'));
+    await evaluate('[...document.querySelectorAll(".git-graph-dialog-footer button")].find(button=>button.textContent==="关闭").click()');
+  }
+  assert.equal(fs.readFileSync(path.join(workspace,'perf_0000.txt'),'utf8'),'progress_old\n');
   const ignored_source=path.join(workspace,'ignored','main.c');fs.writeFileSync(ignored_source,'BSP_CLK_Init();\n');
   await evaluate(`files.open_file(${JSON.stringify(ignored_source)})`);await wait(`core.app.workspace.activeLeaf.view?.file_path===${JSON.stringify(ignored_source)}`);
   await evaluate(`core.app.commands.run('linux_note:search');void 0`);
