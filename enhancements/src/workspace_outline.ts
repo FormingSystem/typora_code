@@ -2,7 +2,7 @@ import {workspace_text} from "./workspace_i18n";
 import {install_workspace_source_outline} from "./workspace_source_outline";
 import {acquire_workspace_style} from "./workspace_styles";
 import {bind_workspace_control_icons} from "./workspace_control_icons";
-import {reading_viewport_bounds} from "./reading_viewport";
+import {reading_viewport_bounds,reveal_reading_heading,heading_boundary_slack} from "./reading_viewport";
 import {reading_block_snapshot} from "./reading_blocks";
 import outline_css from "./workspace_outline.css";
 
@@ -45,7 +45,6 @@ export function install_workspace_outline(host: workspace_outline_host) {
   let selected_heading:HTMLElement|undefined;
   let selected_label:HTMLElement|null|undefined;
   // Title is only taken over once it is fully in the viewport; when leaving, retain 12 CSS px margin, avoiding edge micro-motion re-selection.
-  const heading_boundary_slack = 12;
   const native_outline = host.outline;
   const native_highlight = native_outline?.highlightVisibleHeader;
   const native_highlight_descriptor = native_outline && Object.getOwnPropertyDescriptor(native_outline, "highlightVisibleHeader");
@@ -187,9 +186,7 @@ export function install_workspace_outline(host: workspace_outline_host) {
     const heading = cid && [...document.querySelectorAll<HTMLElement>('#write > :is(h1,h2,h3,h4,h5,h6)')].find(node => node.getAttribute('cid') === cid);
     if (!heading || !content) return;
     event.preventDefault();event.stopImmediatePropagation();cancel_sync();
-    let scale = 1;
-    for (let node:HTMLElement|null = content; node; node = node.parentElement) scale *= Number.parseFloat(getComputedStyle(node).zoom) || 1;
-    content.scrollTop += (heading.getBoundingClientRect().top - reading_viewport_bounds(content).top - heading_boundary_slack) / scale;
+    reveal_reading_heading(content,heading);
     selected_heading = heading;selected_label = undefined;explicit_position = content.scrollTop;sync_current_heading();
   };
   const refresh = () => {

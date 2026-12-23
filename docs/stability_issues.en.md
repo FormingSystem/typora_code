@@ -1,5 +1,7 @@
 [Chinese](stability_issues.md)
 
+2026-12-23 BUG-reading-split-rewind (R071.9, R005.4). After repeated pane swaps an old restore overwrote an outline jump. [Heading navigation](workspace_responsiveness.en.md#r0719-fences) cancels restoration in the target group.
+
 2026-12-23 BUG-reading-fence-latency (R071.9, reading). A redundant body class write on focus triggered font removal, restoration and document reflow. Cursor and token changes also triggered global scans, copy overlay placement and minimap measurements. Programmatic scrolling and single-character checks missed this cost. The [phase-based checks](workspace_responsiveness.en.md#r0719-fences) cover continuous input, wheel bursts and idle work.
 
 2026-12-23 BUG-files-save-copy-001 (TC-files-025, file tests). Two core runs reported a permissions or sharing error on the second save of a temporary UTF-16BE copy. Three individual retries, the catalog rerun and the full core chain in isolation passed. The failing operation and cause remain unknown. File protections and assertions are unchanged. Record the system error code if it recurs. See [run evidence](../enhancements/tests/evidence/pane_resize_20261223.json).

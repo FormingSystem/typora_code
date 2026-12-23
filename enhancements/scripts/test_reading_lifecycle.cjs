@@ -16,7 +16,7 @@ app.whenReady().then(async () => {
   const filename = path.join(root, 'test.html');
   fs.writeFileSync(filename, '<!doctype html><meta charset="utf-8"><style>content{display:block;height:300px;overflow:auto}#write{height:3000px}#menu{display:block}</style><content><div id="write"><p>Reading content</p></div></content><ul id="menu"></ul>');
   await test_window.loadFile(filename);
-  const bundle = await build({ plugins:editor_plugins(), stdin:{contents:'export { bind_reading_native_scroll } from "./src/reading_native_scroll"; export { bind_reading_minimap } from "./src/reading_minimap"; export { bind_file_path_actions } from "./src/file_path_actions"; export { bind_reading_navigation, navigate_reading_target } from "./src/reading_navigation"; export { register_navigation_editor, notify_navigation_selection } from "./src/reading_navigation_ports"; export { create_reading_workspace } from "./src/reading_workspace"; export { reveal_markdown_location } from "./src/workspace_markdown_location";', resolveDir:path.join(__dirname,'..')}, bundle:true, loader:{'.css':'text'}, format:'iife', globalName:'qa', write:false });
+  const bundle = await build({ plugins:editor_plugins(), stdin:{contents:'export { bind_reading_native_scroll } from "./src/reading_native_scroll"; export { bind_reading_minimap } from "./src/reading_minimap"; export { bind_file_path_actions } from "./src/file_path_actions"; export { bind_reading_navigation, navigate_reading_target } from "./src/reading_navigation"; export { register_navigation_editor, notify_navigation_selection } from "./src/reading_navigation_ports"; export { reveal_reading_heading } from "./src/reading_viewport"; export { create_reading_workspace } from "./src/reading_workspace"; export { reveal_markdown_location } from "./src/workspace_markdown_location";', resolveDir:path.join(__dirname,'..')}, bundle:true, loader:{'.css':'text'}, format:'iife', globalName:'qa', write:false });
   await evaluate(bundle.outputFiles[0].text);
   await evaluate(`window.navigation_sample={};window.addEventListener('keydown',function measure(event){if(window.measure_navigation&&event.altKey&&event.key==='ArrowLeft'){window.removeEventListener('keydown',measure,true);const started=performance.now();const sample=()=>{if(document.querySelector('content').scrollTop===120&&!navigation_sample.first_frame_ms)navigation_sample.first_frame_ms=performance.now()-started;if(document.documentElement.dataset.linuxNoteHistoryForward==='true'){navigation_sample.ready_ms=performance.now()-started;return}requestAnimationFrame(sample)};requestAnimationFrame(sample)}},true);void 0`);
   await evaluate(`(() => {
@@ -114,6 +114,21 @@ app.whenReady().then(async () => {
     await evaluate(`workspace.restore(workspace.active(),{scroll_top:${100+round*10},scroll_left:0},{background:true})`);
   }
   await delay(320);assert.equal(await evaluate("document.querySelector('content').scrollTop"),290,'20次新恢复均替换旧任务');
+  await evaluate(`(async()=>{
+    const content=document.querySelector('content'),heading=document.createElement('h2');
+    heading.style.cssText='position:absolute;top:1200px;margin:0';heading.textContent='Jump';
+    document.querySelector('#write').style.position='relative';document.querySelector('#write').append(heading);
+    await workspace.restore(workspace.active(),{scroll_top:500,scroll_left:0},{background:true});
+    const other=document.createElement('aside'),target=document.createElement('div');
+    document.body.append(other);other.append(target);qa.reveal_reading_heading(other,target);other.remove();
+    content.scrollTop=0;
+  })()`);
+  await delay(110);
+  assert.equal(await evaluate("document.querySelector('content').scrollTop"),500,'jump in a different scroller does not cancel restoration');
+  await evaluate(`qa.reveal_reading_heading(document.querySelector('content'),document.querySelector('#write h2'))`);
+  await delay(320);
+  assert(await evaluate(`Math.abs(document.querySelector('#write h2').getBoundingClientRect().top-document.querySelector('content').getBoundingClientRect().top-12)<1`),'explicit heading jump supersedes the previous restore');
+  await evaluate(`document.querySelector('#write h2').remove();document.querySelector('#write').style.removeProperty('position');`);
   await evaluate('workspace.dispose();void 0');
   await evaluate('window.dispose_nav2=qa.bind_reading_navigation();window.dispose_paths2=qa.bind_file_path_actions();window.dispose_map2=qa.bind_reading_minimap();void 0;');
   assert.equal(await evaluate('commands.size'),2);assert.equal(await evaluate('document.querySelectorAll(".linux-note-reading-minimap").length'),1);

@@ -1,3 +1,15 @@
+export const reading_heading_jump = 'linux-note-reading-heading-jump';
+export const heading_boundary_slack = 12;
+
+/** Sidebar and breadcrumb input occurs outside the scroller. Hand off its pending restore before moving it. */
+export function reveal_reading_heading(scroller:HTMLElement,heading:HTMLElement):void {
+  if(!scroller.contains(heading))return;
+  scroller.dispatchEvent(new Event(reading_heading_jump));
+  let scale=1;
+  for(let node:HTMLElement|null=scroller;node;node=node.parentElement)scale*=Number.parseFloat(getComputedStyle(node).zoom)||1;
+  scroller.scrollTop+=(heading.getBoundingClientRect().top-reading_viewport_bounds(scroller).top-heading_boundary_slack)/scale;
+}
+
 /** Host's actual reading area: uses client boundary, subtracts the visible native status bar covering the document content. */
 export function reading_viewport_bounds(owner: HTMLElement): { top: number; bottom: number; left: number; right: number } {
   const rect = owner.getBoundingClientRect();

@@ -169860,6 +169860,15 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/reading_viewport.ts
+  var reading_heading_jump = "linux-note-reading-heading-jump";
+  var heading_boundary_slack = 12;
+  function reveal_reading_heading(scroller, heading3) {
+    if (!scroller.contains(heading3)) return;
+    scroller.dispatchEvent(new Event(reading_heading_jump));
+    let scale = 1;
+    for (let node = scroller; node; node = node.parentElement) scale *= Number.parseFloat(getComputedStyle(node).zoom) || 1;
+    scroller.scrollTop += (heading3.getBoundingClientRect().top - reading_viewport_bounds(scroller).top - heading_boundary_slack) / scale;
+  }
   function reading_viewport_bounds(owner3) {
     const rect = owner3.getBoundingClientRect();
     const view = owner3.ownerDocument.defaultView;
@@ -221359,14 +221368,15 @@ https://creativecommons.org/licenses/by/4.0/
         return;
       }
     }, { capture: true, signal: controller.signal });
-    for (const name of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+    for (const name of ["wheel", "touchstart", "pointerdown", "keydown", reading_heading_jump]) {
       window.addEventListener(name, (event) => {
-        if (!event.isTrusted) return;
+        if (name !== reading_heading_jump && !event.isTrusted) return;
         if (!restoring.size) return;
         const target = event.target;
         for (const context of all()) {
           const nodes = elements(context);
-          if (nodes && target instanceof Node && nodes.scroller.contains(target)) stop_restoring(context);
+          if (!nodes || !(target instanceof Node)) continue;
+          if (name === reading_heading_jump ? nodes.scroller === target : nodes.scroller.contains(target)) stop_restoring(context);
         }
       }, { capture: true, signal: controller.signal });
     }
@@ -277027,9 +277037,7 @@ https://creativecommons.org/licenses/by/4.0/
         state.editor.focus();
       } else if (symbol.element?.isConnected) {
         const native = state.leaf.view?.isEditor?.(), scroller = native ? document.querySelector("content") : state.leaf.containerEl;
-        if (scroller) {
-          scroller.scrollTop += symbol.element.getBoundingClientRect().top - reading_viewport_bounds(scroller).top - 12;
-        }
+        if (scroller) reveal_reading_heading(scroller, symbol.element);
         if (native) {
           outline?.select_heading?.(symbol.element);
           const selection = window.getSelection(), range2 = document.createRange();
@@ -281405,9 +281413,7 @@ https://creativecommons.org/licenses/by/4.0/
         }, revealRangeInCenter(range2) {
           const heading3 = headings[range2.startLineNumber - 1];
           if (!heading3) return;
-          let scale = 1;
-          for (let node = scroller; node; node = node.parentElement) scale *= Number.parseFloat(getComputedStyle(node).zoom) || 1;
-          scroller.scrollTop += (heading3.getBoundingClientRect().top - reading_viewport_bounds(scroller).top - 12) / scale;
+          reveal_reading_heading(scroller, heading3);
         }, focus() {
           scroller.tabIndex = -1;
           scroller.focus({ preventScroll: true });
@@ -281603,7 +281609,6 @@ https://creativecommons.org/licenses/by/4.0/
     let outline_open = false;
     let selected_heading;
     let selected_label;
-    const heading_boundary_slack = 12;
     const native_outline = host.outline;
     const native_highlight = native_outline?.highlightVisibleHeader;
     const native_highlight_descriptor = native_outline && Object.getOwnPropertyDescriptor(native_outline, "highlightVisibleHeader");
@@ -281740,9 +281745,7 @@ https://creativecommons.org/licenses/by/4.0/
       event.preventDefault();
       event.stopImmediatePropagation();
       cancel_sync();
-      let scale = 1;
-      for (let node = content; node; node = node.parentElement) scale *= Number.parseFloat(getComputedStyle(node).zoom) || 1;
-      content.scrollTop += (heading3.getBoundingClientRect().top - reading_viewport_bounds(content).top - heading_boundary_slack) / scale;
+      reveal_reading_heading(content, heading3);
       selected_heading = heading3;
       selected_label = void 0;
       explicit_position = content.scrollTop;

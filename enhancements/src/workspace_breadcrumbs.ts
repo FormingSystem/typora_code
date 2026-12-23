@@ -12,7 +12,7 @@ import {capture_workspace_focus,type workspace_focus_snapshot} from "./workspace
 import {open_breadcrumb_picker,type breadcrumb_item} from "./workspace_breadcrumbs_picker";
 import {read_breadcrumb_settings,observe_breadcrumb_settings,open_breadcrumb_settings,set_breadcrumb_enabled,type breadcrumb_settings} from "./workspace_breadcrumbs_settings";
 import {subscribe_document_symbols,document_symbol_chain,type document_symbols} from "./workspace_document_symbols";
-import {reading_viewport_bounds} from "./reading_viewport";
+import {reading_viewport_bounds,reveal_reading_heading} from "./reading_viewport";
 import {acquire_reading_blocks,defer_reading_projection,reading_block_revision} from "./reading_blocks";
 import type {source_symbol} from "./source_symbols";
 import type {workspace_file_host} from "./workspace_files";
@@ -79,7 +79,7 @@ export function bind_workspace_breadcrumbs(core:graph_core,files:workspace_file_
     if(state.model){if(state.symbol_state?.version!==state.model.getVersionId())return;const start=state.model.getPositionAt(symbol.selection_start),end=state.model.getPositionAt(symbol.selection_end),range={startLineNumber:start.lineNumber,startColumn:start.column,endLineNumber:end.lineNumber,endColumn:end.column};state.editor.setSelection(range);state.editor.revealRangeInCenter(range);state.editor.focus();}
     else if(symbol.element?.isConnected){
       const native=state.leaf.view?.isEditor?.(),scroller=native?document.querySelector<HTMLElement>("content"):state.leaf.containerEl;
-      if(scroller){scroller.scrollTop+=symbol.element.getBoundingClientRect().top-reading_viewport_bounds(scroller).top-12;}
+      if(scroller)reveal_reading_heading(scroller,symbol.element);
       if(native){outline?.select_heading?.(symbol.element);const selection=window.getSelection(),range=document.createRange();range.selectNodeContents(symbol.element);range.collapse(true);selection?.removeAllRanges();selection?.addRange(range);document.querySelector<HTMLElement>("#write")?.focus({preventScroll:true});}
       else {state.leaf.containerEl.tabIndex=-1;state.leaf.containerEl.focus({preventScroll:true});}
     }schedule();

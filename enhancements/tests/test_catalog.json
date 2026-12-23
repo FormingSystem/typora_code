@@ -9761,7 +9761,8 @@
       "purpose": "stress",
       "requirements": [
         "R005.4",
-        "R071.7"
+        "R071.7",
+        "R071.9"
       ],
       "design": "docs/drag_and_windows.md#r0054-分屏编辑连续性与阅读资源2026-10-02",
       "implementation": [
@@ -9769,6 +9770,8 @@
         "enhancements/vendor/workspace_core/src/ui/views/markdown-view/swap-command.ts",
         "enhancements/vendor/workspace_core/src/ui/editor/markdown-renderer.ts",
         "enhancements/src/workspace_split_markdown.ts",
+        "enhancements/src/reading_workspace.ts",
+        "enhancements/src/reading_viewport.ts",
         "enhancements/src/workspace_source_outline.ts"
       ],
       "related_modules": [

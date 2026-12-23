@@ -1,3 +1,4 @@
+import { reading_heading_jump } from "./reading_viewport";
 import { apply_position, capture_position, create_position_store, type reading_position } from "./reading_positions";
 import { defer_reading_projection } from "./reading_blocks";
 import { file_key } from "./workspace_file_uri";
@@ -225,15 +226,16 @@ export function create_reading_workspace(native_path: () => string, is_busy: () 
       return;
     }
   }, { capture: true, signal: controller.signal });
-  for (const name of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+  for (const name of ["wheel", "touchstart", "pointerdown", "keydown", reading_heading_jump]) {
     window.addEventListener(name, (event) => {
-      if (!event.isTrusted) return;
+      if (name!==reading_heading_jump && !event.isTrusted) return;
       if(!restoring.size)return;
       // Cancel restoration only in the group receiving input; switching groups must not cancel restoration of the source preview.
       const target = event.target;
       for (const context of all()) {
         const nodes = elements(context);
-        if (nodes && target instanceof Node && nodes.scroller.contains(target)) stop_restoring(context);
+        if (!nodes || !(target instanceof Node)) continue;
+        if (name===reading_heading_jump ? nodes.scroller===target : nodes.scroller.contains(target)) stop_restoring(context);
       }
     }, { capture: true, signal: controller.signal });
   }

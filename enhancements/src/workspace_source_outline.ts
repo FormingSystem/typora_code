@@ -1,4 +1,4 @@
-import {reading_viewport_bounds} from "./reading_viewport";
+import {reading_viewport_bounds,reveal_reading_heading} from "./reading_viewport";
 import {workspace_text} from "./workspace_i18n";
 import {get_workspace_app} from "./workspace_bootstrap";
 import {is_source_file_uri,source_file_path} from "./workspace_file_uri";
@@ -58,7 +58,7 @@ export function install_workspace_source_outline(sidebar:HTMLElement,context_roo
       symbols_binding?.dispose();symbols_binding=undefined;preview_root=next_preview;preview_headings=headings;leaf=target;version=1;
       const scroller=next_preview.parentElement!;
       model={isDisposed:()=>!next_preview.isConnected,getVersionId:()=>1,getPositionAt:(index:number)=>({lineNumber:index+1,column:1})};
-      editor={native_markdown:true,setSelection(){},revealRangeInCenter(range:any){const heading=headings[range.startLineNumber-1];if(!heading)return;let scale=1;for(let node:HTMLElement|null=scroller;node;node=node.parentElement)scale*=Number.parseFloat(getComputedStyle(node).zoom)||1;scroller.scrollTop+=(heading.getBoundingClientRect().top-reading_viewport_bounds(scroller).top-12)/scale;},focus(){scroller.tabIndex=-1;scroller.focus({preventScroll:true});}};
+      editor={native_markdown:true,setSelection(){},revealRangeInCenter(range:any){const heading=headings[range.startLineNumber-1];if(!heading)return;reveal_reading_heading(scroller,heading);},focus(){scroller.tabIndex=-1;scroller.focus({preventScroll:true});}};
       const roots:source_symbol[]=[],stack:{depth:number;symbol:source_symbol}[]=[];
       for(const [index,heading]of headings.entries()){const depth=Number(heading.tagName[1]);while(stack.length&&stack.at(-1)!.depth>=depth)stack.pop();const symbol:source_symbol={name:heading.textContent||'',detail:heading.textContent||'',kind:'string',start:index,end:index,selection_start:index,selection_end:index,children:[]};(stack.at(-1)?.symbol.children||roots).push(symbol);stack.push({depth,symbol});}
       render(roots,target,model);

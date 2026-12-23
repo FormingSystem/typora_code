@@ -13,6 +13,8 @@ A separate 1000-line block still mounted every line while collapsed. Follow rend
 
 The host snapshots the live DOM before the workspace export postprocessor. Print events alone can leave missing lines. Restore all lines around the native asynchronous exportToHTML operation, including nested snapshots, and reconcile the current fold state on success or failure. The native buffer defaults to ten lines and background highlighting runs for up to 100 ms per slice. Follow the cooperative yielding in textModelTokens.ts and use the existing 6 ms drawing budget for longer background slices while collapsed. Keep the native delay.
 
+Related to R005.4. After 100 mixed-document swaps, sidebar clicks outside the reader could leave an older restore active. Before positioning a heading, the outline and breadcrumbs notify the reading position owner to cancel restoration only in the target scroller. Other groups and automatic reflow keep their restoration behavior. Verify that delayed writes cannot supersede explicit jumps and check split swaps, theme, heading selection and scrolling.
+
 <a id="r0718-math"></a>
 
 ## R071.8 Flicker and stalls in math examples (2026-12-22)
