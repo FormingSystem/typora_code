@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026122302,
+      "version": "2026.12.23.2",
+      "date": "2026-12-23",
+      "notes": [
+        "改善文件夹侧栏与编辑器分栏的拖动流畅度。拖动时正文实时调整宽度，减少长文反复定位、文件树重绘和源码编辑器重复排版。"
+      ],
+      "notes_en": [
+        "Improved resizing of the Explorer sidebar and split editors. Text reflows as you drag with fewer position lookups in long documents, tree row updates and duplicate source editor layouts."
+      ]
+    },
+    {
       "sequence": 2026122301,
       "version": "2026.12.23.1",
       "date": "2026-12-23",

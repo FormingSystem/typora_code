@@ -215197,7 +215197,25 @@ https://creativecommons.org/licenses/by/4.0/
     };
     const mutation = new MutationObserver(content_changed);
     mutation.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
-    const resize = new ResizeObserver(invalidate2);
+    const pending = /* @__PURE__ */ new Map();
+    let observed_width, settle_frame = 0;
+    const settle = () => {
+      settle_frame = 0;
+      const jobs = Array.from(pending.values());
+      pending.clear();
+      for (const job of jobs) job();
+    };
+    const resize = new ResizeObserver(([entry]) => {
+      invalidate2();
+      const next = entry.contentRect.width;
+      if (observed_width !== void 0 && observed_width !== next) {
+        cancelAnimationFrame(settle_frame);
+        settle_frame = requestAnimationFrame(() => {
+          settle_frame = requestAnimationFrame(settle);
+        });
+      }
+      observed_width = next;
+    });
     resize.observe(root);
     const styles2 = new MutationObserver(invalidate2);
     styles2.observe(document.head, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["href", "media", "disabled"] });
@@ -215206,6 +215224,11 @@ https://creativecommons.org/licenses/by/4.0/
     document.fonts?.addEventListener("loadingdone", invalidate2);
     document.head.addEventListener("load", invalidate2, true);
     return {
+      defer(owner3, run) {
+        if (!settle_frame) return false;
+        pending.set(owner3, run);
+        return true;
+      },
       revision() {
         if (mutation.takeRecords().length) content_changed();
         return content_revision;
@@ -215240,6 +215263,8 @@ https://creativecommons.org/licenses/by/4.0/
       },
       invalidate: invalidate2,
       dispose() {
+        cancelAnimationFrame(settle_frame);
+        pending.clear();
         mutation.disconnect();
         resize.disconnect();
         styles2.disconnect();
@@ -215265,6 +215290,9 @@ https://creativecommons.org/licenses/by/4.0/
         indexes.delete(root);
       }
     } };
+  }
+  function defer_reading_projection(root, owner3, run) {
+    return indexes.get(root)?.index.defer(owner3, run) ?? false;
   }
   function reading_block_at(root, target) {
     const owned2 = indexes.get(root)?.index, temporary = owned2 ? void 0 : create_block_index(root), index = owned2 || temporary;
@@ -219690,18 +219718,18 @@ https://creativecommons.org/licenses/by/4.0/
         font_anchor = this.capture_content_anchor();
       }) });
       const diff_root = this.body.querySelector(".monaco-diff-editor");
-      this.observer = new ResizeObserver(() => {
-        if (!diff_root || this.rendered_markdown || !this.body.clientWidth) {
-          this.editor.layout();
-          return;
-        }
-        const was_split = diff_root.classList.contains("side-by-side");
-        const anchor = this.capture_content_anchor();
-        this.editor.layout({ width: this.body.clientWidth, height: this.body.clientHeight });
-        if (anchor && was_split !== diff_root.classList.contains("side-by-side")) this.restore_visible_source(anchor);
-      });
-      this.observer.observe(this.body);
       if (diff_root) {
+        this.observer = new ResizeObserver(() => {
+          if (this.rendered_markdown || !this.body.clientWidth) {
+            this.editor.layout();
+            return;
+          }
+          const was_split = diff_root.classList.contains("side-by-side");
+          const anchor = this.capture_content_anchor();
+          this.editor.layout({ width: this.body.clientWidth, height: this.body.clientHeight });
+          if (anchor && was_split !== diff_root.classList.contains("side-by-side")) this.restore_visible_source(anchor);
+        });
+        this.observer.observe(this.body);
         this.mode_observer = new MutationObserver(() => this.refresh_labels());
         this.mode_observer.observe(diff_root, { attributes: true, attributeFilter: ["class"] });
         this.refresh_labels();
@@ -220254,7 +220282,7 @@ https://creativecommons.org/licenses/by/4.0/
       this.release_presentation?.();
       this.detach_toolbar();
       this.mode_observer?.disconnect();
-      this.observer.disconnect();
+      this.observer?.disconnect();
       this.subscriptions.forEach((item) => item.dispose());
       this.editor.dispose();
       this.models.forEach((model) => {
@@ -221207,10 +221235,19 @@ https://creativecommons.org/licenses/by/4.0/
     document.addEventListener("scroll", (event) => {
       const target = event.target;
       if (!(target instanceof HTMLElement) || !(target.matches("content") || target.querySelector(":scope > .typ-markdown-preview"))) return;
-      const context = all().find((candidate) => elements(candidate)?.scroller === event.target);
-      if (!context || restoring.has(context.view_id) || held_paths.has(file_key(context.file_path))) return;
-      const position2 = capture(context);
-      if (position2) remember(context, position2);
+      for (const context of all()) {
+        const nodes = elements(context);
+        if (nodes?.scroller !== target) continue;
+        const path2 = context.file_path;
+        if (restoring.has(context.view_id) || held_paths.has(file_key(path2))) return;
+        const delayed = defer_reading_projection(nodes.root, controller, () => {
+          if (disposed || context.file_path !== path2 || restoring.has(context.view_id) || held_paths.has(file_key(path2))) return;
+          const current2 = elements(context);
+          if (current2?.root === nodes.root && current2.scroller === target) remember(context, capture_position(target, current2.root));
+        });
+        if (!delayed) remember(context, capture_position(target, nodes.root));
+        return;
+      }
     }, { capture: true, signal: controller.signal });
     for (const name of ["wheel", "touchstart", "pointerdown", "keydown"]) {
       window.addEventListener(name, (event) => {
@@ -224804,7 +224841,10 @@ https://creativecommons.org/licenses/by/4.0/
       if (event.target instanceof Element && event.target.closest(".workspace-explorer-row")) return;
       if (root) context_menu(event, root);
     };
-    const resize_observer = new ResizeObserver(() => {
+    let viewport_height = -1;
+    const resize_observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.height === viewport_height) return;
+      viewport_height = entry.contentRect.height;
       if (rename_state) keep_row_visible();
       render3();
     });
@@ -272697,6 +272737,17 @@ https://creativecommons.org/licenses/by/4.0/
     schema: 1,
     releases: [
       {
+        sequence: 2026122302,
+        version: "2026.12.23.2",
+        date: "2026-12-23",
+        notes: [
+          "\u6539\u5584\u6587\u4EF6\u5939\u4FA7\u680F\u4E0E\u7F16\u8F91\u5668\u5206\u680F\u7684\u62D6\u52A8\u6D41\u7545\u5EA6\u3002\u62D6\u52A8\u65F6\u6B63\u6587\u5B9E\u65F6\u8C03\u6574\u5BBD\u5EA6\uFF0C\u51CF\u5C11\u957F\u6587\u53CD\u590D\u5B9A\u4F4D\u3001\u6587\u4EF6\u6811\u91CD\u7ED8\u548C\u6E90\u7801\u7F16\u8F91\u5668\u91CD\u590D\u6392\u7248\u3002"
+        ],
+        notes_en: [
+          "Improved resizing of the Explorer sidebar and split editors. Text reflows as you drag with fewer position lookups in long documents, tree row updates and duplicate source editor layouts."
+        ]
+      },
+      {
         sequence: 2026122301,
         version: "2026.12.23.1",
         date: "2026-12-23",
@@ -276724,6 +276775,7 @@ https://creativecommons.org/licenses/by/4.0/
         tree = { root: container, lease: acquire_reading_blocks(container), revision: void 0, roots: [], elements: [], chains: /* @__PURE__ */ new Map() };
         markdown_trees.set(state, tree);
       }
+      if (tree.revision && defer_reading_projection(container, state, schedule)) return tree.roots;
       const revision = reading_block_revision(container);
       if (tree.revision !== revision) {
         tree.revision = revision;
@@ -278124,11 +278176,15 @@ https://creativecommons.org/licenses/by/4.0/
     let disposed = false, frame3 = 0;
     let pending_x;
     let current_width = preferred_width;
+    const width_property = "--sidebar-width";
+    const width_targets = () => Array.from(document.querySelectorAll(
+      "#typora-sidebar,.typ-workspace-root,#top-titlebar,titlebar,footer.ty-footer,#md-searchpanel,.md-notification-container,content:not(.typ-workspace-binding)"
+    ), ({ style: style2 }) => ({ style: style2, value: style2.getPropertyValue(width_property), priority: style2.getPropertyPriority(width_property) }));
     let drag;
     const activity_width = () => ribbon.getBoundingClientRect().width;
-    const available_width = () => Math.max(0, root.clientWidth - activity_width() - (Number.parseFloat(getComputedStyle(document.body).getPropertyValue("--typ-sidedock-width")) || 0) - EDITOR_MIN_WIDTH);
+    const available_width = (activity = activity_width()) => Math.max(0, root.clientWidth - activity - (Number.parseFloat(getComputedStyle(document.body).getPropertyValue("--typ-sidedock-width")) || 0) - EDITOR_MIN_WIDTH);
     const clamp_width = (width2, available = available_width()) => Math.round(Math.max(SIDEBAR_MIN_WIDTH, Math.min(available, width2)));
-    const sync_sash = (activity = activity_width(), available = available_width()) => {
+    const sync_sash = (activity = activity_width(), available = available_width(activity)) => {
       const width2 = options2.sidebar.isShown ? current_width : 0;
       const left = "".concat(activity + width2, "px");
       if (sash.style.getPropertyValue("--linux-note-sidebar-sash-left") !== left) sash.style.setProperty("--linux-note-sidebar-sash-left", left);
@@ -278142,7 +278198,13 @@ https://creativecommons.org/licenses/by/4.0/
     const apply_width = (width2) => {
       current_width = Math.round(width2);
       const value = "".concat(current_width, "px");
-      if (root.style.getPropertyValue("--sidebar-width") !== value) root.style.setProperty("--sidebar-width", value);
+      if (drag) {
+        for (const { style: style2 } of drag.targets) {
+          if (style2.getPropertyValue(width_property) !== value) style2.setProperty(width_property, value);
+        }
+      } else if (root.style.getPropertyValue(width_property) !== value) {
+        root.style.setProperty(width_property, value);
+      }
     };
     const set_visible = (visible3) => {
       if (options2.sidebar.isShown === visible3) return;
@@ -278159,7 +278221,11 @@ https://creativecommons.org/licenses/by/4.0/
     };
     const refresh = () => {
       if (disposed) return;
-      const activity = activity_width(), available = available_width();
+      const activity = activity_width(), available = available_width(activity);
+      if (drag) {
+        drag.activity = activity;
+        drag.available = available;
+      }
       if (options2.sidebar.isShown) {
         if (available < SIDEBAR_MIN_WIDTH) {
           set_visible(false);
@@ -278173,14 +278239,14 @@ https://creativecommons.org/licenses/by/4.0/
       flush_drag();
       const previous = drag;
       drag = void 0;
-      if (options2.sidebar.isShown) {
-        preferred_width = current_width;
-        persist2();
-      } else {
-        preferred_width = previous.saved_width;
-        apply_width(preferred_width);
+      preferred_width = options2.sidebar.isShown ? current_width : previous.saved_width;
+      apply_width(preferred_width);
+      for (const { style: style2, value, priority } of previous.targets) {
+        if (value) style2.setProperty(width_property, value, priority);
+        else style2.removeProperty(width_property);
       }
-      document.body.classList.remove("linux-note-sidebar-dragging");
+      if (options2.sidebar.isShown) persist2();
+      delete document.body.dataset.workspaceSidebarDragging;
       if (sash.hasPointerCapture(previous.pointer_id)) sash.releasePointerCapture(previous.pointer_id);
       sync_sash();
     };
@@ -278189,9 +278255,21 @@ https://creativecommons.org/licenses/by/4.0/
       event.preventDefault();
       event.stopImmediatePropagation();
       sash.focus({ preventScroll: true });
-      drag = { pointer_id: event.pointerId, start_x: event.clientX, start_width: options2.sidebar.isShown ? read_width() : 0, saved_width: preferred_width };
-      sash.setPointerCapture(event.pointerId);
-      document.body.classList.add("linux-note-sidebar-dragging");
+      const activity = activity_width();
+      drag = {
+        pointer_id: event.pointerId,
+        start_x: event.clientX,
+        start_width: options2.sidebar.isShown ? read_width() : 0,
+        saved_width: preferred_width,
+        targets: width_targets(),
+        activity,
+        available: available_width(activity)
+      };
+      try {
+        sash.setPointerCapture(event.pointerId);
+      } catch {
+      }
+      document.body.dataset.workspaceSidebarDragging = "";
     };
     const pointer_move = (event) => {
       if (!drag || drag.pointer_id !== event.pointerId) return;
@@ -278204,7 +278282,7 @@ https://creativecommons.org/licenses/by/4.0/
       cancelAnimationFrame(frame3);
       frame3 = 0;
       if (!drag || pending_x === void 0) return;
-      const activity = activity_width(), available = available_width();
+      const { activity, available } = drag;
       const width2 = drag.start_width + pending_x - drag.start_x;
       pending_x = void 0;
       if (width2 < SIDEBAR_SNAP_WIDTH || available < SIDEBAR_MIN_WIDTH) {
@@ -278217,11 +278295,11 @@ https://creativecommons.org/licenses/by/4.0/
       sync_sash(activity, available);
     };
     const pointer_finish = (event) => {
-      if (drag?.pointer_id === event.pointerId) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        finish();
-      }
+      if (drag?.pointer_id !== event.pointerId) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.type === "pointerup") pending_x = event.clientX;
+      finish();
     };
     const suppress_native_mouse = (event) => {
       event.preventDefault();
