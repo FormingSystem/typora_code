@@ -1,5 +1,11 @@
 [Chinese](stability_issues.md)
 
+2026-12-23 R071.11 [Document and drag responsiveness](workspace_responsiveness.en.md#r07111-interactions)
+
+- BUG-reading-visible-fence. Scrolling in busy mode delays native editor creation by one second. Measure an unloaded placeholder, editor availability and syntax highlighting separately.
+- BUG-reading-resize. Width changes refreshed visible editors, discarded anchor text and repeatedly measured the entire document. Measure effective width updates for both sidebar and split.
+- BUG-workspace-activity-drag. Repeated hit testing and global styles added work. Duplicate click suppression and moving hit targets could block an independent click after release.
+
 2026-12-23 R071.10 [Cross-module response tests](stability_testing.en.md#r07110-performance) identified four gaps.
 
 - BUG-quality-motion. Monaco moves its view lines without scrolling the preview wrapper. Observing the wrapper reported missing motion as zero latency. Sample visible content and reject missing frames, null tails and incomplete workloads.

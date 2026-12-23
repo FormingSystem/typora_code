@@ -5,6 +5,8 @@ export type pointer_drag_state = {
 };
 export type pointer_drag_options = {
   source: HTMLElement; threshold?: number; preview?: boolean; cursor?: string;
+  /** Captured, coordinate-only drags use local styles and never query the element under the pointer. */
+  coordinate_only?: boolean;
   on_start?(state: pointer_drag_state): void;
   on_move(state: pointer_drag_state): void;
   on_drop(state: pointer_drag_state): void;
@@ -46,14 +48,16 @@ export function start_pointer_drag(event: PointerEvent, options: pointer_drag_op
   const source = options.source, doc = source.ownerDocument, view = doc.defaultView as drag_window;
   cancel_pointer_drag(view, 'replaced');
   const start_x = event.clientX, start_y = event.clientY, pointer_id = event.pointerId;
-  const origin = source.getBoundingClientRect(), previous_cursor = doc.documentElement.style.cursor, previous_select = doc.documentElement.style.userSelect, previous_opacity = source.style.opacity;
+  const style = (options.coordinate_only ? source : doc.documentElement).style;
+  const origin = source.getBoundingClientRect(), previous_cursor = style.cursor, previous_select = style.userSelect, previous_opacity = source.style.opacity;
   let started = false, ended = false, preview: HTMLElement | undefined, drop_hint: HTMLElement | undefined;
+  let drop_effect: 'move' | 'none' | 'detach' | undefined;
   const events = new AbortController();
   const observer = new MutationObserver(() => {if(!source.isConnected)cancel('source-removed');});
-  const point = (input: PointerEvent): pointer_drag_state => ({event:input,client_x:input.clientX,client_y:input.clientY,screen_x:input.screenX,screen_y:input.screenY,delta_x:input.clientX-start_x,delta_y:input.clientY-start_y,target:doc.elementFromPoint(input.clientX,input.clientY)});
+  const point = (input: PointerEvent): pointer_drag_state => ({event:input,client_x:input.clientX,client_y:input.clientY,screen_x:input.screenX,screen_y:input.screenY,delta_x:input.clientX-start_x,delta_y:input.clientY-start_y,target:options.coordinate_only ? null : doc.elementFromPoint(input.clientX,input.clientY)});
   const cleanup = () => {
     ended = true; events.abort(); observer.disconnect(); preview?.remove(); source.removeAttribute('data-workspace-drag-source');
-    if (started) {doc.documentElement.style.cursor=previous_cursor;doc.documentElement.style.userSelect=previous_select;source.style.opacity=previous_opacity;}
+    if (started) {style.cursor=previous_cursor;style.userSelect=previous_select;source.style.opacity=previous_opacity;}
     if (source.hasPointerCapture?.(pointer_id)) source.releasePointerCapture(pointer_id);
     if (view[session_key] === session) delete view[session_key];
     options.on_end?.(started);
@@ -70,8 +74,9 @@ export function start_pointer_drag(event: PointerEvent, options: pointer_drag_op
   };
   const cancel = (reason = 'cancelled') => {if(ended)return;try{if(started){suppress_click(false);options.on_cancel?.(reason);}}finally{cleanup();}};
   const session: pointer_drag_session = {cancel,get started(){return started;},set_drop_effect(effect){
-    if(!started||ended)return;
-    doc.documentElement.style.cursor=effect==='none'?'not-allowed':options.cursor||'grabbing';
+    if(!started||ended||drop_effect===effect)return;
+    drop_effect=effect;
+    style.cursor=effect==='none'?'not-allowed':options.cursor||'grabbing';
     if(preview){
       preview.dataset.workspaceDropEffect=effect;
       if(effect==='detach'&&!drop_hint){drop_hint=doc.createElement('span');drop_hint.textContent=(globalThis as any)[Symbol.for('typora-code:workspace')]?.app?.i18n?.t?.workspace?.move_to_window??'Move to New Window';Object.assign(drop_hint.style,{position:'absolute',top:'100%',left:'0',padding:'3px 6px',font:'12px system-ui',whiteSpace:'nowrap',background:'var(--bg-color, white)',color:'var(--text-color, #333)',border:'1px solid var(--vscode-focusBorder, #0078d4)',borderRadius:'3px'});preview.append(drop_hint);preview.style.overflow='visible';}
@@ -86,7 +91,7 @@ export function start_pointer_drag(event: PointerEvent, options: pointer_drag_op
     const state = point(input);
     if (!started) {
       if (Math.hypot(state.delta_x,state.delta_y)<(options.threshold??6)) return;
-      started=true;doc.documentElement.style.cursor=options.cursor||'grabbing';doc.documentElement.style.userSelect='none';
+      started=true;style.cursor=options.cursor||'grabbing';style.userSelect='none';
       try {
         if(options.preview!==false)preview=create_preview(source);
         source.dataset.workspaceDragSource='true';source.style.opacity='.45';

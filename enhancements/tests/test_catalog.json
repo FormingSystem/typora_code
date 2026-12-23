@@ -1963,13 +1963,15 @@
       "requirements": [
         "R020",
         "R044",
-        "R060"
+        "R060",
+        "R071.11"
       ],
       "design": "docs/workspace_interaction.md",
       "implementation": [
         "enhancements/src/git_icons.ts",
         "enhancements/src/workspace_activity.ts",
-        "enhancements/src/workspace_sidebar_sash.ts"
+        "enhancements/src/workspace_sidebar_sash.ts",
+        "enhancements/vendor/workspace_core/src/ui/components/pointer-drag.ts"
       ],
       "related_modules": [
         "menu",
@@ -1984,7 +1986,8 @@
         "Register native ribbon buttons in different orders and activate each tool."
       ],
       "expected": [
-        "Explorer retains its default place and the original native outline node is reused."
+        "Explorer retains its default place and the original native outline node is reused.",
+        "Check cached drag targets, final pointer coordinates, dynamic slots, repeated moves and an immediate independent click."
       ],
       "timeout_ms": 240000
     },

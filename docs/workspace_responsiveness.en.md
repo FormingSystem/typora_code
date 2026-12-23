@@ -1,5 +1,18 @@
 [Chinese](workspace_responsiveness.md)
 
+<a id="r07111-interactions"></a>
+## R071.11 First visible code, pane dividers and activity reordering (2026-12-23)
+
+In R071.10, an unloaded editor could take about 1.2 seconds to become ready after a deep jump. Resizing the sidebar with 1,000 code blocks could leave 146 ms between frames. Activity icons also lagged during reordering. Cache reusable work while retaining live layout, drop semantics and native editing and undo. The references at 6807068 are visible lines in viewLines.ts, adjacent panes in splitview.ts and insertion boundaries in compositeBarActions.ts.
+
+Prioritize placeholders in the current viewport using the original editor path. Native scrolling schedules a 1000 ms delay. Once motion settles, handle at most one ordinary fence per frame through getCm, which retrieves or creates the native editor. Recheck editor identity, block ID, actual visibility, focus and composition. Exclude source mode and diagrams. Only retire a matching pending task on success. Keep the native fallback, host files and global timers intact. Measure the first code frame separately from deep reveal, editing readiness and highlighting. Verify multilingual text, first and last lines, selection, repeated input, undo and export. Leaving a region, switching documents or disposing a view must prevent obsolete work from creating editors or rewinding navigation.
+
+Sidebar and editor dividers retain their constraints and document owners. Separate necessary geometry from invalidation while keeping the document live. Cache activity targets and starting positions per gesture. Skip pointer hit testing for geometry-only gestures. Retain the 6 px threshold and 40% to 60% hysteresis. Recheck geometry on layout or scroll changes. Suppress a trailing click once in the shared gesture so a new click works immediately. Avoid repeated scans and writes, commit at release coordinates, and clean up on cancellation, blur or removal. Check both themes, menus, keyboard, collapse, persistence and ordinary clicks. Exercise short and long text, 1,000 blocks, source, split panes and activity icons with isolated window messages. Track observed input, actual geometry updates, worst frame gap, tail latency and restored state. Software frame callbacks do not measure physical presentation.
+
+Reuse connected text anchors during reflow. For missing or replaced nodes, locate the current block at the visible position using the indexed blocks without measuring the whole document on every width change. Validate explicit scrolling, document replacement, hidden blocks and irregular geometry, falling back to the existing position semantics.
+
+Native measurements showed that refreshing three visible CodeMirror instances on every resize frame replaces the text nodes. For a measured editor with a width change, use the block index's width settlement notification and keep one pending request per editor. Browser wrapping and live pane sizing continue. Refresh the current visible instance when width stabilizes. New mounts, themes, folds and editing retain their own invalidations. Anchor recovery checks the current hit against the single outer fence from an ordered index. Pointer drops leave items at their final positions so an animation cannot intercept a subsequent click. Keyboard and menu reordering keep the original motion.
+
 <a id="r0719-fences"></a>
 ## R071.9 Long document code block latency and coverage (2026-12-23)
 

@@ -1,5 +1,11 @@
 [English](stability_issues.en.md)
 
+2026-12-23 R071.11 [长文与拖动响应](workspace_responsiveness.md#r07111-interactions)
+
+- BUG-reading-visible-fence　繁忙模式滚动后原生围栏延迟一秒创建。检查未加载、已可编辑和着色三个阶段，避免热缓存掩盖等待。
+- BUG-reading-resize　宽度改变导致可见编辑器逐帧刷新，移除阅读锚点后反复测量整篇文档。侧栏和分屏均需测实际宽度更新。
+- BUG-workspace-activity-drag　图标移动反复命中测试和写入全局样式，重复屏蔽点击及松手后的移动动画还会吞掉下一次单击。
+
 2026-12-23 R071.10 [跨模块响应测试](stability_testing.md#r07110-performance)识别出以下缺口。
 
 - BUG-quality-motion　源码预览由 Monaco 移动视图行，外层没有滚动事件。旧测试将无观测报成零毫秒。按实际内容位置采样，缺帧、空尾延迟及不完整负载必须失败。

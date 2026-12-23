@@ -32,8 +32,9 @@ export function install_workspace_activity(options: workspace_activity_options):
   const animations = new Map<HTMLElement, Animation>();
   let stored_order: string[] = [];
   try { const value: unknown = JSON.parse(localStorage.getItem(storage_key) || "[]"); if (Array.isArray(value)) stored_order = [...new Set(value.filter((id): id is string => typeof id === "string" && allowed.has(id)))]; } catch { /* Damaged local sorting does not affect the active bar. */ }
-  let disposed = false; let scheduled = 0; let suppress_click_until = 0;
-  let drag: {item: HTMLElement; order: string[]; session?: pointer_drag_session} | undefined;
+  let disposed = false; let scheduled = 0;
+  type activity_drag = {invalidate(): void; session?: pointer_drag_session};
+  let drag: activity_drag | undefined;
   const marker=create_drop_marker(document);
   let menu_layer:workspace_dismiss_layer|undefined;let menu: HTMLElement | undefined; let menu_owner: HTMLElement | undefined;
   const top_group = () => ribbon.querySelector<HTMLElement>(":scope > .group.top");
@@ -44,18 +45,30 @@ export function install_workspace_activity(options: workspace_activity_options):
     return item && item.parentElement === top_group() && allowed.has(item.dataset.id || "") ? item : null;
   };
   const cancel_animations = () => { for (const animation of animations.values()) animation.cancel(); animations.clear(); };
-  const reorder = (wanted: string[], animate: boolean) => {
+  const reorder = (wanted: string[], animate: boolean, dropped?: HTMLElement) => {
     const existing = items(); const by_id = new Map(existing.map(item => [item.dataset.id!, item]));
     const ids = [...new Set([...wanted, ...existing.map(item => item.dataset.id!)])].filter(id => by_id.has(id));
     if (existing.every((item, index) => item.dataset.id === ids[index])) return;
-    const before = new Map(existing.map(item => [item, item.getBoundingClientRect().top])); cancel_animations();
+    const motion = animate && !reduced_motion.matches;
+    const before = motion && !dropped ? existing.map(item => item.getBoundingClientRect().top) : [];
+    cancel_animations();
     // Use the original position as a placeholder, only swap the slots of the functional items, and keep other buttons in their original positions.
-    const slots = existing.map(item => { const slot = document.createComment("activity-slot"); item.before(slot); return slot; });
-    slots.forEach((slot, index) => { slot.before(by_id.get(ids[index])!); slot.remove(); });
-    if (animate && !reduced_motion.matches) for (const item of existing) {
-      const delta = before.get(item)! - item.getBoundingClientRect().top;
-      if (Math.abs(delta) < 1) continue;
-      const animation = item.animate([{transform: `translateY(${delta}px)`}, {transform: "translateY(0)"}], {duration: 180, easing: "cubic-bezier(.2, 0, 0, 1)"});
+    const slots = existing.map((item, index) => {
+      if (item.dataset.id === ids[index]) return;
+      const slot = document.createComment("activity-slot");
+      item.before(slot);
+      return slot;
+    });
+    slots.forEach((slot, index) => { if (slot) slot.replaceWith(by_id.get(ids[index])!); });
+    if (!motion) return;
+    // A moving hit box can intercept the user's next click before the pointer reaches the new slot.
+    // Keep pointer drops in their final positions and preserve sliding for keyboard and menu commands.
+    const offsets = before.map((top, index) => top - existing[index].getBoundingClientRect().top);
+    for (const [index, item] of existing.entries()) {
+      if (item === dropped || (dropped ? !slots[index] : Math.abs(offsets[index]) < 1)) continue;
+      const frames = dropped ? [{opacity: .45}, {opacity: 1}]
+        : [{transform: `translateY(${offsets[index]}px)`}, {transform: "translateY(0)"}];
+      const animation = item.animate(frames, {duration: 180, easing: "cubic-bezier(.2, 0, 0, 1)"});
       animations.set(item, animation); animation.onfinish = () => { if (animations.get(item) === animation) animations.delete(item); };
     }
   };
@@ -65,7 +78,7 @@ export function install_workspace_activity(options: workspace_activity_options):
     const state = options.read_state();
     for(const item of ribbon.querySelectorAll<HTMLElement>(":scope > .group > .typ-ribbon-item[data-id]")){
       if(!interaction_nodes.has(item))interaction_nodes.set(item,item.getAttribute("data-workspace-interaction"));
-      item.dataset.workspaceInteraction="activity";
+      if(item.dataset.workspaceInteraction!=="activity")item.dataset.workspaceInteraction="activity";
     }
     for (const item of items()) {
       if (!originals.has(item)) {
@@ -85,7 +98,10 @@ export function install_workspace_activity(options: workspace_activity_options):
     if (!drag) reorder([...stored_order, ...default_order], false);
     if (ribbon.dataset.workspaceActivity !== "ready") ribbon.dataset.workspaceActivity = "ready";
   };
-  const schedule = () => { if (!disposed && !scheduled) scheduled = requestAnimationFrame(() => { scheduled = 0; refresh(); }); };
+  const schedule = () => {
+    drag?.invalidate();
+    if (!disposed && !scheduled) scheduled = requestAnimationFrame(() => { scheduled = 0; refresh(); });
+  };
   const close_menu = (restore_focus = false) => {
     const owned=menu_layer?.owns_focus();menu_layer?.dispose();menu_layer=undefined;menu?.remove(); menu = undefined;
     if (restore_focus && owned && menu_owner?.isConnected) menu_owner.focus({preventScroll: true});
@@ -124,46 +140,83 @@ export function install_workspace_activity(options: workspace_activity_options):
     if (event.button !== 0 || !event.isPrimary) return;
     const item = item_at(event.target); if (!item) return;
     drag?.session?.cancel('replaced'); cancel_animations(); item.focus({preventScroll:true});
-    const transaction:{item:HTMLElement;order:string[];session?:pointer_drag_session}={item,order:order()};drag=transaction;
-    let pending_order=transaction.order,last_target:HTMLElement|undefined,last_before=true;
-    const update_target=(state:pointer_drag_state)=>{
-        const group=top_group();if(!group)return;
-        const bounds=group.getBoundingClientRect();
-        if(state.client_x<bounds.left||state.client_x>bounds.right||state.client_y<bounds.top||state.client_y>bounds.bottom){marker.hide();transaction.session?.set_drop_effect('none');return;}
-        transaction.session?.set_drop_effect('move');
-        const other=items().filter(node=>node!==item);
-        const target=other.find(node=>state.client_y<node.getBoundingClientRect().bottom)||other[other.length-1];
-        if(!target){marker.hide();return;}
-        const box=target.getBoundingClientRect(),position=(state.client_y-box.top)/box.height;
-        // Fixed VS Code compositeBarActions.ts: 40%/60% retains the central hysteresis band, avoiding jitter in the landing line.
-        const before=position<=.4?true:position>=.6?false:last_target===target?last_before:position<=.5;
-        last_target=target;last_before=before;
-        const index=other.indexOf(target)+(before?0:1);pending_order=other.map(node=>node.dataset.id!);pending_order.splice(index,0,item.dataset.id!);
-        marker.show({left:bounds.left,top:before?box.top:box.bottom-2,width:bounds.width,height:2});
+    const group = item.parentElement!;
+    let resize: ResizeObserver | undefined;
+    const measure = () => {
+      const other = items().filter(node => node !== item);
+      const slots = other.map((node, index) => ({node, index, box: node.getBoundingClientRect()}))
+        .filter(({box}) => box.height > 0 && box.width > 0);
+      // Include fixed spacers. Re-observing existing nodes does not reset their size observations.
+      for (const child of group.children) resize?.observe(child);
+      return {bounds: group.getBoundingClientRect(), other, slots};
+    };
+    let geometry: ReturnType<typeof measure> | undefined;
+    const invalidate = () => { geometry = undefined; };
+    const on_scroll = (event: Event) => {
+      if (event.target instanceof Node && event.target.contains(group)) invalidate();
+    };
+    const transaction: activity_drag = {invalidate};
+    drag = transaction;
+    let last_target: HTMLElement | undefined, last_before = true, marker_visible = false;
+    const locate = (state: pointer_drag_state, release: boolean) => {
+      if (item.parentElement !== group || !ribbon.contains(group)) return;
+      // Always check the final layout even if an observer has not run since the last move.
+      const changed = release || !geometry;
+      if (release || !geometry) geometry = measure();
+      const {bounds, slots, other} = geometry;
+      if (state.client_x < bounds.left || state.client_x > bounds.right || state.client_y < bounds.top || state.client_y > bounds.bottom) return;
+      const target = slots.find(slot => state.client_y < slot.box.bottom) || slots[slots.length - 1];
+      if (!target) return;
+      const {box, node, index} = target;
+      const position = (state.client_y - box.top) / box.height;
+      // Fixed VS Code compositeBarActions.ts: preserve the 40%/60% hysteresis around the midpoint.
+      const before = position <= .4 ? true : position >= .6 ? false : last_target === node ? last_before : position <= .5;
+      if (release) {
+        const ids = other.map(candidate => candidate.dataset.id!);
+        ids.splice(index + (before ? 0 : 1), 0, item.dataset.id!);
+        reorder(ids, true, item);
+        persist();
+      } else if (!marker_visible || changed || node !== last_target || before !== last_before) {
+        marker.show({left: bounds.left, top: before ? box.top : box.bottom - 2, width: bounds.width, height: 2});
+        marker_visible = true;
+        last_target = node;
+        last_before = before;
+      }
+      return true;
     };
     transaction.session=start_pointer_drag(event,{
-      source:item,
-      on_start(){item.classList.add("workspace-activity-dragging");ribbon.dataset.activityDragging="true";},
-      on_move:update_target,
-      on_drop(state){
-        update_target(state);
-        const bounds=top_group()?.getBoundingClientRect();
-        if(bounds&&state.client_x>=bounds.left&&state.client_x<=bounds.right&&state.client_y>=bounds.top&&state.client_y<=bounds.bottom){reorder(pending_order,true);persist();}
+      source: item, coordinate_only: true,
+      on_start(){
+        item.classList.add("workspace-activity-dragging");ribbon.dataset.activityDragging="true";
+        resize = new ResizeObserver(invalidate);
+        resize.observe(group);
+        window.addEventListener("resize", invalidate);
+        window.addEventListener("scroll", on_scroll, true);
       },
-      on_cancel(){reorder(transaction.order,true);},
+      on_move(state){
+        const valid = locate(state, false);
+        transaction.session?.set_drop_effect(valid ? "move" : "none");
+        if (!valid && marker_visible) { marker.hide(); marker_visible = false; }
+      },
+      on_drop(state){ locate(state, true); },
       on_end(started){
-        if(started)suppress_click_until=performance.now()+400;
-        item.classList.remove("workspace-activity-dragging");marker.hide();delete ribbon.dataset.activityDragging;if(drag===transaction)drag=undefined;schedule();
+        if (drag === transaction) drag = undefined;
+        if (!started) return;
+        resize?.disconnect();
+        window.removeEventListener("resize", invalidate);
+        window.removeEventListener("scroll", on_scroll, true);
+        item.classList.remove("workspace-activity-dragging");
+        marker.hide();
+        delete ribbon.dataset.activityDragging;
+        schedule();
       }
     });
   };
   // The core's mousedown cannot start the second sorting; click is still switched by the core.
   const on_mouse_down = (event: MouseEvent) => { const item = item_at(event.target); if (item && event.button === 0) { event.preventDefault(); event.stopImmediatePropagation(); item.focus({preventScroll: true}); } };
   const on_cancel = () => { drag?.session?.cancel(); close_menu(); };
-  const on_click = (event: MouseEvent) => {
-    if (!item_at(event.target)) return;
-    if (performance.now() < suppress_click_until) { suppress_click_until = 0; event.preventDefault(); event.stopImmediatePropagation(); } else schedule();
-  };
+  // The shared session already consumes the trailing click and releases on a new pointerdown.
+  const on_click = (event: MouseEvent) => { if (item_at(event.target)) schedule(); };
   const on_key_down = (event: KeyboardEvent) => {
     const item = item_at(event.target); if (!item || event.target !== item) return;
     if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) { event.preventDefault(); event.stopImmediatePropagation(); const box = item.getBoundingClientRect(); show_menu(item, box.right, box.top); }

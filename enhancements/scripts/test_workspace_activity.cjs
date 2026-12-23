@@ -56,15 +56,69 @@ app.whenReady().then(async()=>{
   const outline_clicks=await evaluate('clicks');await click(item('core.outline'));assert.deepEqual(await evaluate('selected()'),[]);await click(item('core.outline'));assert.deepEqual(await evaluate('selected()'),['core.outline']);assert.equal(await evaluate('clicks'),outline_clicks+2);assert.equal(await evaluate('native_outline_icon.parentElement.firstElementChild===native_outline_icon'),true,'native Outline click handler and icon survive selection toggles');
   await evaluate('state.active_id="linux_note:source_control";state.sidebar_visible=true;activity.refresh();document.querySelector("[data-id=\\"core.search\\"]").classList.add("active")');await delay(100);assert.deepEqual(await evaluate('selected()'),['linux_note:source_control']);assert.equal(await evaluate('ribbon.querySelectorAll(".top .active").length'),1);
   const before_drag=await evaluate('clicks');const start=await point(item('linux_note:source_control'));const destination=await point(item('core.file-explorer'));
-  test_window.webContents.sendInputEvent({type:'mouseDown',...start,button:'left',clickCount:1});await delay(30);test_window.webContents.sendInputEvent({type:'mouseMove',x:start.x,y:destination.y-15,button:'left',modifiers:['leftButtonDown']});await delay(35);
+  await evaluate(`document.addEventListener('pointerdown',event=>window.press=event,{capture:true,once:true})`);
+  test_window.webContents.sendInputEvent({type:'mouseDown',...start,button:'left',clickCount:1});await delay(30);
+  test_window.webContents.sendInputEvent({type:'mouseMove',x:start.x,y:start.y-5,button:'left',modifiers:['leftButtonDown']});await delay(35);
+  assert.equal(await evaluate('!!document.querySelector("[data-workspace-drag-preview]")'),false,'5px movement remains a click');
+  test_window.webContents.sendInputEvent({type:'mouseMove',x:start.x,y:destination.y-15,button:'left',modifiers:['leftButtonDown']});await delay(35);
   assert(await evaluate('ribbon.dataset.activityDragging === "true"'));assert.deepEqual(await evaluate('order()'),await evaluate('ids'),'hold shows feedback without mutating the persisted order');assert(await evaluate('!!document.querySelector("[data-workspace-drag-preview] svg")&&!!document.querySelector("[data-workspace-drop-marker]")&&!document.querySelector("[data-workspace-drag-preview] [data-id]")'));
-  test_window.webContents.sendInputEvent({type:'mouseUp',x:start.x,y:destination.y-15,button:'left',clickCount:1});await delay(25);const moving_animations=await evaluate('[...ribbon.querySelectorAll(".workspace-activity-item")].reduce((count,node)=>count+node.getAnimations().length,0)');assert(moving_animations>0);await delay(220);
-  const reordered=['linux_note:source_control','core.file-explorer','core.search','core.outline'];assert.deepEqual(await evaluate('order()'),reordered);assert.equal(await evaluate('clicks'),before_drag);assert.equal(await evaluate('legacy_down'),0);assert.equal(await evaluate('[...ribbon.querySelector(".top").children].indexOf(document.querySelector("[data-fixed=top]"))'),2);assert.deepEqual(await evaluate('[...ribbon.querySelector(".bottom").children].map(node=>node.dataset.id)'),['core.settings','linux_note:terminal']);
+  // Feed deterministic bursts into the real captured session. OS mouse events can coalesce between frames.
+  const drag_metrics=await evaluate(`(async()=>{
+    const preview=document.querySelector('[data-workspace-drag-preview]'),marker=document.querySelector('[data-workspace-drop-marker]');
+    const origin=ribbon.querySelector('[data-workspace-drag-source]').getBoundingClientRect();
+    const move=(y,x=press.clientX)=>document.dispatchEvent(new PointerEvent('pointermove',{pointerId:press.pointerId,clientX:x,clientY:y,buttons:1,isPrimary:true,cancelable:true}));
+    const line=()=>parseFloat(marker.style.top);
+    const rect=Element.prototype.getBoundingClientRect,hit=document.elementFromPoint;
+    const effects=new MutationObserver(()=>{});
+    let reads=0,hits=0,stale=0;
+    move(10);
+    effects.observe(preview,{attributes:true,attributeFilter:['data-workspace-drop-effect']});
+    Element.prototype.getBoundingClientRect=function(){if(ribbon.contains(this))reads++;return rect.call(this)};
+    document.elementFromPoint=function(...args){hits++;return hit.apply(this,args)};
+    const bursts=[];
+    try{
+      for(const count of [20,100,1000]){
+        for(let i=0;i<count;i++){
+          const y=8+i%9,x=press.clientX+i%3;
+          move(y,x);
+          const matrix=new DOMMatrixReadOnly(preview.style.transform);
+          if(matrix.m41!==origin.left+x-press.clientX||matrix.m42!==origin.top+y-press.clientY)stale++;
+        }
+        bursts.push({count,reads,hits,stale,effects:effects.takeRecords().length});
+      }
+    }finally{
+      Element.prototype.getBoundingClientRect=rect;document.elementFromPoint=hit;effects.disconnect();
+    }
+    const hysteresis=[25,30,23,18].map(y=>{move(y);return line()});
+    const spacer=ribbon.querySelector('[data-fixed=top]');
+    move(132);const original=line();
+    spacer.style.height='28px';
+    await new Promise(requestAnimationFrame);
+    move(132);const shifted=line();
+    spacer.style.height='';
+    move(10,120);
+    return {bursts,hysteresis,original,shifted,outside:marker.style.display==='none'&&preview.dataset.workspaceDropEffect==='none',
+      root:[document.documentElement.style.cursor,document.documentElement.style.userSelect]};
+  })()`);
+  assert.deepEqual(drag_metrics,{bursts:[20,100,1000].map(count=>({count,reads:0,hits:0,stale:0,effects:0})),hysteresis:[0,46,46,0],original:150,shifted:124,outside:true,root:['','']});
+  // The last movement was outside. Only the release coordinates should determine the commit.
+  test_window.webContents.sendInputEvent({type:'mouseUp',x:start.x,y:destination.y-15,button:'left',clickCount:1});await delay(25);
+  const moving_animations=await evaluate('[...ribbon.querySelectorAll(".workspace-activity-item")].reduce((count,node)=>count+node.getAnimations().length,0)');assert(moving_animations>0);
+  assert.equal(await evaluate('ribbon.querySelector(".workspace-activity-item").getBoundingClientRect().top'),0,'dropped icon stays at its destination while siblings animate');
+  assert.equal(await evaluate('clicks'),before_drag);
+  for(const type of ['mouseMove','mouseDown','mouseUp'])test_window.webContents.sendInputEvent({type,...destination,button:'left',clickCount:1});
+  await delay(220);
+  assert.equal(await evaluate('clicks'),before_drag+1,'an independent click immediately after release is delivered exactly once');
+  assert.deepEqual(await evaluate('selected()'),[],'the independent click hides the active sidebar');
+  const reordered=['linux_note:source_control','core.file-explorer','core.search','core.outline'];assert.deepEqual(await evaluate('order()'),reordered);assert.equal(await evaluate('legacy_down'),0);assert.equal(await evaluate('[...ribbon.querySelector(".top").children].indexOf(document.querySelector("[data-fixed=top]"))'),2);assert.deepEqual(await evaluate('[...ribbon.querySelector(".bottom").children].map(node=>node.dataset.id)'),['core.settings','linux_note:terminal']);
   assert.deepEqual(await evaluate('JSON.parse(localStorage.getItem("linux-note:workspace:activity-order:v1"))'),reordered);await capture('reordered');
   await click(item('linux_note:source_control'),'right');assert(await evaluate('document.querySelector("[data-activity-move=up]").disabled'));assert.equal(await evaluate('legacy_menu'),0);await capture('reorder_menu');await key('Enter');await delay(220);assert.deepEqual(await evaluate('order()'),['core.file-explorer','linux_note:source_control','core.search','core.outline']);
   await evaluate('activity.dispose();ribbon.querySelector(".top").replaceChildren(...original_children);void(activity=activity_qa.install_workspace_activity({ribbon,item_ids:ids,read_state:()=>state}))');assert.deepEqual(await evaluate('order()'),['core.file-explorer','linux_note:source_control','core.search','core.outline']);
   await evaluate('document.querySelector("[data-id=\\"core.search\\"]").focus()');await key('F10',['shift']);assert(await evaluate('!!document.querySelector(".workspace-activity-menu")'));await key('Escape');await key('Up',['alt']);await delay(220);assert.deepEqual(await evaluate('order()'),['core.file-explorer','core.search','linux_note:source_control','core.outline']);
   const saved_before_cancel=await evaluate('order()');const cancel_start=await point(item('core.outline'));const cancel_end=await point(item('core.file-explorer'));test_window.webContents.sendInputEvent({type:'mouseDown',...cancel_start,button:'left',clickCount:1});test_window.webContents.sendInputEvent({type:'mouseMove',x:cancel_start.x,y:cancel_end.y-15,button:'left',modifiers:['leftButtonDown']});await delay(35);await key('Escape');test_window.webContents.sendInputEvent({type:'mouseUp',x:cancel_start.x,y:cancel_end.y-15,button:'left',clickCount:1});await delay(220);assert.deepEqual(await evaluate('order()'),saved_before_cancel);assert.deepEqual(await evaluate('JSON.parse(localStorage.getItem("linux-note:workspace:activity-order:v1"))'),saved_before_cancel);
+  assert(await evaluate('!document.querySelector("[data-workspace-drag-preview],[data-workspace-drag-source],[data-activity-dragging]")&&document.querySelector("[data-workspace-drop-marker]").style.display==="none"'));
+  assert.equal(await evaluate('clicks'),before_drag+1,'Escape and release never activate a panel');
+  console.log(JSON.stringify({status:'PASS',checks:['same-event drag preview without repeated hit tests, slot reads or effect writes','40/60 hysteresis, changed spacer and final release coordinates','independent click after drop, Escape cleanup'],drag_metrics}));
   await test_window.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await wait('matchMedia("(prefers-reduced-motion: reduce)").matches');await evaluate('activity.move("core.search",-1)');
   const reduced_metrics=await evaluate('({animations:[...ribbon.querySelectorAll(".workspace-activity-item")].reduce((count,node)=>count+node.getAnimations().length,0),transition:getComputedStyle(ribbon.querySelector(".workspace-activity-item")).transitionDuration})');assert.equal(reduced_metrics.animations,0);assert.equal(reduced_metrics.transition,'0s');
   await click(item('core.settings'));assert.equal(await evaluate('fixed_clicks'),1);assert(!await evaluate('document.querySelector("[data-id=\\"core.settings\\"]").hasAttribute("data-activity-active")'));
