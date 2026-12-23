@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026122303,
+      "version": "2026.12.23.3",
+      "date": "2026-12-23",
+      "notes": [
+        "改善长篇 Markdown 中点击代码块、连续输入和滚动时的响应。减少重复的正文字号测量、全文扫描、屏幕外复制按钮定位和缩略图重绘。收起的长代码块按可见范围显示，展开时恢复全部行。"
+      ],
+      "notes_en": [
+        "Improved code block focus, typing and scrolling in long Markdown files by reducing font measurements, document scans, offscreen copy button positioning and minimap redraws. Collapsed blocks now render the visible lines with a buffer and show all lines again when expanded."
+      ]
+    },
+    {
       "sequence": 2026122302,
       "version": "2026.12.23.2",
       "date": "2026-12-23",

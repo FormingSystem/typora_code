@@ -169901,19 +169901,51 @@ https://creativecommons.org/licenses/by/4.0/
     document.body.append(layer);
     const controller = new AbortController(), { signal } = controller;
     const entries3 = /* @__PURE__ */ new Map();
+    const active2 = /* @__PURE__ */ new Map();
+    const compact_buttons = /* @__PURE__ */ new Map();
+    let intersection2;
     let disposed = false, frame3 = 0;
     const schedule = () => {
-      if (!disposed && !frame3) frame3 = requestAnimationFrame(update2);
+      if (!disposed && active2.size && !frame3) frame3 = requestAnimationFrame(update2);
     };
     const resize = new ResizeObserver(schedule);
+    const activate_layout = (button, entry) => {
+      if (active2.has(button)) return;
+      active2.set(button, entry);
+      resize.observe(entry.options.source);
+      resize.observe(entry.toolbar);
+      schedule();
+    };
+    const stop_layout = (button, entry) => {
+      if (!active2.delete(button)) return;
+      resize.unobserve(entry.options.source);
+      resize.unobserve(entry.toolbar);
+    };
+    const on_intersection = (records) => {
+      if (disposed) return;
+      for (const record of records) {
+        const button = compact_buttons.get(record.target);
+        if (!button) continue;
+        const entry = entries3.get(button);
+        if (!entry) continue;
+        if (record.isIntersecting) activate_layout(button, entry);
+        else if (active2.has(button)) {
+          stop_layout(button, entry);
+          if (!button.hidden) button.hidden = true;
+          entry.toolbar.classList.toggle("is-offscreen", true);
+        }
+      }
+    };
     function update2() {
       frame3 = 0;
-      if (disposed) return;
-      for (const [button, entry] of entries3) {
+      if (disposed || !active2.size) return;
+      const viewports = /* @__PURE__ */ new Map();
+      const copy_updates = [];
+      for (const [button, entry] of active2) {
         entry.options.refresh_controls?.();
         const { source, bounds } = entry.options, rect = bounds ? bounds() ?? new DOMRectReadOnly() : source.getBoundingClientRect(), width2 = rect.width;
         const enabled = entry.enabled && source.isConnected && width2 >= (entry.options.controls ? 1 : 48) && rect.height > 0;
-        button.classList.toggle("is-small", !!entry.options.controls || width2 < 160);
+        if (!entry.options.compact) button.classList.toggle("is-small", !!entry.options.controls || width2 < 160);
         let left = 0, right = innerWidth, top = 0, bottom = innerHeight, shown = enabled;
         for (let node = source; shown && node; node = parent_element2(node)) {
           const computed = getComputedStyle(node);
@@ -169936,30 +169968,47 @@ https://creativecommons.org/licenses/by/4.0/
             }
           }
           if (node instanceof HTMLElement && node.tagName === "CONTENT") {
-            const bounds2 = reading_viewport_bounds(node);
-            left = Math.max(left, bounds2.left);
-            right = Math.min(right, bounds2.right);
-            top = Math.max(top, bounds2.top);
-            bottom = Math.min(bottom, bounds2.bottom);
+            let viewport = viewports.get(node);
+            if (!viewport) {
+              viewport = reading_viewport_bounds(node);
+              viewports.set(node, viewport);
+            }
+            left = Math.max(left, viewport.left);
+            right = Math.min(right, viewport.right);
+            top = Math.max(top, viewport.top);
+            bottom = Math.min(bottom, viewport.bottom);
           }
         }
         const x = Math.max(left, rect.left), end = Math.min(right, rect.right);
         const controls = entry.options.controls;
         const preferred = controls ? 56 : button.offsetWidth + 16;
         const entry_width = Math.min(Math.max(0, controls ? right - left : end - x), preferred);
-        entry.toolbar.style.width = "".concat(entry_width, "px");
+        if (!entry.options.compact) entry.toolbar.style.width = "".concat(entry_width, "px");
         const height = entry.toolbar.offsetHeight;
         const entry_top = entry.anchor ? Math.max(top, Math.min(entry.anchor.top, bottom - height)) : entry.options.compact ? rect.top + 4 : Math.max(controls ? top : -Infinity, rect.top - height);
         const entry_left = entry.anchor ? Math.max(left, Math.min(entry.anchor.left, right - entry_width)) : Math.max(left, end - entry_width);
         shown = shown && rect.bottom > top && rect.top < bottom && entry_top >= top && entry_top + height <= bottom && end - x >= (controls ? 1 : 48);
-        button.hidden = !shown;
-        entry.toolbar.classList.toggle("is-offscreen", !shown);
-        if (!shown) {
-          entry.anchor = void 0;
-          entry.close_controls?.();
+        const place = () => {
+          const hidden = !shown;
+          if (button.hidden !== hidden) button.hidden = hidden;
+          entry.toolbar.classList.toggle("is-offscreen", hidden);
+          if (!shown) {
+            entry.anchor = void 0;
+            entry.close_controls?.();
+          }
+          const style2 = entry.toolbar.style;
+          if (style2.left !== "".concat(entry_left, "px")) style2.left = "".concat(entry_left, "px");
+          if (style2.top !== "".concat(entry_top, "px")) style2.top = "".concat(entry_top, "px");
+        };
+        if (entry.options.compact) {
+          copy_updates.push(() => {
+            button.classList.toggle("is-small", width2 < 160);
+            if (entry.toolbar.style.width !== "".concat(entry_width, "px")) entry.toolbar.style.width = "".concat(entry_width, "px");
+            place();
+          });
+          continue;
         }
-        entry.toolbar.style.left = "".concat(entry_left, "px");
-        entry.toolbar.style.top = "".concat(entry_top, "px");
+        place();
         if (entry.panel && !entry.panel.hidden) {
           const panel = entry.panel;
           panel.style.width = "".concat(Math.min(340, right - left), "px");
@@ -169969,21 +170018,22 @@ https://creativecommons.org/licenses/by/4.0/
           panel.style.top = "".concat(entry_top + height + panel_height <= bottom ? height : Math.max(top - entry_top, -panel_height), "px");
         }
       }
+      for (const apply4 of copy_updates) apply4();
     }
     const observer3 = new MutationObserver((changes) => {
-      if (changes.some((change) => !(change.target instanceof Element && change.target.closest(".reading-media-entries,.reading-media-viewer")))) schedule();
+      if (active2.size && changes.some((change) => !(change.target instanceof Element && change.target.closest(".reading-media-entries,.reading-media-viewer")))) schedule();
     });
     observer3.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
     if (root.getRootNode() instanceof ShadowRoot) observer3.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
     const interacting = (entry) => entry.toolbar.matches(":hover") || entry.toolbar.contains(document.activeElement);
     const scroll = (event) => {
-      for (const entry of entries3.values()) {
-        if (!interacting(entry) && event.target instanceof Node && event.target.contains(entry.options.source)) entry.anchor = void 0;
+      for (const entry of active2.values()) {
+        if (entry.anchor && !interacting(entry) && event.target instanceof Node && event.target.contains(entry.options.source)) entry.anchor = void 0;
       }
       schedule();
     };
     const release_scroll = () => {
-      for (const entry of entries3.values()) entry.anchor = void 0;
+      for (const entry of active2.values()) entry.anchor = void 0;
       schedule();
     };
     document.addEventListener("wheel", release_scroll, { capture: true, passive: true, signal });
@@ -170102,9 +170152,12 @@ https://creativecommons.org/licenses/by/4.0/
         for (const node of options2.bounds ? [toolbar] : [options2.host, toolbar]) for (const name of ["pointerenter", "pointerleave"]) node.addEventListener(name, reveal, { signal: entry_events.signal });
         if (!options2.bounds && options2.host.matches(":hover")) toolbar.classList.add("is-revealed");
         entries3.set(button, state);
-        resize.observe(options2.source);
-        resize.observe(toolbar);
-        schedule();
+        if (options2.compact) {
+          toolbar.classList.add("is-offscreen");
+          compact_buttons.set(options2.source, button);
+          intersection2 ??= new IntersectionObserver(on_intersection);
+          intersection2.observe(options2.source);
+        } else activate_layout(button, state);
         let removed = false;
         return { button, source: options2.source, reveal(value) {
           toolbar.classList.toggle("is-revealed", value);
@@ -170120,9 +170173,12 @@ https://creativecommons.org/licenses/by/4.0/
           removed = true;
           state.close_controls?.();
           entry_events.abort();
+          if (options2.compact) {
+            intersection2?.unobserve(options2.source);
+            compact_buttons.delete(options2.source);
+          }
           entries3.delete(button);
-          resize.unobserve(options2.source);
-          resize.unobserve(toolbar);
+          stop_layout(button, state);
           toolbar.remove();
         } };
       },
@@ -170132,12 +170188,15 @@ https://creativecommons.org/licenses/by/4.0/
         controller.abort();
         cancelAnimationFrame(frame3);
         observer3.disconnect();
+        intersection2?.disconnect();
         resize.disconnect();
         for (const entry of entries3.values()) {
           entry.close_controls?.();
           entry.events.abort();
         }
         entries3.clear();
+        active2.clear();
+        compact_buttons.clear();
         layer.remove();
         interaction.remove();
         style.remove();
@@ -170648,11 +170707,18 @@ https://creativecommons.org/licenses/by/4.0/
     const owners4 = role === "palette" ? palette_listeners : listeners2;
     owners4.add(listener);
     if (!observer) {
+      const classes = new Map([document.documentElement, document.body].map((element) => [element, element.className]));
       const styles2 = new Map([document.documentElement, document.body].map((element) => [element, theme_style(element)]));
       observer = new MutationObserver((records) => {
         let changed2 = false;
         for (const record of records) {
-          if (record.type === "attributes" && record.attributeName === "style" && styles2.has(record.target)) {
+          if (record.attributeName === "class" && classes.has(record.target)) {
+            const element = record.target;
+            if (classes.get(element) !== element.className) {
+              classes.set(element, element.className);
+              changed2 = true;
+            }
+          } else if (record.type === "attributes" && record.attributeName === "style" && styles2.has(record.target)) {
             const element = record.target, signature = theme_style(element);
             if (styles2.get(element) !== signature) {
               styles2.set(element, signature);
@@ -215191,11 +215257,24 @@ https://creativecommons.org/licenses/by/4.0/
     const invalidate2 = () => {
       dirty = true;
     };
-    const content_changed = () => {
-      content_revision = {};
-      invalidate2();
+    const changed_blocks = /* @__PURE__ */ new Set();
+    const measured_blocks = /* @__PURE__ */ new Map();
+    const collect_changes = (records) => {
+      for (const record of records) {
+        const target = record.target instanceof Element ? record.target : record.target.parentElement;
+        let block3 = target?.closest(".CodeMirror")?.closest("pre.md-fences");
+        while (block3 && block3.parentElement !== root) block3 = block3.parentElement;
+        if (!block3) {
+          if (!root.contains(record.target)) continue;
+          content_revision = {};
+          changed_blocks.clear();
+          invalidate2();
+          return;
+        }
+        if (!dirty) changed_blocks.add(block3);
+      }
     };
-    const mutation = new MutationObserver(content_changed);
+    const mutation = new MutationObserver(collect_changes);
     mutation.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
     const pending = /* @__PURE__ */ new Map();
     let observed_width, settle_frame = 0;
@@ -215230,11 +215309,11 @@ https://creativecommons.org/licenses/by/4.0/
         return true;
       },
       revision() {
-        if (mutation.takeRecords().length) content_changed();
+        collect_changes(mutation.takeRecords());
         return content_revision;
       },
       read(selector2 = "") {
-        if (mutation.takeRecords().length) content_changed();
+        collect_changes(mutation.takeRecords());
         if (styles2.takeRecords().length) dirty = true;
         const box = root.getBoundingClientRect();
         if (dirty || width2 !== box.width || height !== box.height) {
@@ -215242,7 +215321,18 @@ https://creativecommons.org/licenses/by/4.0/
           width2 = box.width;
           height = box.height;
           projections.clear();
+          measured_blocks.clear();
+        } else {
+          for (const node of changed_blocks) {
+            const previous = measured_blocks.get(node);
+            const rect = node.getBoundingClientRect(), top = rect.top - box.top, bottom = rect.bottom - box.top;
+            if (previous && previous.top === top && previous.bottom === bottom) continue;
+            projections.clear();
+            if (previous) measured_blocks.clear();
+            measured_blocks.set(node, { node, top, bottom });
+          }
         }
+        changed_blocks.clear();
         let projection = projections.get(selector2);
         if (!projection) {
           const items = [];
@@ -215254,7 +215344,9 @@ https://creativecommons.org/licenses/by/4.0/
             const bottom = rect.bottom - box.top;
             if (bottom < previous) ordered = false;
             previous = bottom;
-            items.push({ node, top: rect.top - box.top, bottom });
+            const item = { node, top: rect.top - box.top, bottom };
+            items.push(item);
+            if (!selector2) measured_blocks.set(node, item);
           }
           projection = { items, ordered };
           projections.set(selector2, projection);
@@ -215271,6 +215363,8 @@ https://creativecommons.org/licenses/by/4.0/
         document.fonts?.removeEventListener("loadingdone", invalidate2);
         document.head.removeEventListener("load", invalidate2, true);
         projections.clear();
+        changed_blocks.clear();
+        measured_blocks.clear();
       }
     };
   }
@@ -215504,38 +215598,53 @@ https://creativecommons.org/licenses/by/4.0/
     return fonts.get(root);
   }
   function bind_reading_font_zoom(scroller, root) {
-    const original = ["font-size", "line-height", "--reading-diagram-font-size"].map((name) => [name, root.style.getPropertyValue(name), root.style.getPropertyPriority(name)]);
-    const vectors = bind_reading_vector_size(root);
-    let base = 16, line = "normal", disposed = false, retained;
-    const restore = () => {
-      for (const [name, value, priority] of original) if (value) root.style.setProperty(name, value, priority);
+    const diagram = "--reading-diagram-font-size";
+    const snapshot = (name) => ({ name, value: root.style.getPropertyValue(name), priority: root.style.getPropertyPriority(name) });
+    const restore = ({ name, value, priority }) => {
+      if (root.style.getPropertyValue(name) === value && root.style.getPropertyPriority(name) === priority) return;
+      if (value) root.style.setProperty(name, value, priority);
       else root.style.removeProperty(name);
     };
+    const original_diagram = snapshot(diagram);
+    const vectors = bind_reading_vector_size(root);
+    let base = 16, line = "normal", disposed = false, retained;
+    let override;
+    const write_font = (size, height) => {
+      root.style.setProperty("font-size", size + "px", "important");
+      root.style.setProperty("line-height", height, "important");
+    };
     const apply4 = () => {
-      const size = content_font_size(base), height = line === "normal" ? line : String(Number.parseFloat(line) / base);
-      if (root.style.fontSize === size + "px" && root.style.lineHeight === height && root.style.getPropertyValue("--reading-diagram-font-size") === size + "px") {
-        retained = void 0;
-        return;
-      }
-      change_reading_geometry(scroller, root, () => {
-        root.style.setProperty("--reading-diagram-font-size", size + "px");
-        root.style.setProperty("font-size", size + "px", "important");
-        root.style.setProperty("line-height", height, "important");
+      const size = content_font_size(base), adjust = Math.abs(size - base) > Number.EPSILON * base;
+      const font_changed = adjust ? !override || override.size !== size || override.line !== line : !!override;
+      const diagram_size = (adjust ? size : base) + "px";
+      const diagram_changed = root.style.getPropertyValue(diagram) !== diagram_size;
+      const update_diagram = () => {
+        if (diagram_changed) root.style.setProperty(diagram, diagram_size);
+      };
+      if (font_changed) change_reading_geometry(scroller, root, () => {
+        if (adjust) {
+          const original = override?.original ?? [snapshot("font-size"), snapshot("line-height")];
+          override = { original, size, line };
+          write_font(size, line);
+        } else {
+          override?.original.forEach(restore);
+          override = void 0;
+        }
+        update_diagram();
       }, retained);
-      vectors.update();
+      else update_diagram();
+      if (font_changed || diagram_changed) vectors.update();
       retained = void 0;
     };
     const refresh = () => {
       if (disposed) return;
-      const current_font = root.style.getPropertyValue("font-size"), current_line = root.style.getPropertyValue("line-height");
-      restore();
-      const style = getComputedStyle(root), next = Number.parseFloat(style.fontSize) || 16, next_line = style.lineHeight || "normal";
+      override?.original.forEach(restore);
+      const style = getComputedStyle(root), next_line = style.lineHeight || "normal";
+      base = Number.parseFloat(style.fontSize) || 16;
       const typed = root.computedStyleMap?.().get("line-height");
-      fonts.set(root, { font: next, line: typed?.unit === "number" ? String(typed.value) : next_line });
-      if (current_font) root.style.setProperty("font-size", current_font, "important");
-      if (current_line) root.style.setProperty("line-height", current_line, "important");
-      base = next;
-      line = next_line;
+      fonts.set(root, { font: base, line: typed?.unit === "number" ? String(typed.value) : next_line });
+      line = next_line === "normal" ? next_line : String(Number.parseFloat(next_line) / base);
+      if (override) write_font(override.size, override.line);
       apply4();
     };
     const stop = observe_content_zoom(apply4, () => {
@@ -215548,7 +215657,8 @@ https://creativecommons.org/licenses/by/4.0/
       stop();
       theme2();
       fonts.delete(root);
-      restore();
+      override?.original.forEach(restore);
+      restore(original_diagram);
     } };
   }
 
@@ -227729,9 +227839,77 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/reading_code_geometry.ts
-  function bind_reading_code_geometry() {
+  var structure = ".md-fences,.CodeMirror,.md-diagram-panel-preview";
+  function fence_structure_changed(record) {
+    const target = record.target;
+    if (!(target instanceof Element)) return false;
+    if (target === document.documentElement) return true;
+    if (record.type === "attributes") {
+      if (record.attributeName === "lang") return target.matches(".md-fences") && target.getAttribute("lang") !== record.oldValue;
+      if (record.attributeName === "hidden") return target.matches(".md-diagram-panel-preview");
+      const previous = record.oldValue?.split(/\s+/u) ?? [];
+      return ["md-fences", "md-fences-math", "CodeMirror", "md-diagram-panel-preview"].some((name) => target.classList.contains(name) !== previous.includes(name));
+    }
+    if (target.closest(".CodeMirror")) return false;
+    if (target.closest(".md-diagram-panel-preview")) return true;
+    for (const nodes of [record.addedNodes, record.removedNodes]) {
+      for (const node of nodes) {
+        if (node instanceof Element && (node.matches(structure) || node.querySelector(structure))) return true;
+      }
+    }
+    return false;
+  }
+  function bind_reading_code_geometry(on_height_change, buffer_lines) {
     const entries3 = /* @__PURE__ */ new Map();
     const wrappers = /* @__PURE__ */ new Map();
+    const limited = /* @__PURE__ */ new WeakMap();
+    const work_budget = 6;
+    let printing = false, snapshots2 = 0;
+    const exporter = window.File?.editor?.export;
+    const export_html = exporter?.exportToHTML;
+    const sync_lines = (editor2, collapsed2) => {
+      if (!export_html || !editor2.setOption || !editor2.getOption || !buffer_lines || !Number.isFinite(buffer_lines)) return;
+      const margin = editor2.getOption("viewportMargin");
+      const limit = collapsed2 && !printing && !snapshots2;
+      if (limited.has(editor2)) {
+        if (limit && margin === buffer_lines) return;
+        const previous = limited.get(editor2);
+        limited.delete(editor2);
+        if (previous !== void 0 && editor2.getOption("workTime") === work_budget) editor2.setOption("workTime", previous);
+        if (margin === buffer_lines) editor2.setOption("viewportMargin", Infinity);
+      }
+      if (limit) {
+        if (margin !== Infinity) return;
+        const work = editor2.getOption("workTime");
+        const shorten = typeof work === "number" && work > work_budget;
+        limited.set(editor2, shorten ? work : void 0);
+        if (shorten) editor2.setOption("workTime", work_budget);
+        editor2.setOption("viewportMargin", buffer_lines);
+      }
+    };
+    const sync_fold = (fence) => {
+      const item = entries3.get(fence);
+      if (item) sync_lines(item.editor, fence.classList.contains("is-code-collapsed"));
+    };
+    const sync_all = () => {
+      for (const fence of entries3.keys()) if (fence.isConnected) sync_fold(fence);
+    };
+    const set_printing = (event) => {
+      printing = event.type === "beforeprint";
+      sync_all();
+    };
+    const snapshot = async function(...args) {
+      snapshots2++;
+      try {
+        if (snapshots2 === 1) sync_all();
+        return await export_html.apply(this, args);
+      } finally {
+        if (!--snapshots2) sync_all();
+      }
+    };
+    if (exporter && export_html) exporter.exportToHTML = snapshot;
+    window.addEventListener("beforeprint", set_printing);
+    window.addEventListener("afterprint", set_printing);
     const queued = /* @__PURE__ */ new Set();
     let frame3 = 0, disposed = false;
     const enqueue = (fence) => {
@@ -227759,19 +227937,23 @@ https://creativecommons.org/licenses/by/4.0/
         if (!entry) continue;
         const entered = record.isIntersecting && !entry.visible;
         entry.visible = record.isIntersecting;
-        if (entered) enqueue(fence);
+        if (entered && entry.pending) enqueue(fence);
       }
     });
     const resize = new ResizeObserver((records) => {
+      const changed2 = /* @__PURE__ */ new Set();
       for (const record of records) {
         const fence = wrappers.get(record.target), entry = fence && entries3.get(fence);
         if (!entry || !fence) continue;
+        if (record.contentRect.height > 0 || record.target === entry.sizer) changed2.add(fence);
+        if (record.target !== entry.wrapper) continue;
         const width2 = record.contentRect.width;
         if (width2 > 0 && (width2 !== entry.width || entry.pending)) {
           entry.width = width2;
           enqueue(fence);
         }
       }
+      if (changed2.size && !disposed) on_height_change?.([...changed2]);
     });
     const invalidate2 = () => {
       for (const fence of entries3.keys()) enqueue(fence);
@@ -227780,9 +227962,12 @@ https://creativecommons.org/licenses/by/4.0/
     window.addEventListener("resize", invalidate2, { passive: true });
     document.fonts?.addEventListener("loadingdone", invalidate2);
     const remove = (fence, entry) => {
+      if (entry.wrapper.isConnected) sync_lines(entry.editor, false);
       intersection2.unobserve(fence);
-      resize.unobserve(entry.wrapper);
-      wrappers.delete(entry.wrapper);
+      for (const node of [entry.wrapper, entry.sizer]) if (node) {
+        resize.unobserve(node);
+        wrappers.delete(node);
+      }
       entries3.delete(fence);
       queued.delete(fence);
     };
@@ -227798,12 +227983,17 @@ https://creativecommons.org/licenses/by/4.0/
           if (previous?.wrapper === wrapper && previous.editor === editor2) continue;
           if (previous) remove(fence, previous);
           if (!wrapper || !editor2?.refresh) continue;
-          entries3.set(fence, { wrapper, editor: editor2, visible: false, width: 0, pending: true });
-          wrappers.set(wrapper, fence);
+          const sizer = wrapper.querySelector(".CodeMirror-sizer");
+          entries3.set(fence, { wrapper, editor: editor2, sizer, visible: false, width: 0, pending: true });
           intersection2.observe(fence);
-          resize.observe(wrapper);
+          sync_fold(fence);
+          for (const node of [wrapper, sizer]) if (node) {
+            wrappers.set(node, fence);
+            resize.observe(node);
+          }
         }
       },
+      sync_fold,
       refresh: enqueue,
       dispose() {
         if (disposed) return;
@@ -227815,6 +228005,10 @@ https://creativecommons.org/licenses/by/4.0/
         intersection2.disconnect();
         resize.disconnect();
         queued.clear();
+        window.removeEventListener("beforeprint", set_printing);
+        window.removeEventListener("afterprint", set_printing);
+        if (exporter && export_html && exporter.exportToHTML === snapshot) exporter.exportToHTML = export_html;
+        for (const item of entries3.values()) if (item.wrapper.isConnected) sync_lines(item.editor, false);
         entries3.clear();
         wrappers.clear();
         window.removeEventListener("resize", invalidate2);
@@ -272737,6 +272931,17 @@ https://creativecommons.org/licenses/by/4.0/
     schema: 1,
     releases: [
       {
+        sequence: 2026122303,
+        version: "2026.12.23.3",
+        date: "2026-12-23",
+        notes: [
+          "\u6539\u5584\u957F\u7BC7 Markdown \u4E2D\u70B9\u51FB\u4EE3\u7801\u5757\u3001\u8FDE\u7EED\u8F93\u5165\u548C\u6EDA\u52A8\u65F6\u7684\u54CD\u5E94\u3002\u51CF\u5C11\u91CD\u590D\u7684\u6B63\u6587\u5B57\u53F7\u6D4B\u91CF\u3001\u5168\u6587\u626B\u63CF\u3001\u5C4F\u5E55\u5916\u590D\u5236\u6309\u94AE\u5B9A\u4F4D\u548C\u7F29\u7565\u56FE\u91CD\u7ED8\u3002\u6536\u8D77\u7684\u957F\u4EE3\u7801\u5757\u6309\u53EF\u89C1\u8303\u56F4\u663E\u793A\uFF0C\u5C55\u5F00\u65F6\u6062\u590D\u5168\u90E8\u884C\u3002"
+        ],
+        notes_en: [
+          "Improved code block focus, typing and scrolling in long Markdown files by reducing font measurements, document scans, offscreen copy button positioning and minimap redraws. Collapsed blocks now render the visible lines with a buffer and show all lines again when expanded."
+        ]
+      },
+      {
         sequence: 2026122302,
         version: "2026.12.23.2",
         date: "2026-12-23",
@@ -276763,12 +276968,17 @@ https://creativecommons.org/licenses/by/4.0/
       });
     };
     const native_tree = (state) => {
-      state.chain = [];
       const native = state.leaf.view?.isEditor?.();
       const host = window.File, host_file = host?.bundle?.filePath;
-      if (native && (!host_file || host.isFileLoading?.() || files2.path_api.relative(state.file, host_file) !== "")) return [];
+      if (native && (!host_file || host.isFileLoading?.() || files2.path_api.relative(state.file, host_file) !== "")) {
+        state.chain = [];
+        return [];
+      }
       const container = native ? document.querySelector("#write") : state.leaf.view?.containerEl;
-      if (!container || !native && !container.matches(".typ-markdown-view")) return [];
+      if (!container || !native && !container.matches(".typ-markdown-view")) {
+        state.chain = [];
+        return [];
+      }
       let tree = markdown_trees.get(state);
       if (tree?.root !== container) {
         tree?.lease.dispose();
@@ -289231,6 +289441,8 @@ https://creativecommons.org/licenses/by/4.0/
 
   // src/reading_minimap.ts
   var MINIMAP_WIDTH = 88;
+  var IGNORED_DECORATIONS = ".CodeMirror-measure,.CodeMirror-cursors";
+  var affects_minimap = (record) => !(record.target instanceof Element ? record.target : record.target.parentElement)?.closest(".linux-note-reading-minimap,".concat(IGNORED_DECORATIONS));
   var clamp2 = (value, low, high) => Math.max(low, Math.min(high, value));
   function visible2(element) {
     const bounds = element.getBoundingClientRect();
@@ -289288,7 +289500,7 @@ https://creativecommons.org/licenses/by/4.0/
     let active_rows;
     let dragging;
     const info = () => target.source?.getScrollInfo() ?? { top: target.scroller.scrollTop, height: target.scroller.scrollHeight, clientHeight: target.scroller.clientHeight };
-    const content_height = () => Math.min(rail_height, info().height * MINIMAP_WIDTH / Math.max(1, target.source ? target.root.clientWidth - 96 : target.root.clientWidth));
+    const content_height = (height) => Math.min(rail_height, height * MINIMAP_WIDTH / Math.max(1, target.source ? target.root.clientWidth - 96 : target.root.clientWidth));
     const scroll_to = (top) => {
       if (disposed) return;
       const state = info();
@@ -289300,12 +289512,13 @@ https://creativecommons.org/licenses/by/4.0/
     const update_viewport = () => {
       if (disposed) return;
       const state = info();
-      const height = content_height();
+      const height = content_height(state.height);
       const thumb_height = clamp2(height * state.clientHeight / Math.max(1, state.height), 12, height);
       const ratio = state.top / Math.max(1, state.height - state.clientHeight);
       viewport.style.height = "".concat(thumb_height, "px");
       viewport.style.transform = "translateY(".concat(ratio * (height - thumb_height), "px)");
-      rail.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+      const percent = String(Math.round(ratio * 100));
+      if (rail.getAttribute("aria-valuenow") !== percent) rail.setAttribute("aria-valuenow", percent);
     };
     const geometry_ready = () => !target.owner.closest(".typ-deactive") && visible2(target.owner) && visible2(target.root) && target.owner.clientWidth > MINIMAP_WIDTH && target.owner.clientHeight > 0 && !target.owner.getAnimations().some((animation) => animation instanceof CSSTransition && /^(?:width|height|left|right|top|bottom|inset|transform)$/u.test(animation.transitionProperty));
     const layout2 = () => {
@@ -289357,7 +289570,7 @@ https://creativecommons.org/licenses/by/4.0/
         yield;
       }
     }
-    function* rendered_rows(context, scale_x, scale_y) {
+    function* rendered_rows(context, scale_x, scale_y, slice) {
       context.save();
       context.scale(scale_x, scale_y);
       yield* media.draw(context);
@@ -289365,35 +289578,56 @@ https://creativecommons.org/licenses/by/4.0/
       const walker = document.createTreeWalker(target.root, NodeFilter.SHOW_TEXT);
       const range2 = document.createRange();
       context.scale(scale_x, scale_y);
+      const clip_for = (element, style) => {
+        if (element === target.root) return null;
+        const known = slice.clips.get(element);
+        if (known !== void 0) return known;
+        const outer = element.parentElement ? clip_for(element.parentElement) : null;
+        const computed = style ?? getComputedStyle(element);
+        const clips_x = /^(?:auto|scroll|hidden|clip)$/u.test(computed.overflowX);
+        const clips_y = /^(?:auto|scroll|hidden|clip)$/u.test(computed.overflowY);
+        let clip = outer;
+        if (clips_x || clips_y) {
+          const bounds = element.getBoundingClientRect();
+          clip = {
+            x: clips_x ? bounds.left + element.clientLeft - slice.left : 0,
+            y: clips_y ? bounds.top + element.clientTop - slice.top : 0,
+            width: clips_x ? element.clientWidth : target.root.scrollWidth,
+            height: clips_y ? element.clientHeight : target.scroller.scrollHeight,
+            outer
+          };
+        }
+        slice.clips.set(element, clip);
+        return clip;
+      };
+      let active_clip = null;
+      let font = "";
       try {
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           const parent = node.parentElement;
-          if (!parent || !node.textContent?.trim() || parent.closest("svg,script,style,button,textarea,.CodeMirror-linenumbers,.linux-note-code-toolbar")) continue;
+          if (!parent || !node.textContent?.trim() || parent.closest("svg,script,style,button,textarea,.CodeMirror-linenumbers,.linux-note-code-toolbar,".concat(IGNORED_DECORATIONS))) continue;
           range2.selectNodeContents(node);
           const boxes = Array.from(range2.getClientRects()).filter((box) => box.width > 0 && box.height > 0);
           if (!boxes.length) continue;
-          const root_bounds = target.root.getBoundingClientRect();
-          const scroller_top = target.scroller.getBoundingClientRect().top;
-          const scroll_top = target.scroller.scrollTop;
           const style = getComputedStyle(parent);
           if (style.visibility === "hidden" || style.display === "none") continue;
-          context.save();
-          for (let ancestor = parent; ancestor && ancestor !== target.root; ancestor = ancestor.parentElement) {
-            const ancestor_style = ancestor === parent ? style : getComputedStyle(ancestor);
-            const clips_x = /^(?:auto|scroll|hidden|clip)$/u.test(ancestor_style.overflowX);
-            const clips_y = /^(?:auto|scroll|hidden|clip)$/u.test(ancestor_style.overflowY);
-            if (!clips_x && !clips_y) continue;
-            const bounds = ancestor.getBoundingClientRect();
-            context.beginPath();
-            context.rect(
-              clips_x ? bounds.left + ancestor.clientLeft - root_bounds.left : 0,
-              clips_y ? bounds.top + ancestor.clientTop - scroller_top + scroll_top : 0,
-              clips_x ? ancestor.clientWidth : target.root.scrollWidth,
-              clips_y ? ancestor.clientHeight : target.scroller.scrollHeight
-            );
-            context.clip();
+          const clip = clip_for(parent, style);
+          if (clip !== active_clip) {
+            if (active_clip) context.restore();
+            active_clip = clip;
+            if (clip) context.save();
+            for (let area = clip; area; area = area.outer) {
+              context.beginPath();
+              context.rect(area.x, area.y, area.width, area.height);
+              context.clip();
+            }
+            font = "";
           }
-          context.font = "".concat(style.fontWeight, " ").concat(style.fontSize, " ").concat(style.fontFamily);
+          const next_font = "".concat(style.fontWeight, " ").concat(style.fontSize, " ").concat(style.fontFamily);
+          if (font !== next_font) {
+            context.font = next_font;
+            font = next_font;
+          }
           context.fillStyle = style.color;
           const text4 = /^pre/u.test(style.whiteSpace) ? node.textContent : node.textContent.replace(/\s+/gu, " ");
           let offset = 0;
@@ -289413,16 +289647,16 @@ https://creativecommons.org/licenses/by/4.0/
             draw_text(
               context,
               text4.slice(offset, offset + length),
-              box.left - root_bounds.left,
-              box.top - scroller_top + scroll_top + Number.parseFloat(style.fontSize) * 0.85,
+              box.left - slice.left,
+              box.top - slice.top + Number.parseFloat(style.fontSize) * 0.85,
               box.width
             );
             offset += length;
           }
-          context.restore();
           yield;
         }
       } finally {
+        if (active_clip) context.restore();
         range2.detach();
       }
     }
@@ -289454,7 +289688,9 @@ https://creativecommons.org/licenses/by/4.0/
       const state = info();
       const scale_x = MINIMAP_WIDTH / Math.max(1, target.source ? target.root.clientWidth - 96 : target.root.clientWidth);
       const scale_y = Math.min(scale_x, rail_height / Math.max(1, state.height));
-      const rows = target.source ? source_rows(context, scale_x, scale_y) : rendered_rows(context, scale_x, scale_y);
+      requested_signature = signature;
+      const slice = { left: 0, top: 0, clips: /* @__PURE__ */ new Map() };
+      const rows = target.source ? source_rows(context, scale_x, scale_y) : rendered_rows(context, scale_x, scale_y, slice);
       active_rows = rows;
       const advance = () => {
         if (disposed || token !== generation || !geometry_ready()) {
@@ -289469,6 +289705,11 @@ https://creativecommons.org/licenses/by/4.0/
           return;
         }
         const deadline = performance.now() + 6;
+        if (!target.source) {
+          slice.clips.clear();
+          slice.left = target.root.getBoundingClientRect().left;
+          slice.top = target.scroller.getBoundingClientRect().top - target.scroller.scrollTop;
+        }
         do {
           if (rows.next().done) {
             if (disposed || token !== generation) return;
@@ -289477,7 +289718,7 @@ https://creativecommons.org/licenses/by/4.0/
             layout2();
             if (signature !== render_signature()) {
               requested_signature = "";
-              schedule_render(false);
+              reconcile();
               return;
             }
             if (canvas.width !== back.width) canvas.width = back.width;
@@ -289516,15 +289757,30 @@ https://creativecommons.org/licenses/by/4.0/
       active_rows?.return(void 0);
       active_rows = void 0;
     };
-    const schedule_render = (content_changed) => {
+    const schedule_render = (signature) => {
+      cancel_render();
+      requested_signature = signature;
+      if (rail.dataset.updating !== "true") rail.dataset.updating = "true";
+      paint_timer = window.setTimeout(paint, 160);
+    };
+    const refresh = () => {
       if (disposed) return;
-      if (content_changed) content_revision += 1;
+      content_revision += 1;
+      if (paint_timer && rail.dataset.ready !== "true") {
+        requested_signature = "";
+        return;
+      }
+      schedule_render("");
+    };
+    const reconcile = () => {
+      if (disposed) return;
       if (!layout2()) {
         cancel_render();
         requested_signature = "";
         rail.dataset.updating = "false";
         return;
       }
+      if (paint_timer && !requested_signature) return;
       const signature = render_signature();
       if (signature === committed_signature && rail.dataset.ready === "true") {
         cancel_render();
@@ -289533,23 +289789,18 @@ https://creativecommons.org/licenses/by/4.0/
         return;
       }
       if (signature === requested_signature && (paint_timer || active_rows)) return;
-      cancel_render();
-      requested_signature = signature;
-      rail.dataset.updating = "true";
-      paint_timer = window.setTimeout(paint, 160);
+      schedule_render(signature);
     };
-    const refresh = () => schedule_render(true);
     const media = create_minimap_media(target.root, target.scroller, refresh);
     target.root.addEventListener("load", refresh, true);
-    const reconcile = () => schedule_render(false);
     const observer3 = new MutationObserver((records) => {
-      if (records.some((record) => !(record.target instanceof Element ? record.target : record.target.parentElement)?.closest(".linux-note-reading-minimap"))) refresh();
+      if (records.some(affects_minimap)) refresh();
     });
     if (!target.source) observer3.observe(target.root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["src", "srcset", "href", "d", "fill", "viewBox"] });
     const inner_scroll = (event) => {
-      if (event.target !== target.scroller) refresh();
+      if (event.target instanceof Element && event.target !== target.scroller && !event.target.closest(IGNORED_DECORATIONS)) refresh();
     };
-    target.root.addEventListener("scroll", inner_scroll, true);
+    if (!target.source) target.root.addEventListener("scroll", inner_scroll, true);
     const resize = new ResizeObserver(reconcile);
     resize.observe(target.owner);
     if (target.root !== target.owner) resize.observe(target.root);
@@ -289559,7 +289810,7 @@ https://creativecommons.org/licenses/by/4.0/
     const seek = (client_y, offset) => {
       const state = info();
       const thumb_height = viewport.getBoundingClientRect().height;
-      scroll_to((client_y - rail.getBoundingClientRect().top - offset) / Math.max(1, content_height() - thumb_height) * Math.max(0, state.height - state.clientHeight));
+      scroll_to((client_y - rail.getBoundingClientRect().top - offset) / Math.max(1, content_height(state.height) - thumb_height) * Math.max(0, state.height - state.clientHeight));
     };
     rail.addEventListener("pointerdown", (event) => {
       if (disposed || event.button !== 0) return;
@@ -289593,7 +289844,7 @@ https://creativecommons.org/licenses/by/4.0/
       event.stopPropagation();
       scroll_to(state.top + offsets[event.key]);
     });
-    schedule_render(false);
+    reconcile();
     return { target, reconcile, dispose() {
       if (disposed) return;
       disposed = true;
@@ -289643,7 +289894,7 @@ https://creativecommons.org/licenses/by/4.0/
       scan_timer2 = window.setTimeout(scan, 100);
     };
     const observer3 = new MutationObserver((records) => {
-      if (records.some((record) => !(record.target instanceof Element ? record.target : record.target.parentElement)?.closest(".linux-note-reading-minimap"))) schedule();
+      if (records.some(affects_minimap)) schedule();
     });
     observer3.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
     window.addEventListener("resize", schedule, { passive: true });
@@ -289963,7 +290214,7 @@ https://creativecommons.org/licenses/by/4.0/
   var graph_binding;
   var reading_binding;
   var grammar_loading;
-  var original_code_modes = /* @__PURE__ */ new Map();
+  var original_code_modes = /* @__PURE__ */ new WeakMap();
   var code_geometry;
   var code_fold_state = create_reading_code_fold_state();
   var code_copy;
@@ -290057,9 +290308,12 @@ https://creativecommons.org/licenses/by/4.0/
     for (const class_name of ["linux-note-code-collapsible", "is-code-collapsed", "is-code-expanded"]) {
       if (fence.classList.contains(class_name)) fence.classList.remove(class_name);
     }
-    fence.style.removeProperty("--linux-note-code-collapsed-height");
+    if (fence.style.getPropertyValue("--linux-note-code-collapsed-height")) fence.style.removeProperty("--linux-note-code-collapsed-height");
     fence.querySelector(":scope > .linux-note-code-toolbar")?.remove();
-    if (was_collapsible) code_geometry?.refresh(fence);
+    if (was_collapsible) {
+      code_geometry?.sync_fold(fence);
+      code_geometry?.refresh(fence);
+    }
   }
   function render_code_toggle(button, expanded2) {
     if (button.getAttribute("aria-expanded") === String(expanded2)) return;
@@ -290076,6 +290330,7 @@ https://creativecommons.org/licenses/by/4.0/
     }
     fence.classList.toggle("is-code-expanded", expanded2);
     fence.classList.toggle("is-code-collapsed", !expanded2);
+    code_geometry?.sync_fold(fence);
     render_code_toggle(button, expanded2);
     code_geometry?.refresh(fence);
   }
@@ -290109,17 +290364,19 @@ https://creativecommons.org/licenses/by/4.0/
       }
     };
   }
-  function ensure_code_collapse(fence_element) {
-    if (!(fence_element instanceof HTMLElement)) return;
-    const fence = fence_element;
-    const scroller = fence.querySelector(".CodeMirror-scroll");
-    const sizer = fence.querySelector(".CodeMirror-sizer");
-    if (!scroller || code_fence_is_diagram(fence)) {
-      remove_code_collapse(fence);
-      return;
-    }
+  function update_code_heights(fences3) {
+    if (!runtime_active || workspace_context_switching()) return;
     const maximum_height = collapsed_code_height();
-    const content_height = Math.max(scroller.scrollHeight, sizer?.scrollHeight ?? 0, sizer?.offsetHeight ?? 0);
+    const heights = fences3.map((fence) => {
+      if (!fence.isConnected || code_fence_is_diagram(fence)) return 0;
+      const scroller = fence.querySelector(".CodeMirror-scroll");
+      if (!scroller) return 0;
+      const sizer = fence.querySelector(".CodeMirror-sizer");
+      return Math.max(scroller.scrollHeight, sizer?.scrollHeight ?? 0, sizer?.offsetHeight ?? 0);
+    });
+    fences3.forEach((fence, index) => ensure_code_collapse(fence, heights[index], maximum_height));
+  }
+  function ensure_code_collapse(fence, content_height, maximum_height) {
     if (content_height <= maximum_height + CODE_COLLAPSE_TOLERANCE) {
       remove_code_collapse(fence);
       return;
@@ -290127,7 +290384,9 @@ https://creativecommons.org/licenses/by/4.0/
     if (!fence.classList.contains("linux-note-code-collapsible")) {
       fence.classList.add("linux-note-code-collapsible");
     }
-    fence.style.setProperty("--linux-note-code-collapsed-height", "".concat(maximum_height, "px"));
+    if (fence.style.getPropertyValue("--linux-note-code-collapsed-height") !== maximum_height + "px") {
+      fence.style.setProperty("--linux-note-code-collapsed-height", "".concat(maximum_height, "px"));
+    }
     let toolbar = fence.querySelector(":scope > .linux-note-code-toolbar");
     let button = toolbar?.querySelector(".linux-note-code-toggle");
     if (!toolbar || !button) {
@@ -290160,7 +290419,6 @@ https://creativecommons.org/licenses/by/4.0/
     if (!runtime_active) return;
     mermaid_theme?.reconcile();
     if (!reading_binding && document.documentElement.getAttribute("data-linux-note-workspace") !== "loading") reading_binding = runtime_lifetime.own(bind_reading_navigation());
-    document.querySelectorAll(".md-fences[lang]").forEach(apply_textmate_mode);
     const fences3 = [...document.querySelectorAll(".md-fences")];
     visual_code?.reconcile(fences3);
     code_geometry?.reconcile(fences3.filter((fence) => !code_fence_is_diagram(fence) || fence.classList.contains("visual-code-native")));
@@ -290182,8 +290440,9 @@ https://creativecommons.org/licenses/by/4.0/
         return [{ element, owner: native_owner, read_text: () => editor2.getValue() }];
       });
       code_fold_state.reconcile(entries3);
-      fences3.forEach(ensure_code_collapse);
+      update_code_heights(fences3);
     }
+    fences3.forEach(apply_textmate_mode);
     const diagram_containers = /* @__PURE__ */ new Set();
     document.querySelectorAll(".md-diagram-panel-preview").forEach((preview2) => {
       diagram_containers.add(mermaid_container_for_preview(preview2));
@@ -290367,7 +290626,7 @@ https://creativecommons.org/licenses/by/4.0/
         else delete code_mirror.modes[name];
       }
     });
-    code_geometry = bind_reading_code_geometry();
+    code_geometry = bind_reading_code_geometry(update_code_heights, code_mirror.defaults?.viewportMargin);
     runtime_lifetime.add(bind_reading_code_wheel());
     code_copy = bind_reading_code_copy(document.body, (text4) => {
       const files2 = get_workspace_files();
@@ -290377,12 +290636,20 @@ https://creativecommons.org/licenses/by/4.0/
     dispose_reading_action_events = bind_reading_action_events();
     const release_fold_checkpoint = get_workspace_app()?.workspace.on("file:will-open", () => code_fold_state.checkpoint());
     if (typeof release_fold_checkpoint === "function") lifetime.add(release_fold_checkpoint);
-    const clear_fold_state = () => code_fold_state.clear();
+    const release_open = get_workspace_app()?.workspace.on("file:open", schedule_scan);
+    if (typeof release_open === "function") lifetime.add(release_open);
+    const clear_fold_state = () => {
+      code_fold_state.clear();
+      schedule_scan();
+    };
     window.addEventListener("linux-note-workspace-context-changed", clear_fold_state);
     lifetime.add(() => window.removeEventListener("linux-note-workspace-context-changed", clear_fold_state));
     scan_document();
-    runtime_observer = new MutationObserver(schedule_scan);
-    runtime_observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "hidden", "lang"] });
+    runtime_observer = new MutationObserver((records) => {
+      if (!scan_timer && records.some(fence_structure_changed)) schedule_scan();
+    });
+    runtime_observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ["class", "hidden", "lang"] });
+    runtime_observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-linux-note-workspace"] });
     window.addEventListener("resize", schedule_scan, { passive: true });
     document.documentElement.setAttribute("data-linux-note-typora-enhancements", "ready");
   }
@@ -290432,7 +290699,10 @@ https://creativecommons.org/licenses/by/4.0/
     mermaid_entries = void 0;
     mermaid_buttons.clear();
     document.querySelectorAll(".linux-note-code-collapsible").forEach(remove_code_collapse);
-    for (const [editor2, mode] of original_code_modes) {
+    for (const fence of document.querySelectorAll(".md-fences")) {
+      const editor2 = code_mirror_for_fence(fence);
+      if (!editor2 || !original_code_modes.has(editor2)) continue;
+      const mode = original_code_modes.get(editor2);
       try {
         if (String(editor2.getOption("mode")).startsWith("linux-note-vscode-textmate-")) editor2.setOption("mode", mode);
         delete editor2.state.linux_note_textmate_language;
@@ -290440,7 +290710,7 @@ https://creativecommons.org/licenses/by/4.0/
         console.error("[Typora Code restore syntax]", error);
       }
     }
-    original_code_modes.clear();
+    original_code_modes = /* @__PURE__ */ new WeakMap();
     runtime_lifetime.dispose();
     graph_binding = void 0;
     reading_binding = void 0;
