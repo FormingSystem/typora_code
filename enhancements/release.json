@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026122304,
+      "version": "2026.12.23.4",
+      "date": "2026-12-23",
+      "notes": [
+        "改善长文编辑、切换视图和大批搜索结果的响应。修复引用定义导致标题定位偏移的问题。搜索结束后保留焦点，阻止旧结果误替换新查询的命中。"
+      ],
+      "notes_en": [
+        "Improved editing and view changes in long documents and navigation in large search results. Fixed heading jumps after reference definitions. Search keeps focus as results finish loading and blocks replacements from outdated queries."
+      ]
+    },
+    {
       "sequence": 2026122303,
       "version": "2026.12.23.3",
       "date": "2026-12-23",

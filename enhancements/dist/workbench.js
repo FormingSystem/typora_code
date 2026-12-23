@@ -3526,8 +3526,8 @@ https://creativecommons.org/licenses/by/4.0/
             this._size = 0;
             return;
           }
-          const listeners14 = this._listeners;
-          const index = listeners14.indexOf(listener);
+          const listeners13 = this._listeners;
+          const index = listeners13.indexOf(listener);
           if (index === -1) {
             console.log("disposed?", this._disposed);
             console.log("size?", this._size);
@@ -3535,13 +3535,13 @@ https://creativecommons.org/licenses/by/4.0/
             throw new Error("Attempted to dispose unknown listener");
           }
           this._size--;
-          listeners14[index] = void 0;
+          listeners13[index] = void 0;
           const adjustDeliveryQueue = this._deliveryQueue.current === this;
-          if (this._size * compactionThreshold <= listeners14.length) {
+          if (this._size * compactionThreshold <= listeners13.length) {
             let n2 = 0;
-            for (let i = 0; i < listeners14.length; i++) {
-              if (listeners14[i]) {
-                listeners14[n2++] = listeners14[i];
+            for (let i = 0; i < listeners13.length; i++) {
+              if (listeners13[i]) {
+                listeners13[n2++] = listeners13[i];
               } else if (adjustDeliveryQueue && n2 < this._deliveryQueue.end) {
                 this._deliveryQueue.end--;
                 if (n2 < this._deliveryQueue.i) {
@@ -3549,7 +3549,7 @@ https://creativecommons.org/licenses/by/4.0/
                 }
               }
             }
-            listeners14.length = n2;
+            listeners13.length = n2;
           }
         }
         _deliver(listener, value) {
@@ -3569,9 +3569,9 @@ https://creativecommons.org/licenses/by/4.0/
         }
         /** Delivers items in the queue. Assumes the queue is ready to go. */
         _deliverQueue(dq) {
-          const listeners14 = dq.current._listeners;
+          const listeners13 = dq.current._listeners;
           while (dq.i < dq.end) {
-            this._deliver(listeners14[dq.i++], dq.value);
+            this._deliver(listeners13[dq.i++], dq.value);
           }
           dq.reset();
         }
@@ -62037,9 +62037,9 @@ https://creativecommons.org/licenses/by/4.0/
           }
           const value = new ObjectCollectionBufferEntry(this.view, this._propertySpecsMap, this._dirtyTracker, this._entries.size, data);
           const removeFromEntries = this._entries.push(value);
-          const listeners14 = [];
-          listeners14.push(Event2.forward(value.onDidChange, this._onDidChange));
-          listeners14.push(value.onWillDispose(() => {
+          const listeners13 = [];
+          listeners13.push(Event2.forward(value.onDidChange, this._onDidChange));
+          listeners13.push(value.onWillDispose(() => {
             const deletedEntryIndex = value.i;
             removeFromEntries();
             this.view.set(this.view.subarray(deletedEntryIndex * this._entrySize + 2, this._entries.size * this._entrySize + 2), deletedEntryIndex * this._entrySize);
@@ -62049,7 +62049,7 @@ https://creativecommons.org/licenses/by/4.0/
               }
             }
             this._dirtyTracker.flag(deletedEntryIndex, (this._entries.size - deletedEntryIndex) * this._entrySize);
-            dispose(listeners14);
+            dispose(listeners13);
           }));
           return value;
         }
@@ -169914,16 +169914,16 @@ https://creativecommons.org/licenses/by/4.0/
     const compact_buttons = /* @__PURE__ */ new Map();
     let intersection2;
     let disposed = false, frame3 = 0;
-    const schedule = () => {
+    const schedule2 = () => {
       if (!disposed && active2.size && !frame3) frame3 = requestAnimationFrame(update2);
     };
-    const resize = new ResizeObserver(schedule);
+    const resize = new ResizeObserver(schedule2);
     const activate_layout = (button, entry) => {
       if (active2.has(button)) return;
       active2.set(button, entry);
       resize.observe(entry.options.source);
       resize.observe(entry.toolbar);
-      schedule();
+      schedule2();
     };
     const stop_layout = (button, entry) => {
       if (!active2.delete(button)) return;
@@ -170030,7 +170030,7 @@ https://creativecommons.org/licenses/by/4.0/
       for (const apply4 of copy_updates) apply4();
     }
     const observer3 = new MutationObserver((changes) => {
-      if (active2.size && changes.some((change) => !(change.target instanceof Element && change.target.closest(".reading-media-entries,.reading-media-viewer")))) schedule();
+      if (active2.size && changes.some((change) => !(change.target instanceof Element && change.target.closest(".reading-media-entries,.reading-media-viewer")))) schedule2();
     });
     observer3.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
     if (root.getRootNode() instanceof ShadowRoot) observer3.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
@@ -170039,16 +170039,16 @@ https://creativecommons.org/licenses/by/4.0/
       for (const entry of active2.values()) {
         if (entry.anchor && !interacting(entry) && event.target instanceof Node && event.target.contains(entry.options.source)) entry.anchor = void 0;
       }
-      schedule();
+      schedule2();
     };
     const release_scroll = () => {
       for (const entry of active2.values()) entry.anchor = void 0;
-      schedule();
+      schedule2();
     };
     document.addEventListener("wheel", release_scroll, { capture: true, passive: true, signal });
     document.addEventListener("scroll", scroll, { capture: true, passive: true, signal });
     if (root !== document.body) root.addEventListener("scroll", scroll, { capture: true, passive: true, signal });
-    window.addEventListener("resize", schedule, { passive: true, signal });
+    window.addEventListener("resize", schedule2, { passive: true, signal });
     const activate = (event) => {
       const control = event.composedPath().find((node) => node instanceof HTMLElement && node.closest(".reading-media-extra"));
       if (control && layer.contains(control)) return;
@@ -170103,7 +170103,7 @@ https://creativecommons.org/licenses/by/4.0/
             panel.hidden = true;
             more.setAttribute("aria-expanded", "false");
             toolbar.classList.remove("is-expanded");
-            schedule();
+            schedule2();
           };
           const more = workspace_button(options2.controls_label || workspace_text("image_layout_menu"), () => {
             if (!panel.hidden) {
@@ -170119,7 +170119,7 @@ https://creativecommons.org/licenses/by/4.0/
               if (reason === "escape") more.focus({ preventScroll: true });
             }, { window_blur: true });
             more.focus({ preventScroll: true });
-            schedule();
+            schedule2();
           }, "reading-media-open reading-image-more reading-media-extra");
           more.replaceChildren(git_icon("more"));
           more.setAttribute("aria-expanded", "false");
@@ -170134,7 +170134,7 @@ https://creativecommons.org/licenses/by/4.0/
           const release = () => {
             if (!toolbar.matches(":hover") && !toolbar.contains(document.activeElement)) {
               state.anchor = void 0;
-              schedule();
+              schedule2();
             }
           };
           toolbar.addEventListener("pointerenter", pin, { signal: entry_events.signal });
@@ -170145,7 +170145,7 @@ https://creativecommons.org/licenses/by/4.0/
           toolbar.addEventListener("focusout", (event) => {
             if (!(event.relatedTarget instanceof Node && toolbar.contains(event.relatedTarget)) && !toolbar.matches(":hover")) {
               state.anchor = void 0;
-              schedule();
+              schedule2();
             }
           }, { signal: entry_events.signal });
         }
@@ -170170,12 +170170,12 @@ https://creativecommons.org/licenses/by/4.0/
         let removed = false;
         return { button, source: options2.source, reveal(value) {
           toolbar.classList.toggle("is-revealed", value);
-        }, reposition: schedule, collapse() {
+        }, reposition: schedule2, collapse() {
           state.close_controls?.();
         }, set_enabled(value) {
           if (state.enabled !== value) {
             state.enabled = value;
-            schedule();
+            schedule2();
           }
         }, dispose() {
           if (removed) return;
@@ -170308,23 +170308,23 @@ https://creativecommons.org/licenses/by/4.0/
         emit();
       }
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!frame3) frame3 = requestAnimationFrame(() => {
         frame3 = 0;
         sync();
       });
     };
-    window.addEventListener("resize", schedule);
-    window.addEventListener("focus", schedule);
-    const observer3 = new MutationObserver(schedule), hint = document.querySelector("#zoom-hint-current");
+    window.addEventListener("resize", schedule2);
+    window.addEventListener("focus", schedule2);
+    const observer3 = new MutationObserver(schedule2), hint = document.querySelector("#zoom-hint-current");
     if (hint) observer3.observe(hint, { childList: true, subtree: true, characterData: true });
     return { sync, dispose() {
       if (disposed) return;
       disposed = true;
       cancelAnimationFrame(frame3);
       observer3.disconnect();
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("focus", schedule);
+      window.removeEventListener("resize", schedule2);
+      window.removeEventListener("focus", schedule2);
       if (!--owners) {
         reset_window = void 0;
         startup_factor = window_factor = 1;
@@ -170332,6 +170332,102 @@ https://creativecommons.org/licenses/by/4.0/
         emit();
       }
     } };
+  }
+
+  // src/workspace_theme.ts
+  function workspace_surface_background(element) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d");
+    if (!context) return [255, 255, 255];
+    const chain = [];
+    for (let node = element; node; node = node.parentElement) chain.unshift(node);
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, 1, 1);
+    for (const node of chain) {
+      context.fillStyle = getComputedStyle(node).backgroundColor;
+      context.fillRect(0, 0, 1, 1);
+    }
+    return Array.from(context.getImageData(0, 0, 1, 1).data).slice(0, 3);
+  }
+  var theme_group = () => ({ listeners: /* @__PURE__ */ new Set(), pending: /* @__PURE__ */ new Set() });
+  var palette = theme_group();
+  var consumers = theme_group();
+  var observer;
+  var frame = 0;
+  var theme_changed = false;
+  function workspace_theme_mode() {
+    const rgb = workspace_surface_background(document.body);
+    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 < 128 ? "dark" : "light";
+  }
+  var scheme = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : void 0;
+  var geometry_properties = /* @__PURE__ */ new Set(["--sidebar-width", "--typ-editor-top", "--typ-editor-left", "--typ-editor-width", "--typ-editor-height"]);
+  var theme_style = (element) => Array.from(element.style).filter((name) => !geometry_properties.has(name)).sort().map((name) => "".concat(name, ":").concat(element.style.getPropertyValue(name), ":").concat(element.style.getPropertyPriority(name))).join(";");
+  var schedule = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const batches = [palette, consumers].map((group) => {
+        const callbacks = [...theme_changed ? group.listeners : group.pending];
+        group.pending.clear();
+        return { group, callbacks };
+      });
+      theme_changed = false;
+      for (const { group, callbacks } of batches) for (const listener of callbacks) {
+        if (group.listeners.has(listener) && !group.pending.has(listener)) listener();
+      }
+    });
+  };
+  var update = () => {
+    theme_changed = true;
+    schedule();
+  };
+  function observe_workspace_theme(listener, role = "consumer") {
+    const owners4 = role === "palette" ? palette : consumers;
+    owners4.listeners.add(listener);
+    owners4.pending.add(listener);
+    if (!observer) {
+      const classes = new Map([document.documentElement, document.body].map((element) => [element, element.className]));
+      const styles2 = new Map([document.documentElement, document.body].map((element) => [element, theme_style(element)]));
+      observer = new MutationObserver((records) => {
+        let changed2 = false;
+        for (const record of records) {
+          if (record.attributeName === "class" && classes.has(record.target)) {
+            const element = record.target;
+            if (classes.get(element) !== element.className) {
+              classes.set(element, element.className);
+              changed2 = true;
+            }
+          } else if (record.type === "attributes" && record.attributeName === "style" && styles2.has(record.target)) {
+            const element = record.target, signature = theme_style(element);
+            if (styles2.get(element) !== signature) {
+              styles2.set(element, signature);
+              changed2 = true;
+            }
+          } else changed2 = true;
+        }
+        if (changed2) update();
+      });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
+      observer.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
+      observer.observe(document.head, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["href", "media", "disabled"] });
+      document.head.addEventListener("load", update, true);
+      scheme?.addEventListener("change", update);
+    }
+    schedule();
+    return () => {
+      owners4.listeners.delete(listener);
+      owners4.pending.delete(listener);
+      if (!consumers.listeners.size && !palette.listeners.size) {
+        observer?.disconnect();
+        observer = void 0;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        theme_changed = false;
+        document.head.removeEventListener("load", update, true);
+        scheme?.removeEventListener("change", update);
+      }
+    };
   }
 
   // src/reading_vector_size.ts
@@ -170355,34 +170451,72 @@ https://creativecommons.org/licenses/by/4.0/
   }
   function bind_reading_vector_size(root) {
     let frame3 = 0, disposed = false;
+    const selector2 = ".md-diagram-panel-preview svg,.lookup-diagram svg,:scope.lookup-diagram > svg";
+    let diagrams;
     const update2 = () => {
       frame3 = 0;
       if (disposed) return;
+      labels.disconnect();
+      diagrams ??= [...root.querySelectorAll(selector2)].filter((svg4) => !svg4.ownerSVGElement);
+      if (!diagrams.length) return;
       const font = reading_vector_font(root);
-      for (const svg4 of root.querySelectorAll(".md-diagram-panel-preview svg,.lookup-diagram svg,:scope.lookup-diagram > svg")) {
-        if (svg4.ownerSVGElement) continue;
+      for (const svg4 of diagrams) {
+        if (!root.contains(svg4)) continue;
         const width2 = readable_svg_width(svg4, font);
-        if (!width2) continue;
-        const value = width2.toFixed(3) + "px";
-        if (svg4.style.width !== value) svg4.style.width = value;
-        svg4.style.maxWidth = "100%";
-        svg4.style.height = "auto";
+        if (width2) {
+          const value = width2.toFixed(3) + "px";
+          if (svg4.style.width !== value) svg4.style.width = value;
+          if (svg4.style.maxWidth !== "100%") svg4.style.maxWidth = "100%";
+          if (svg4.style.height !== "auto") svg4.style.height = "auto";
+        }
+        labels.observe(svg4, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ["class", "style", "font-size", "transform", "width", "height", "viewBox", "display", "visibility"]
+        });
       }
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!disposed && !frame3) frame3 = requestAnimationFrame(update2);
     };
-    const release = observe_content_zoom(schedule);
-    const observer3 = new MutationObserver(schedule);
-    observer3.observe(root, { childList: true, subtree: true });
-    const resize = new ResizeObserver(schedule);
+    const release = observe_content_zoom(schedule2), theme2 = observe_workspace_theme(schedule2);
+    const labels = new MutationObserver(schedule2);
+    const observer3 = new MutationObserver((records) => {
+      if (!diagrams || disposed) return;
+      for (const record of records) {
+        if (record.type === "attributes" && record.target instanceof Element) {
+          const previous = record.oldValue?.split(/\s+/u), current2 = record.target.classList;
+          if (["md-diagram-panel-preview", "lookup-diagram"].some((name) => !!previous?.includes(name) !== current2.contains(name))) {
+            diagrams = void 0;
+            schedule2();
+            return;
+          }
+        }
+        for (const nodes of [record.addedNodes, record.removedNodes]) for (const node of nodes) {
+          if (node instanceof Element && (node instanceof SVGSVGElement || node.childElementCount && node.querySelector("svg"))) {
+            diagrams = void 0;
+            schedule2();
+            return;
+          }
+        }
+      }
+    });
+    observer3.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+    const resize = new ResizeObserver(() => {
+      if (diagrams?.length) schedule2();
+    });
     resize.observe(root);
-    schedule();
-    return { update: schedule, dispose() {
+    schedule2();
+    return { update: schedule2, dispose() {
       disposed = true;
+      diagrams = void 0;
       release();
+      theme2();
       cancelAnimationFrame(frame3);
       observer3.disconnect();
+      labels.disconnect();
       resize.disconnect();
     } };
   }
@@ -170673,86 +170807,6 @@ https://creativecommons.org/licenses/by/4.0/
         resize.disconnect();
         interaction.remove();
         style.remove();
-      }
-    };
-  }
-
-  // src/workspace_theme.ts
-  function workspace_surface_background(element) {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 1;
-    const context = canvas.getContext("2d");
-    if (!context) return [255, 255, 255];
-    const chain = [];
-    for (let node = element; node; node = node.parentElement) chain.unshift(node);
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, 1, 1);
-    for (const node of chain) {
-      context.fillStyle = getComputedStyle(node).backgroundColor;
-      context.fillRect(0, 0, 1, 1);
-    }
-    return Array.from(context.getImageData(0, 0, 1, 1).data).slice(0, 3);
-  }
-  var listeners2 = /* @__PURE__ */ new Set();
-  var palette_listeners = /* @__PURE__ */ new Set();
-  var observer;
-  var frame = 0;
-  function workspace_theme_mode() {
-    const rgb = workspace_surface_background(document.body);
-    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 < 128 ? "dark" : "light";
-  }
-  var scheme = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : void 0;
-  var geometry_properties = /* @__PURE__ */ new Set(["--sidebar-width", "--typ-editor-top", "--typ-editor-left", "--typ-editor-width", "--typ-editor-height"]);
-  var theme_style = (element) => Array.from(element.style).filter((name) => !geometry_properties.has(name)).sort().map((name) => "".concat(name, ":").concat(element.style.getPropertyValue(name), ":").concat(element.style.getPropertyPriority(name))).join(";");
-  var update = () => {
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      for (const listener of palette_listeners) listener();
-      for (const listener of listeners2) listener();
-    });
-  };
-  function observe_workspace_theme(listener, role = "consumer") {
-    const owners4 = role === "palette" ? palette_listeners : listeners2;
-    owners4.add(listener);
-    if (!observer) {
-      const classes = new Map([document.documentElement, document.body].map((element) => [element, element.className]));
-      const styles2 = new Map([document.documentElement, document.body].map((element) => [element, theme_style(element)]));
-      observer = new MutationObserver((records) => {
-        let changed2 = false;
-        for (const record of records) {
-          if (record.attributeName === "class" && classes.has(record.target)) {
-            const element = record.target;
-            if (classes.get(element) !== element.className) {
-              classes.set(element, element.className);
-              changed2 = true;
-            }
-          } else if (record.type === "attributes" && record.attributeName === "style" && styles2.has(record.target)) {
-            const element = record.target, signature = theme_style(element);
-            if (styles2.get(element) !== signature) {
-              styles2.set(element, signature);
-              changed2 = true;
-            }
-          } else changed2 = true;
-        }
-        if (changed2) update();
-      });
-      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
-      observer.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
-      observer.observe(document.head, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["href", "media", "disabled"] });
-      document.head.addEventListener("load", update, true);
-      scheme?.addEventListener("change", update);
-    }
-    update();
-    return () => {
-      owners4.delete(listener);
-      if (!listeners2.size && !palette_listeners.size) {
-        observer?.disconnect();
-        observer = void 0;
-        cancelAnimationFrame(frame);
-        frame = 0;
-        document.head.removeEventListener("load", update, true);
-        scheme?.removeEventListener("change", update);
       }
     };
   }
@@ -171188,11 +171242,11 @@ https://creativecommons.org/licenses/by/4.0/
   function create_workspace_file_operation(assert_current, epoch2) {
     let serial2 = 0, disposed = false, timer;
     let state = { id: 0, root: "", paths: [], busy: false, label: "", phase: "idle", error: "", completed_paths: [], cancelable: false, cancel_requested: false };
-    const listeners14 = /* @__PURE__ */ new Set();
+    const listeners13 = /* @__PURE__ */ new Set();
     const refreshers = /* @__PURE__ */ new Set();
     const publish = (change) => {
       state = Object.freeze({ ...state, ...change });
-      for (const listener of listeners14) try {
+      for (const listener of listeners13) try {
         listener(state);
       } catch (error) {
         console.error("File operation observer:", error);
@@ -171208,10 +171262,10 @@ https://creativecommons.org/licenses/by/4.0/
         return state;
       },
       subscribe(listener) {
-        listeners14.add(listener);
+        listeners13.add(listener);
         listener(state);
         return () => {
-          listeners14.delete(listener);
+          listeners13.delete(listener);
         };
       },
       on_refresh(refresh) {
@@ -171291,7 +171345,7 @@ https://creativecommons.org/licenses/by/4.0/
         if (state.busy) throw new Error(workspace_text("file_history_busy"));
         disposed = true;
         clear_timer();
-        listeners14.clear();
+        listeners13.clear();
         refreshers.clear();
       }
     };
@@ -175994,14 +176048,14 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/workspace_resource_events.ts
-  var listeners3 = /* @__PURE__ */ new Set();
+  var listeners2 = /* @__PURE__ */ new Set();
   function notify_workspace_resource_change(change) {
-    for (const listener of [...listeners3]) listener(change);
+    for (const listener of [...listeners2]) listener(change);
   }
   function subscribe_workspace_resource_change(listener) {
-    listeners3.add(listener);
+    listeners2.add(listener);
     return () => {
-      listeners3.delete(listener);
+      listeners2.delete(listener);
     };
   }
 
@@ -177088,7 +177142,7 @@ https://creativecommons.org/licenses/by/4.0/
 
   // src/reading_navigation_ports.ts
   var ports = /* @__PURE__ */ new Map();
-  var listeners4 = /* @__PURE__ */ new Set();
+  var listeners3 = /* @__PURE__ */ new Set();
   function register_navigation_editor(port, kind = "source") {
     ports.set(kind, port);
     return () => {
@@ -177120,11 +177174,11 @@ https://creativecommons.org/licenses/by/4.0/
     return ports.get(kind)?.capture() ?? null;
   }
   function notify_navigation_selection(notice = false) {
-    for (const listener of listeners4) listener(notice);
+    for (const listener of listeners3) listener(notice);
   }
   function observe_navigation_selection(listener) {
-    listeners4.add(listener);
-    return () => listeners4.delete(listener);
+    listeners3.add(listener);
+    return () => listeners3.delete(listener);
   }
 
   // src/source_navigation_gesture.ts
@@ -177162,7 +177216,7 @@ https://creativecommons.org/licenses/by/4.0/
       }
     };
     const modified = (event) => event.leftButton && event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
-    const listeners14 = [editor2.onMouseDown((event) => {
+    const listeners13 = [editor2.onMouseDown((event) => {
       const p = event.target.position;
       down = modified(event.event) && event.target.type === editor.MouseTargetType.CONTENT_TEXT && p ? { line: p.lineNumber, column: p.column, x: event.event.posx, y: event.event.posy } : void 0;
     }), editor2.onMouseUp((event) => {
@@ -177192,7 +177246,7 @@ https://creativecommons.org/licenses/by/4.0/
       source_navigation_gestures.delete(editor2);
       cancel();
       root.removeEventListener("keydown", key4, true);
-      for (const listener of listeners14) listener.dispose();
+      for (const listener of listeners13) listener.dispose();
     } };
   }
 
@@ -179996,7 +180050,7 @@ https://creativecommons.org/licenses/by/4.0/
   }
   function create_native_markdown_editor(runtime3, cancel_transition) {
     let cm, version2 = 0, disposed = false;
-    const listeners14 = /* @__PURE__ */ new Set(), ids = /* @__PURE__ */ new WeakMap();
+    const listeners13 = /* @__PURE__ */ new Set(), ids = /* @__PURE__ */ new WeakMap();
     let next_id2 = 1;
     const file = runtime3.File, source = file.editor.sourceView;
     const active2 = () => {
@@ -180005,7 +180059,7 @@ https://creativecommons.org/licenses/by/4.0/
     };
     const changed2 = () => {
       version2++;
-      for (const listener of listeners14) listener();
+      for (const listener of listeners13) listener();
     };
     const selected = () => {
       if (active2()) notify_navigation_selection();
@@ -180028,8 +180082,8 @@ https://creativecommons.org/licenses/by/4.0/
         return { lineNumber: p.line + 1, column: p.ch + 1 };
       },
       onDidChangeContent: (listener) => {
-        listeners14.add(listener);
-        return { dispose: () => listeners14.delete(listener) };
+        listeners13.add(listener);
+        return { dispose: () => listeners13.delete(listener) };
       }
     };
     const editor2 = {
@@ -180058,7 +180112,7 @@ https://creativecommons.org/licenses/by/4.0/
         release_navigation();
         cm?.off("changes", changed2);
         cm?.off("cursorActivity", selected);
-        listeners14.clear();
+        listeners13.clear();
         if (current_editor === editor2) current_editor = void 0;
       }
     };
@@ -180072,8 +180126,8 @@ https://creativecommons.org/licenses/by/4.0/
           if (valid()) cm.scrollTo(null, cm.charCoords({ line: position2.line - 1, ch: position2.column - 1 }, "local").top - cm.getScrollInfo().clientHeight / 2);
         };
         return { text: cm.getValue(), tab_size: cm.getOption("tabSize") || 4, valid, preview: preview2, on_invalidate(listener) {
-          listeners14.add(listener);
-          return () => listeners14.delete(listener);
+          listeners13.add(listener);
+          return () => listeners13.delete(listener);
         }, restore() {
           if (valid()) {
             cm.setSelections(selections);
@@ -180239,7 +180293,7 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/language_service_settings.ts
-  var listeners5 = /* @__PURE__ */ new Set();
+  var listeners4 = /* @__PURE__ */ new Set();
   var providers2 = /* @__PURE__ */ new Map();
   function register_language_service_provider(id, languages2, resolve3, prepare) {
     if (providers2.has(id)) throw Error("Language provider already registered: " + id);
@@ -180251,13 +180305,13 @@ https://creativecommons.org/licenses/by/4.0/
     };
   }
   function observe_language_services(callback) {
-    listeners5.add(callback);
+    listeners4.add(callback);
     return () => {
-      listeners5.delete(callback);
+      listeners4.delete(callback);
     };
   }
   function notify_language_services() {
-    for (const callback of listeners5) callback();
+    for (const callback of listeners4) callback();
   }
   var key = (root) => {
     const runtime3 = window, path2 = runtime3.reqnode("path"), process2 = runtime3.reqnode("process");
@@ -180362,16 +180416,16 @@ https://creativecommons.org/licenses/by/4.0/
   var SEMANTIC_TYPES = ["namespace", "type", "class", "enum", "interface", "struct", "typeParameter", "parameter", "variable", "property", "enumMember", "event", "function", "method", "macro", "keyword", "modifier", "comment", "string", "number", "regexp", "operator", "decorator", "label"];
   var SEMANTIC_MODIFIERS = ["declaration", "definition", "readonly", "static", "deprecated", "abstract", "async", "modification", "documentation", "defaultLibrary"];
   var snapshots = /* @__PURE__ */ new WeakMap();
-  var listeners6 = /* @__PURE__ */ new Set();
+  var listeners5 = /* @__PURE__ */ new Set();
   function set_source_semantics(model, tokens) {
     if (tokens) snapshots.set(model, { version: model.getVersionId(), tokens });
     else snapshots.delete(model);
-    for (const listener of listeners6) listener();
+    for (const listener of listeners5) listener();
   }
   function observe_source_semantics(listener) {
-    listeners6.add(listener);
+    listeners5.add(listener);
     return { dispose() {
-      listeners6.delete(listener);
+      listeners5.delete(listener);
     } };
   }
   function source_semantics(model) {
@@ -182970,28 +183024,69 @@ https://creativecommons.org/licenses/by/4.0/
   // src/workspace_document_symbols.ts
   var models = /* @__PURE__ */ new WeakMap();
   function markdown_document_symbols(text4) {
-    const source = text4.replace(/\r\n?/g, "\n"), lines = text4.match(/[^\r\n]*(?:\r\n|\r|\n|$)/g) || [], starts = [0];
-    for (const line of lines) starts.push(starts.at(-1) + line.length);
-    const offset = (n2) => {
-      const before = source.slice(0, n2), line = before.split("\n").length - 1;
-      return (starts[line] || 0) + n2 - (before.lastIndexOf("\n") + 1);
-    };
+    let normalized2 = "";
+    const offsets = [];
+    const tokens = marked2.lexer(text4, {
+      ...marked2.getDefaults(),
+      extensions: { renderers: {}, childTokens: {}, block: [function(remaining, list3) {
+        if (list3 === this.lexer.tokens) {
+          normalized2 ||= remaining;
+          offsets[list3.length] = normalized2.length - remaining.length;
+        }
+        return void 0;
+      }] }
+    });
+    let next_break = normalized2.indexOf("\n");
+    const original_break = /\r\n?|\n/g;
     const roots = [], stack = [];
-    let position2 = 0;
-    for (const token of marked2.lexer(source)) {
-      if (token.type === "heading") {
-        while (stack.length && stack.at(-1).depth >= token.depth) stack.pop().symbol.end = offset(position2);
-        const symbol = { name: token.text, kind: "string", detail: "#".repeat(token.depth) + " " + token.text, start: offset(position2), end: text4.length, selection_start: offset(position2), selection_end: offset(position2 + token.raw.trimEnd().split("\n")[0].length), children: [] };
-        (stack.at(-1)?.symbol.children || roots).push(symbol);
-        stack.push({ depth: token.depth, symbol });
+    for (const [index, token] of tokens.entries()) {
+      if (token.type !== "heading") continue;
+      while (next_break >= 0 && next_break < offsets[index]) {
+        original_break.exec(text4);
+        next_break = normalized2.indexOf("\n", next_break + 1);
       }
-      position2 += token.raw.length;
+      const start = original_break.lastIndex;
+      const first_line = token.raw.trimEnd().split("\n", 1)[0];
+      while (stack.length && stack.at(-1).depth >= token.depth) stack.pop().symbol.end = start;
+      const symbol = { name: token.text, kind: "string", detail: "#".repeat(token.depth) + " " + token.text, start, end: text4.length, selection_start: start, selection_end: start + first_line.length, children: [] };
+      (stack.at(-1)?.symbol.children || roots).push(symbol);
+      stack.push({ depth: token.depth, symbol });
     }
     return roots;
   }
+  var ordered_ranges = /* @__PURE__ */ new WeakMap();
+  function enclosing_symbol(symbols2, offset) {
+    if (!symbols2.length) return;
+    let ordered = ordered_ranges.get(symbols2);
+    if (ordered === void 0) {
+      ordered = symbols2.every((item2, index) => item2.start <= item2.end && (!index || symbols2[index - 1].end <= item2.start));
+      ordered_ranges.set(symbols2, ordered);
+    }
+    if (!ordered) {
+      for (let i = symbols2.length - 1; i >= 0; i--) {
+        const item2 = symbols2[i];
+        if (item2.start <= offset && offset <= item2.end) return item2;
+      }
+      return;
+    }
+    let low = 0, high = symbols2.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (symbols2[mid].start <= offset) low = mid + 1;
+      else high = mid;
+    }
+    const item = symbols2[low - 1];
+    return item && offset <= item.end ? item : void 0;
+  }
   function document_symbol_chain(symbols2, offset) {
-    for (const symbol of [...symbols2].reverse()) if (symbol.start <= offset && offset <= symbol.end) return [symbol, ...document_symbol_chain(symbol.children, offset)];
-    return [];
+    const path2 = [];
+    while (symbols2.length) {
+      const item = enclosing_symbol(symbols2, offset);
+      if (!item) break;
+      path2.push(item);
+      symbols2 = item.children;
+    }
+    return path2;
   }
   function subscribe_document_symbols(model, file_path, workspace_root, listener) {
     let entries3 = models.get(model);
@@ -182999,12 +183094,12 @@ https://creativecommons.org/licenses/by/4.0/
     const key4 = file_path + "\0" + workspace_root;
     let owner3 = entries3.get(key4);
     if (!owner3) {
-      const state = { symbols: [], version: -1, language: "", loading: true, error: "", incomplete: false, provider: "", notice: "" }, listeners14 = /* @__PURE__ */ new Set();
+      const state = { symbols: [], version: -1, language: "", loading: true, error: "", incomplete: false, provider: "", notice: "" }, listeners13 = /* @__PURE__ */ new Set();
       let analysis_running = false, semantic_refresh_pending = false, navigation_preparing = false, navigation;
       let cmake_navigation;
       let disposed = false, timer = 0, request, worker, clangd;
       const notify3 = () => {
-        for (const callback of listeners14) callback(state);
+        for (const callback of listeners13) callback(state);
       };
       const parse5 = async () => {
         timer = 0;
@@ -183113,7 +183208,7 @@ https://creativecommons.org/licenses/by/4.0/
         refresh();
       });
       const content = model.onDidChangeContent(refresh), language44 = model.onDidChangeLanguage(refresh);
-      owner3 = { state, listeners: listeners14, navigate, refresh, dispose() {
+      owner3 = { state, listeners: listeners13, navigate, refresh, dispose() {
         if (disposed) return;
         disposed = true;
         navigation?.abort();
@@ -183127,7 +183222,7 @@ https://creativecommons.org/licenses/by/4.0/
         cmake_navigation?.dispose();
         worker?.dispose();
         void clangd?.dispose();
-        listeners14.clear();
+        listeners13.clear();
       } };
       entries3.set(key4, owner3);
       refresh();
@@ -183238,7 +183333,7 @@ https://creativecommons.org/licenses/by/4.0/
   // src/workspace_editor_settings.ts
   var WORKSPACE_EDITOR_DEFAULTS = Object.freeze({ enable_preview: true, wrap_tabs: false, link_preview_enabled: true });
   var KEY = "workspace_editor";
-  var listeners7 = /* @__PURE__ */ new Set();
+  var listeners6 = /* @__PURE__ */ new Set();
   var locked_groups = /* @__PURE__ */ new WeakSet();
   function read_workspace_editor_settings() {
     const value = get_workspace_app()?.settings.get(KEY);
@@ -183256,12 +183351,12 @@ https://creativecommons.org/licenses/by/4.0/
     if (enabled === void 0) delete value[key4];
     else value[key4] = enabled;
     settings.set_and_save(KEY, value);
-    for (const listener of listeners7) listener();
+    for (const listener of listeners6) listener();
   }
   function observe_workspace_editor_settings(listener) {
-    listeners7.add(listener);
+    listeners6.add(listener);
     return () => {
-      listeners7.delete(listener);
+      listeners6.delete(listener);
     };
   }
   function workspace_editor_group_locked(group) {
@@ -183401,8 +183496,8 @@ https://creativecommons.org/licenses/by/4.0/
   // src/workspace_file_clipboard.ts
   function create_workspace_file_clipboard(adapter, actions) {
     let cut, disposed = false, busy = false;
-    const listeners14 = /* @__PURE__ */ new Set(), notify3 = () => {
-      if (!disposed) for (const listener of listeners14) listener();
+    const listeners13 = /* @__PURE__ */ new Set(), notify3 = () => {
+      if (!disposed) for (const listener of listeners13) listener();
     };
     const validate = (snapshot) => {
       if (!snapshot || !Array.isArray(snapshot.paths) || typeof snapshot.version !== "string" || typeof snapshot.move_requested !== "boolean" || snapshot.paths.some((path2) => typeof path2 !== "string" || !path2 || /[\x00-\x1f]/u.test(path2))) throw new Error(workspace_text("file_clipboard_the_file_list_in_the_system_clipboard_is_invalid"));
@@ -183432,8 +183527,8 @@ https://creativecommons.org/licenses/by/4.0/
       is_cut: (path2) => !disposed && Boolean(cut?.snapshot.paths.includes(path2)),
       invalidate: invalidate2,
       subscribe(listener) {
-        listeners14.add(listener);
-        return () => listeners14.delete(listener);
+        listeners13.add(listener);
+        return () => listeners13.delete(listener);
       },
       async refresh() {
         if (disposed || busy || !cut) return;
@@ -183477,7 +183572,7 @@ https://creativecommons.org/licenses/by/4.0/
       dispose() {
         disposed = true;
         cut = void 0;
-        listeners14.clear();
+        listeners13.clear();
         adapter.dispose();
       }
     };
@@ -214860,7 +214955,7 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/reading_mermaid_theme.ts
-  var listeners8 = /* @__PURE__ */ new Set();
+  var listeners7 = /* @__PURE__ */ new Set();
   var runtime = () => window;
   function mermaid_theme_options() {
     const configured = runtime().File?.editor?.diagrams?.getCurrentMermaidOptions?.();
@@ -214869,10 +214964,10 @@ https://creativecommons.org/licenses/by/4.0/
     return theme2 === "night" ? { theme: "dark", themeVariables: { darkMode: false } } : { theme: ["base", "default", "dark", "forest", "neutral"].includes(theme2) ? theme2 : "default", themeVariables: {} };
   }
   function observe_mermaid_theme(listener) {
-    listeners8.add(listener);
+    listeners7.add(listener);
     const unwatch = observe_workspace_theme(listener);
     return () => {
-      listeners8.delete(listener);
+      listeners7.delete(listener);
       unwatch();
     };
   }
@@ -214891,7 +214986,7 @@ https://creativecommons.org/licenses/by/4.0/
       const load = original;
       wrapper = function() {
         const value = load.call(next);
-        for (const listener of listeners8) listener();
+        for (const listener of listeners7) listener();
         return value;
       };
       next.loadMermaidTheme = wrapper;
@@ -215551,53 +215646,74 @@ https://creativecommons.org/licenses/by/4.0/
     return binding;
   }
   function bind_workspace_reading_reflow() {
+    const readers2 = "#write,.typ-markdown-preview", source = "#typora-source .CodeMirror";
+    const targets = readers2 + "," + source, excluded = ".workspace-link-preview,.workspace-lookup-preview";
     const sources = /* @__PURE__ */ new Map();
+    const initializing = /* @__PURE__ */ new Set();
     const bindings9 = /* @__PURE__ */ new Map();
     let frame3 = 0, disposed = false;
+    const release = (root) => {
+      const old = bindings9.get(root);
+      if (!old) return;
+      old.font.dispose();
+      old.binding.dispose();
+      bindings9.delete(root);
+    };
     const refresh = () => {
       frame3 = 0;
       if (disposed) return;
-      for (const [root, binding] of sources) if (!root.isConnected) {
+      for (const [root, binding] of sources) if (!root.isConnected || !root.matches(source)) {
         binding.dispose();
         sources.delete(root);
       }
-      for (const root of document.querySelectorAll("#typora-source .CodeMirror")) if (!sources.has(root)) {
+      initializing.clear();
+      for (const root of document.querySelectorAll(source)) if (!sources.has(root)) {
         const binding = bind_native_source_font_zoom(root);
         if (binding) sources.set(root, binding);
+        else initializing.add(root);
       }
-      for (const [root, entry] of bindings9) if (!root.isConnected || !root.matches("#write,.typ-markdown-preview")) {
-        entry.font.dispose();
-        entry.binding.dispose();
-        bindings9.delete(root);
-      }
-      for (const root of document.querySelectorAll("#write,.typ-markdown-preview")) {
-        if (root.closest(".workspace-link-preview,.workspace-lookup-preview")) continue;
-        let scroller = root.parentElement;
+      for (const root of bindings9.keys()) if (!root.isConnected || !root.matches(readers2)) release(root);
+      for (const root of document.querySelectorAll(readers2)) {
+        let scroller = root.closest(excluded) ? null : root.parentElement;
         while (scroller && scroller !== document.body && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
-        if (!scroller || scroller === document.body) continue;
-        const old = bindings9.get(root);
-        if (old?.scroller === scroller) continue;
-        old?.font.dispose();
-        old?.binding.dispose();
-        bindings9.set(root, { scroller, binding: bind_reading_reflow(scroller, root), font: bind_reading_font_zoom(scroller, root) });
+        if (bindings9.get(root)?.scroller === scroller) continue;
+        release(root);
+        if (scroller && scroller !== document.body) bindings9.set(root, { scroller, binding: bind_reading_reflow(scroller, root), font: bind_reading_font_zoom(scroller, root) });
       }
     };
-    const observer3 = new MutationObserver(() => {
-      if (!frame3 && !disposed) frame3 = requestAnimationFrame(refresh);
+    const ownership_changed = (record) => {
+      const target = record.target;
+      if (!(target instanceof Element)) return false;
+      if (record.type === "attributes") {
+        if (record.attributeName === "id") return [record.oldValue, target.id].some((id) => id === "write" || id === "typora-source");
+        const previous = record.oldValue?.split(/\s+/u);
+        const toggled = (name) => !!previous?.includes(name) !== target.classList.contains(name);
+        return toggled("typ-markdown-preview") || toggled("workspace-link-preview") || toggled("workspace-lookup-preview") || toggled("CodeMirror") && !!target.closest("#typora-source");
+      }
+      for (const wrapper of initializing) if (wrapper.contains(target)) return true;
+      for (const node of record.removedNodes) if (node instanceof Element) {
+        for (const root of initializing) if (node.contains(root)) return true;
+        for (const root of sources.keys()) if (node.contains(root)) return true;
+        for (const root of bindings9.keys()) if (node.contains(root)) return true;
+      }
+      for (const node of record.addedNodes) {
+        if (node instanceof Element && (node.matches(targets) || node.childElementCount && node.querySelector(targets))) return true;
+      }
+      return false;
+    };
+    const observer3 = new MutationObserver((records) => {
+      if (!frame3 && !disposed && records.some(ownership_changed)) frame3 = requestAnimationFrame(refresh);
     });
-    observer3.observe(document.body, { childList: true, subtree: true });
+    observer3.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "id"], attributeOldValue: true });
     refresh();
     return { dispose() {
       disposed = true;
       observer3.disconnect();
       cancelAnimationFrame(frame3);
-      for (const { binding, font } of bindings9.values()) {
-        font.dispose();
-        binding.dispose();
-      }
-      bindings9.clear();
+      for (const root of bindings9.keys()) release(root);
       for (const binding of sources.values()) binding.dispose();
       sources.clear();
+      initializing.clear();
     } };
   }
 
@@ -217871,11 +217987,11 @@ https://creativecommons.org/licenses/by/4.0/
   var IMAGE_SHADOW_VALUES = ["off", "soft", "medium", "strong"];
   var READING_IMAGE_DEFAULTS = Object.freeze({ alignment: "center", scale: 100, size_mode: "natural", border: true, border_width: 2, border_radius: 4, padding_x: 8, padding_y: 8, border_opacity: 100, frame_width: "column", border_color_light: "", border_color_dark: "", shadow: "off" });
   var KEY2 = "reading_images";
-  var listeners9 = /* @__PURE__ */ new Set();
+  var listeners8 = /* @__PURE__ */ new Set();
   var preview;
   var appearance_preview;
   var notify = () => {
-    for (const listener of listeners9) listener();
+    for (const listener of listeners8) listener();
   };
   function valid_image_setting(key4, value) {
     if (!Object.hasOwn(READING_IMAGE_DEFAULTS, key4)) return false;
@@ -217953,9 +218069,9 @@ https://creativecommons.org/licenses/by/4.0/
     }, cancel };
   }
   function observe_reading_image_settings(listener) {
-    listeners9.add(listener);
+    listeners8.add(listener);
     return () => {
-      listeners9.delete(listener);
+      listeners8.delete(listener);
     };
   }
   function reading_image_alignment_labels() {
@@ -218044,13 +218160,13 @@ https://creativecommons.org/licenses/by/4.0/
     let density = reading_image_screen_density(), resolution;
     let frame3 = 0;
     const parents = /* @__PURE__ */ new Set();
-    const schedule = () => {
+    const schedule2 = () => {
       if (!disposed && !frame3) frame3 = requestAnimationFrame(() => {
         frame3 = 0;
         measure(images_current);
       });
     };
-    const resize = new ResizeObserver(schedule);
+    const resize = new ResizeObserver(schedule2);
     const update2 = () => {
       const settings = read_reading_image_settings(), { alignment, scale, size_mode } = settings;
       const css = "".concat(scope, "{").concat(reading_image_decoration(settings, workspace_theme_mode() === "dark"), "}").concat(scope, "{--reading-image-screen-density:").concat(density, ";width:auto!important;max-width:100%!important;height:auto!important}").concat(scope, ':not([style*="zoom" i]){width:').concat(size_mode === "fit_width" ? "100%" : "min(calc(var(--reading-image-natural-width) / var(--reading-image-density,1) * ".concat(scale / 100, " + var(--reading-image-border,0px)),").concat(scale, "%)"), "!important}").concat(scope, ":not(.md-expand img){display:block}").concat(scope, ':not([style*="margin" i]){margin-left:').concat(alignment === "left" ? "0" : "auto", "!important;margin-right:").concat(alignment === "right" ? "0" : "auto", "!important}");
@@ -218638,7 +218754,7 @@ https://creativecommons.org/licenses/by/4.0/
       session?.close(false);
       session = void 0;
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!disposed && !frame3) frame3 = requestAnimationFrame(update2);
     };
     const linked = (anchor) => write && links ? links.native_link_image(write, anchor) : void 0;
@@ -218737,7 +218853,7 @@ https://creativecommons.org/licenses/by/4.0/
       hovered = next;
       if (hovered) hovered.control.reveal(true);
     }
-    const stop_links = links?.observe_native_link_images(root, schedule);
+    const stop_links = links?.observe_native_link_images(root, schedule2);
     if (links) {
       root.addEventListener("pointermove", (event) => {
         if (hovered?.control.button.parentElement?.contains(event.target)) return;
@@ -218747,11 +218863,11 @@ https://creativecommons.org/licenses/by/4.0/
       root.addEventListener("pointerleave", () => reveal(), { signal });
     }
     const observer3 = new MutationObserver((changes) => {
-      if (changes.some((change) => !(change.target instanceof Element && change.target.closest(".reading-media-entries,.reading-media-viewer")))) schedule();
+      if (changes.some((change) => !(change.target instanceof Element && change.target.closest(".reading-media-entries,.reading-media-viewer")))) schedule2();
     });
     observer3.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["src", "srcset", "width", "height", "class", "style", "hidden"] });
-    root.addEventListener("load", schedule, { capture: true, signal });
-    root.addEventListener("error", schedule, { capture: true, signal });
+    root.addEventListener("load", schedule2, { capture: true, signal });
+    root.addEventListener("error", schedule2, { capture: true, signal });
     root.addEventListener("dblclick", (event) => {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       const source = event.composedPath().find((node) => node instanceof HTMLImageElement && entries3.has(node)) ?? projected_at(event);
@@ -218760,7 +218876,7 @@ https://creativecommons.org/licenses/by/4.0/
       event.stopImmediatePropagation();
       open2(source, true);
     }, { capture: true, signal });
-    schedule();
+    schedule2();
     return { dispose() {
       if (disposed) return;
       disposed = true;
@@ -219379,7 +219495,7 @@ https://creativecommons.org/licenses/by/4.0/
       }
       update_viewport();
     };
-    const schedule = (layout2 = false) => {
+    const schedule2 = (layout2 = false) => {
       layout_dirty ||= layout2;
       if (!disposed && !frame3) frame3 = requestAnimationFrame(paint);
     };
@@ -219406,14 +219522,14 @@ https://creativecommons.org/licenses/by/4.0/
       const match2 = marks.find((mark) => (left ? mark.left : mark.right) && y >= mark.top / total * height && y <= mark.top / total * height + Math.max(2, mark.height / total * height));
       const header = reader.querySelector(".markdown-diff-head")?.getBoundingClientRect().height || 0;
       scroll.scrollTop = match2 ? Math.max(0, match2.top - header) : y / height * total - scroll.clientHeight / 2;
-      schedule();
+      schedule2();
     }, { signal });
     container.addEventListener("pointermove", (event) => {
       if (!drag || drag.id !== event.pointerId) return;
       event.preventDefault();
       const ratio = height / container.getBoundingClientRect().height;
       scroll.scrollTop = drag.top + (event.clientY - drag.y) * ratio / Math.max(1, height - slider_height) * Math.max(0, total - scroll.clientHeight);
-      schedule();
+      schedule2();
     }, { signal });
     for (const name of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) container.addEventListener(name, end_drag, { signal });
     window.addEventListener("blur", end_drag, { signal });
@@ -219423,26 +219539,26 @@ https://creativecommons.org/licenses/by/4.0/
         event.preventDefault();
         event.stopPropagation();
         scroll.scrollTop = event.key === "Home" ? 0 : event.key === "End" ? scroll.scrollHeight : scroll.scrollTop + step;
-        schedule();
+        schedule2();
       } else if (event.key === "Escape") end_drag();
     }, { signal });
     container.addEventListener("wheel", (event) => {
       if (event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       scroll.scrollTop += event.deltaY * (event.deltaMode === 1 ? 20 : event.deltaMode === 2 ? scroll.clientHeight : 1);
-      schedule();
+      schedule2();
     }, { signal, passive: false });
-    scroll.addEventListener("scroll", () => schedule(), { signal, passive: true });
-    const observer3 = new ResizeObserver(() => schedule(true));
+    scroll.addEventListener("scroll", () => schedule2(), { signal, passive: true });
+    const observer3 = new ResizeObserver(() => schedule2(true));
     observer3.observe(scroll);
     observer3.observe(reader);
     observer3.observe(container);
     return { container, refresh() {
-      schedule(true);
+      schedule2(true);
     }, set_rows(value) {
       end_drag();
       rows = value;
-      schedule(true);
+      schedule2(true);
     }, suspend() {
       end_drag();
       if (frame3) cancelAnimationFrame(frame3);
@@ -220997,21 +221113,21 @@ https://creativecommons.org/licenses/by/4.0/
       }
       layout2();
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (frame3 || disposed) return;
       frame3 = requestAnimationFrame(() => {
         frame3 = 0;
         refresh();
       });
     };
-    const contents = new MutationObserver(schedule);
+    const contents = new MutationObserver(schedule2);
     const unsubscribe = core.app.workspace.on("active-leaf:change", refresh);
-    const unsubscribe_layout = core.app.workspace.on("layout-changed", schedule);
-    const resize = new ResizeObserver(schedule);
+    const unsubscribe_layout = core.app.workspace.on("layout-changed", schedule2);
+    const resize = new ResizeObserver(schedule2);
     if (footer) resize.observe(footer);
     if (native_actions) resize.observe(native_actions);
-    document.addEventListener("focusin", schedule, true);
-    window.addEventListener("resize", schedule);
+    document.addEventListener("focusin", schedule2, true);
+    window.addEventListener("resize", schedule2);
     const dispose2 = () => {
       if (disposed) return;
       disposed = true;
@@ -221021,8 +221137,8 @@ https://creativecommons.org/licenses/by/4.0/
       if (typeof unsubscribe === "function") unsubscribe();
       if (typeof unsubscribe_layout === "function") unsubscribe_layout();
       footer?.removeAttribute("data-empty-editor");
-      document.removeEventListener("focusin", schedule, true);
-      window.removeEventListener("resize", schedule);
+      document.removeEventListener("focusin", schedule2, true);
+      window.removeEventListener("resize", schedule2);
       window.removeEventListener("unload", dispose2);
       owners4.clear();
       container.remove();
@@ -221038,7 +221154,7 @@ https://creativecommons.org/licenses/by/4.0/
     }, release(leaf) {
       owners4.delete(leaf);
       refresh();
-    }, refresh, schedule, dispose: dispose2 };
+    }, refresh, schedule: schedule2, dispose: dispose2 };
     status_bindings.set(core, binding);
     return binding;
   }
@@ -223606,7 +223722,7 @@ https://creativecommons.org/licenses/by/4.0/
       }
       active2 = void 0;
     }
-    function schedule() {
+    function schedule2() {
       cancel();
       const request = revision;
       if (visible3.size) pending = window.setTimeout(() => void check2(request), 500);
@@ -223628,11 +223744,11 @@ https://creativecommons.org/licenses/by/4.0/
       }
       visible3 = rows;
       for (const path2 of rows.keys()) if (states.has(path2)) paint(path2, states.get(path2));
-      if (changed2) schedule();
+      if (changed2) schedule2();
     }
     function invalidate2() {
       states.clear();
-      schedule();
+      schedule2();
     }
     return { update: update2, invalidate: invalidate2, reset: reset2 };
   }
@@ -228722,7 +228838,7 @@ https://creativecommons.org/licenses/by/4.0/
         }
       }
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!frame3 && !disposed) frame3 = requestAnimationFrame(() => {
         frame3 = 0;
         refresh();
@@ -228734,11 +228850,11 @@ https://creativecommons.org/licenses/by/4.0/
         const target = record.target instanceof Element ? record.target : record.target.parentElement;
         if (target?.closest(selector2)) return true;
         return [...record.addedNodes, ...record.removedNodes].some((node) => node instanceof Element && (node.matches(selector2) || node.querySelector(selector2)));
-      })) schedule();
+      })) schedule2();
     });
     observer3.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["style"] });
-    const release_theme3 = observe_workspace_theme(schedule);
-    schedule();
+    const release_theme3 = observe_workspace_theme(schedule2);
+    schedule2();
     return { refresh, dispose() {
       disposed = true;
       observer3.disconnect();
@@ -230309,18 +230425,18 @@ https://creativecommons.org/licenses/by/4.0/
   function terminal_theme(theme_document = document) {
     const body = getComputedStyle(theme_document.body);
     const rgb = workspace_surface_background(theme_document.body);
-    const palette = theme_document.documentElement.hasAttribute("data-workspace-colors") ? getComputedStyle(theme_document.documentElement) : void 0;
-    const palette_background = palette?.getPropertyValue("--workspace-ui-chrome").trim();
+    const palette2 = theme_document.documentElement.hasAttribute("data-workspace-colors") ? getComputedStyle(theme_document.documentElement) : void 0;
+    const palette_background = palette2?.getPropertyValue("--workspace-ui-chrome").trim();
     const background = palette_background || "rgb(".concat(rgb.join(", "), ")");
     const dark = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 < 128;
-    const foreground2 = palette?.getPropertyValue("--vscode-terminal-foreground").trim() || palette?.getPropertyValue("--workspace-ui-foreground").trim() || body.color || (dark ? "#d4d4d4" : "#333333");
+    const foreground2 = palette2?.getPropertyValue("--vscode-terminal-foreground").trim() || palette2?.getPropertyValue("--workspace-ui-foreground").trim() || body.color || (dark ? "#d4d4d4" : "#333333");
     const theme2 = {
       background,
       foreground: foreground2,
-      cursor: palette?.getPropertyValue("--vscode-terminalCursor-foreground").trim() || foreground2,
-      cursorAccent: palette?.getPropertyValue("--vscode-terminalCursor-background").trim() || background,
-      selectionBackground: palette?.getPropertyValue("--vscode-terminal-selectionBackground").trim() || (dark ? "#264f78" : "#add6ff"),
-      selectionInactiveBackground: palette?.getPropertyValue("--vscode-terminal-inactiveSelectionBackground").trim() || (dark ? "#3a3d41" : "#d3d3d3"),
+      cursor: palette2?.getPropertyValue("--vscode-terminalCursor-foreground").trim() || foreground2,
+      cursorAccent: palette2?.getPropertyValue("--vscode-terminalCursor-background").trim() || background,
+      selectionBackground: palette2?.getPropertyValue("--vscode-terminal-selectionBackground").trim() || (dark ? "#264f78" : "#add6ff"),
+      selectionInactiveBackground: palette2?.getPropertyValue("--vscode-terminal-inactiveSelectionBackground").trim() || (dark ? "#3a3d41" : "#d3d3d3"),
       black: dark ? "#000000" : "#000000",
       red: dark ? "#cd3131" : "#cd3131",
       green: dark ? "#0DBC79" : "#107C10",
@@ -230339,7 +230455,7 @@ https://creativecommons.org/licenses/by/4.0/
       brightWhite: dark ? "#e5e5e5" : "#a5a5a5"
     };
     for (const key4 of Object.keys(theme2)) {
-      const value = palette?.getPropertyValue("--workspace-terminal-" + key4.replace(/[A-Z]/gu, (part) => "-" + part.toLowerCase())).trim();
+      const value = palette2?.getPropertyValue("--workspace-terminal-" + key4.replace(/[A-Z]/gu, (part) => "-" + part.toLowerCase())).trim();
       if (value) theme2[key4] = value;
     }
     return theme2;
@@ -230456,7 +230572,7 @@ https://creativecommons.org/licenses/by/4.0/
       }
     } catch {
     }
-    const listeners14 = /* @__PURE__ */ new Set();
+    const listeners13 = /* @__PURE__ */ new Set();
     const profiles = () => {
       const values = new Map(catalog.profiles().map((item) => [item.id, item]));
       for (const item of current2.profiles) values.set(item.id, item);
@@ -230485,14 +230601,14 @@ https://creativecommons.org/licenses/by/4.0/
         if (next.profile && next.profile !== current2.profile && !ids.has(next.profile)) throw new Error(workspace_text("terminal_settings_default_shell_does_not_exist"));
         storage.setItem(TERMINAL_SETTINGS_KEY, JSON.stringify(next));
         current2 = next;
-        for (const listener of listeners14) listener(structuredClone(current2));
+        for (const listener of listeners13) listener(structuredClone(current2));
       },
       subscribe(listener) {
-        listeners14.add(listener);
-        return () => listeners14.delete(listener);
+        listeners13.add(listener);
+        return () => listeners13.delete(listener);
       },
       dispose() {
-        listeners14.clear();
+        listeners13.clear();
       }
     };
   }
@@ -230518,9 +230634,9 @@ https://creativecommons.org/licenses/by/4.0/
 
   // src/workspace_settings_registry.ts
   var sections = /* @__PURE__ */ new Map();
-  var listeners10 = /* @__PURE__ */ new Set();
+  var listeners9 = /* @__PURE__ */ new Set();
   function notify_workspace_settings() {
-    for (const listener of listeners10) listener();
+    for (const listener of listeners9) listener();
   }
   function register_workspace_settings(section) {
     if (sections.has(section.id)) throw Error(workspace_text("settings_registry_setting_category_has_been_registered") + section.id);
@@ -230537,9 +230653,9 @@ https://creativecommons.org/licenses/by/4.0/
     return [...sections.values()];
   }
   function observe_workspace_settings(listener) {
-    listeners10.add(listener);
+    listeners9.add(listener);
     return () => {
-      listeners10.delete(listener);
+      listeners9.delete(listener);
     };
   }
 
@@ -242230,7 +242346,7 @@ https://creativecommons.org/licenses/by/4.0/
       } catch {
       }
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!frame3 && !lifetime.disposed) frame3 = requestAnimationFrame(layout2);
     };
     const list_width = (value) => value < 63 ? 46 : Math.max(80, Math.min(500, value));
@@ -242292,7 +242408,7 @@ https://creativecommons.org/licenses/by/4.0/
       }
       changed2();
     }
-    const observer3 = new ResizeObserver(schedule);
+    const observer3 = new ResizeObserver(schedule2);
     observer3.observe(body);
     lifetime.add(() => observer3.disconnect());
     function update2(nodes) {
@@ -242343,7 +242459,7 @@ https://creativecommons.org/licenses/by/4.0/
       groups.clear();
       sash.remove();
     });
-    return { update: update2, layout: schedule, reset() {
+    return { update: update2, layout: schedule2, reset() {
       width2 = 120;
       save2();
       for (const group of groups.values()) for (const pane of group.panes) group.weights.set(pane.dataset.session, 1 / group.panes.length);
@@ -242472,14 +242588,14 @@ https://creativecommons.org/licenses/by/4.0/
       sash.setAttribute("aria-valuenow", String(Math.round(height)));
       changed2();
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!frame3 && !lifetime.disposed) frame3 = requestAnimationFrame(layout2);
     };
-    const resize = new ResizeObserver(schedule);
+    const resize = new ResizeObserver(schedule2);
     if (root) resize.observe(root);
     lifetime.add(() => resize.disconnect());
-    lifetime.listen(window, "resize", schedule);
-    const mutation = new MutationObserver(schedule);
+    lifetime.listen(window, "resize", schedule2);
+    const mutation = new MutationObserver(schedule2);
     mutation.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     mutation.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     lifetime.add(() => mutation.disconnect());
@@ -242487,7 +242603,7 @@ https://creativecommons.org/licenses/by/4.0/
       const top = root?.getBoundingClientRect().top || 0, bottom = parseFloat(container.style.bottom) || 0, available = innerHeight - bottom - top;
       height_ratio = Math.min(0.9, Math.max(0.15, (innerHeight - bottom - y) / Math.max(1, available)));
       maximized = false;
-      schedule();
+      schedule2();
     };
     let drag, previous_ratio = height_ratio, previous_maximized = maximized;
     const persist2 = () => {
@@ -242520,7 +242636,7 @@ https://creativecommons.org/licenses/by/4.0/
         height_ratio = previous_ratio;
         maximized = previous_maximized;
         drag = void 0;
-        schedule();
+        schedule2();
       }
     };
     sash.onlostpointercapture = finish;
@@ -242530,7 +242646,7 @@ https://creativecommons.org/licenses/by/4.0/
       height_ratio = Math.min(0.9, Math.max(0.15, height_ratio + (event.key === "ArrowUp" ? 0.05 : -0.05)));
       maximized = false;
       persist2();
-      schedule();
+      schedule2();
     };
     lifetime.add(() => {
       cancelAnimationFrame(frame3);
@@ -242581,9 +242697,9 @@ https://creativecommons.org/licenses/by/4.0/
         if (lifetime.disposed) return;
         maximized = !maximized;
         persist2();
-        schedule();
+        schedule2();
       },
-      layout: schedule,
+      layout: schedule2,
       dispose: lifetime.dispose
     };
   }
@@ -242796,7 +242912,7 @@ https://creativecommons.org/licenses/by/4.0/
           const result = await native.JSBridge.invoke("dialog.showSaveDialog", { title: workspace_text(continuous ? "terminal_log_start" : "terminal_log_save"), defaultPath: entry.session.log.target || "terminal-" + (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-") + ".log", properties: ["showOverwriteConfirmation", "createDirectory"], filters: [{ name: workspace_text("terminal_log_file"), extensions: ["log", "txt"] }, { name: workspace_text("files_all_files"), extensions: ["*"] }] });
           if (lifetime.disposed || sessions.get(id) !== entry || result?.canceled || !result?.filePath) return;
           await entry.session.log.save(result.filePath, continuous);
-          schedule();
+          schedule2();
         } catch (error) {
           fail(error);
         } finally {
@@ -242805,7 +242921,7 @@ https://creativecommons.org/licenses/by/4.0/
       };
       const stop_log = (id = active_id) => {
         const entry = sessions.get(id);
-        if (entry) void entry.session.log.stop().then(schedule).catch(fail);
+        if (entry) void entry.session.log.stop().then(schedule2).catch(fail);
       };
       const configure = () => {
         if (lifetime.disposed) return;
@@ -242832,7 +242948,7 @@ https://creativecommons.org/licenses/by/4.0/
         const rect = node.getBoundingClientRect();
         return new MouseEvent("contextmenu", { clientX: rect.left, clientY: rect.bottom });
       };
-      const schedule = () => {
+      const schedule2 = () => {
         if (!render_frame && !lifetime.disposed) render_frame = requestAnimationFrame(() => {
           render_frame = 0;
           render3();
@@ -242931,7 +243047,7 @@ https://creativecommons.org/licenses/by/4.0/
             surface.container.dataset.cwd = session.root;
             surface.container.dataset.pid = String(session.pid);
             surface.set_status(session.state, session.status, session.launch_pending);
-            schedule();
+            schedule2();
           }
         }, explicit_cwd, resolve_cwd, () => !lifetime.disposed && !workspace_context_switching() && epoch2 === workspace_context_epoch(), launch_profile);
         const windows_pty = host.process_api.platform === "win32" ? { backend: "conpty", buildNumber: Number(runtime3.reqnode("os").release().split(".")[2]) } : void 0;
@@ -244173,7 +244289,7 @@ https://creativecommons.org/licenses/by/4.0/
         root.append(row);
       }
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!disposed && !frame3) frame3 = requestAnimationFrame(update2);
     };
     const keydown = (event) => {
@@ -244189,16 +244305,16 @@ https://creativecommons.org/licenses/by/4.0/
       else if (y + row_height > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = y + row_height - scroller.clientHeight;
       update2();
       rows.get(next)?.focus({ preventScroll: true });
-      schedule();
+      schedule2();
     };
-    const resize = new ResizeObserver(schedule);
+    const resize = new ResizeObserver(schedule2);
     resize.observe(scroller);
-    scroller.addEventListener("scroll", schedule, { passive: true });
-    scroller.addEventListener("toggle", schedule, true);
+    scroller.addEventListener("scroll", schedule2, { passive: true });
+    scroller.addEventListener("toggle", schedule2, true);
     root.addEventListener("keydown", keydown);
-    schedule();
+    schedule2();
     return {
-      refresh: schedule,
+      refresh: schedule2,
       reveal(predicate) {
         if (disposed) return;
         const index = items.findIndex(predicate);
@@ -244213,14 +244329,14 @@ https://creativecommons.org/licenses/by/4.0/
         items = next;
         for (const row of rows.values()) row.remove();
         rows.clear();
-        schedule();
+        schedule2();
       },
       dispose() {
         disposed = true;
         cancelAnimationFrame(frame3);
         resize.disconnect();
-        scroller.removeEventListener("scroll", schedule);
-        scroller.removeEventListener("toggle", schedule, true);
+        scroller.removeEventListener("scroll", schedule2);
+        scroller.removeEventListener("toggle", schedule2, true);
         root.removeEventListener("keydown", keydown);
         for (const row of rows.values()) row.remove();
         rows.clear();
@@ -246280,14 +246396,14 @@ https://creativecommons.org/licenses/by/4.0/
         running = false;
       }
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!disposed && !running && !frame3) frame3 = requestAnimationFrame(refresh);
     };
     const mutation = new MutationObserver((records) => {
       const seen = /* @__PURE__ */ new Map();
       for (const record of records) {
         if (record.type !== "attributes") {
-          schedule();
+          schedule2();
           return;
         }
         const name = record.attributeName, names = seen.get(record.target) || /* @__PURE__ */ new Set();
@@ -246295,7 +246411,7 @@ https://creativecommons.org/licenses/by/4.0/
         names.add(name);
         seen.set(record.target, names);
         if (record.target.getAttribute(name) !== record.oldValue) {
-          schedule();
+          schedule2();
           return;
         }
       }
@@ -246304,7 +246420,7 @@ https://creativecommons.org/licenses/by/4.0/
       for (const entry of entries3) {
         const previous = sizes.get(entry.target), next = measure(entry.target);
         if (!previous || previous.width !== next.width || previous.height !== next.height) {
-          schedule();
+          schedule2();
           return;
         }
       }
@@ -246316,7 +246432,7 @@ https://creativecommons.org/licenses/by/4.0/
       sizes.clear();
     };
     return {
-      schedule,
+      schedule: schedule2,
       refresh,
       cancel,
       reset: reset2,
@@ -272875,17 +272991,17 @@ https://creativecommons.org/licenses/by/4.0/
       panel.style.left = Math.max(margin, Math.min(x, innerWidth - rect.width - margin)) + "px";
       panel.style.top = Math.max(margin, Math.min(y, innerHeight - rect.height - margin)) + "px";
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!frame3 && !lifetime.disposed) frame3 = requestAnimationFrame(position2);
     };
-    const observer3 = new ResizeObserver(schedule);
+    const observer3 = new ResizeObserver(schedule2);
     observer3.observe(panel);
     lifetime.add(() => {
       observer3.disconnect();
       cancelAnimationFrame(frame3);
     });
-    lifetime.listen(window, "resize", schedule);
-    lifetime.listen(window, "scroll", schedule, true);
+    lifetime.listen(window, "resize", schedule2);
+    lifetime.listen(window, "scroll", schedule2, true);
     const render_demo = () => {
       demo.replaceChildren();
       const kind = steps2[index].demo;
@@ -272899,7 +273015,7 @@ https://creativecommons.org/licenses/by/4.0/
       const toggle = workspace_button(paused ? workspace_text("onboarding_view_playback_indication") : workspace_text("onboarding_view_pause_indication"), () => {
         paused = !paused;
         render_demo();
-        schedule();
+        schedule2();
       });
       toggle.setAttribute("aria-pressed", String(!paused));
       if (reduced.matches) {
@@ -272911,7 +273027,7 @@ https://creativecommons.org/licenses/by/4.0/
     const motion_changed = () => {
       paused = reduced.matches;
       render_demo();
-      schedule();
+      schedule2();
     };
     lifetime.listen(reduced, "change", motion_changed);
     function render3(next_index) {
@@ -272923,7 +273039,7 @@ https://creativecommons.org/licenses/by/4.0/
       previous.disabled = index === 0;
       next.textContent = index === steps2.length - 1 ? workspace_text("onboarding_view_completed") : workspace_text("onboarding_view_next_step");
       render_demo();
-      schedule();
+      schedule2();
     }
     render3(0);
     const focus_timer = window.setTimeout(() => {
@@ -272940,6 +273056,17 @@ https://creativecommons.org/licenses/by/4.0/
   var release_default = {
     schema: 1,
     releases: [
+      {
+        sequence: 2026122304,
+        version: "2026.12.23.4",
+        date: "2026-12-23",
+        notes: [
+          "\u6539\u5584\u957F\u6587\u7F16\u8F91\u3001\u5207\u6362\u89C6\u56FE\u548C\u5927\u6279\u641C\u7D22\u7ED3\u679C\u7684\u54CD\u5E94\u3002\u4FEE\u590D\u5F15\u7528\u5B9A\u4E49\u5BFC\u81F4\u6807\u9898\u5B9A\u4F4D\u504F\u79FB\u7684\u95EE\u9898\u3002\u641C\u7D22\u7ED3\u675F\u540E\u4FDD\u7559\u7126\u70B9\uFF0C\u963B\u6B62\u65E7\u7ED3\u679C\u8BEF\u66FF\u6362\u65B0\u67E5\u8BE2\u7684\u547D\u4E2D\u3002"
+        ],
+        notes_en: [
+          "Improved editing and view changes in long documents and navigation in large search results. Fixed heading jumps after reference definitions. Search keeps focus as results finish loading and blocks replacements from outdated queries."
+        ]
+      },
       {
         sequence: 2026122303,
         version: "2026.12.23.3",
@@ -275697,29 +275824,29 @@ https://creativecommons.org/licenses/by/4.0/
           }
           if (document.documentElement.getAttribute("data-linux-note-typora-enhancements") !== "ready" || document.hidden || !document.hasFocus() || document.querySelector('[role="dialog"][aria-modal="true"], .modal.in')) return;
           if (runtime3.File?.isFileLoading?.() || runtime3.File?._onFileSwitching || workspace_context_switching()) {
-            schedule();
+            schedule2();
             return;
           }
           if (store.claim(show2)) waiting.dispose();
-          else schedule();
+          else schedule2();
         } catch (error) {
           waiting.dispose();
           notice(error);
         }
       };
-      const schedule = () => {
+      const schedule2 = () => {
         if (!timer && !waiting.disposed) timer = window.setTimeout(attempt, 500);
       };
-      const observer3 = new MutationObserver(schedule);
+      const observer3 = new MutationObserver(schedule2);
       observer3.observe(document.documentElement, { attributes: true, attributeFilter: ["data-linux-note-typora-enhancements"] });
       observer3.observe(document.body, { childList: true });
       waiting.add(() => {
         observer3.disconnect();
         clearTimeout(timer);
       });
-      waiting.listen(window, "focus", schedule);
-      waiting.listen(document, "visibilitychange", schedule);
-      schedule();
+      waiting.listen(window, "focus", schedule2);
+      waiting.listen(document, "visibilitychange", schedule2);
+      schedule2();
     } catch (error) {
       waiting.dispose();
       notice(error);
@@ -276218,7 +276345,7 @@ https://creativecommons.org/licenses/by/4.0/
     WORKSPACE_COLOR_ROLES.push({ key: "graph_" + key4, title: workspace_text("color_catalog_git_branch") + title2, variable: "--workspace-graph-" + key4.replaceAll("_", "-") });
 
   // src/workspace_color_settings.ts
-  var listeners11 = /* @__PURE__ */ new Set();
+  var listeners10 = /* @__PURE__ */ new Set();
   var known_keys = new Set(WORKSPACE_COLOR_ROLES.map((role) => role.key));
   var empty_color_config = () => ({ schema: 1, themes: { light: {}, dark: {}, light_2026: {}, dark_2026: {} } });
   function normalize_custom_color(value) {
@@ -276314,9 +276441,9 @@ https://creativecommons.org/licenses/by/4.0/
     return raw === void 0 ? empty_color_config() : validate_color_config(raw);
   }
   function observe_color_config(listener) {
-    listeners11.add(listener);
+    listeners10.add(listener);
     return () => {
-      listeners11.delete(listener);
+      listeners10.delete(listener);
     };
   }
   function save_color_config(value) {
@@ -276324,7 +276451,7 @@ https://creativecommons.org/licenses/by/4.0/
     if (!settings) throw Error(workspace_text("color_settings_user_settings_have_not_yet_been_initialized"));
     if (serialize_color_config(next) === serialize_color_config(read_color_config())) return;
     settings.set_and_save("workspace_colors", next);
-    for (const listener of listeners11) listener();
+    for (const listener of listeners10) listener();
   }
   function color_config_css(config) {
     const css = [];
@@ -276365,9 +276492,9 @@ https://creativecommons.org/licenses/by/4.0/
     const refresh = () => {
       const href = document.getElementById("theme_css")?.getAttribute("href") || "";
       const name = href.split(/[\\/]/u).pop()?.split(/[?#]/u)[0].toLowerCase();
-      const palette = color_theme_from_file(name || ""), mode = palette ? WORKSPACE_COLOR_THEMES[palette].mode : name === "night.css" ? "dark" : void 0;
-      if (palette) {
-        if (root.dataset.workspacePalette !== palette) root.dataset.workspacePalette = palette;
+      const palette2 = color_theme_from_file(name || ""), mode = palette2 ? WORKSPACE_COLOR_THEMES[palette2].mode : name === "night.css" ? "dark" : void 0;
+      if (palette2) {
+        if (root.dataset.workspacePalette !== palette2) root.dataset.workspacePalette = palette2;
       } else root.removeAttribute("data-workspace-palette");
       if (mode) {
         if (root.getAttribute("data-workspace-colors") !== mode) root.setAttribute("data-workspace-colors", mode);
@@ -276445,7 +276572,7 @@ https://creativecommons.org/licenses/by/4.0/
       update_popup?.();
       hover.reposition();
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!lifetime.disposed && !update_frame) update_frame = requestAnimationFrame(sync);
     };
     const run = (id) => {
@@ -276458,7 +276585,7 @@ https://creativecommons.org/licenses/by/4.0/
           popup.setAttribute("aria-label", workspace_text("zoom_status_window_zoom_failed"));
           popup.title = String(error);
         }
-        schedule();
+        schedule2();
       }
     };
     const target = { anchor: trigger, label: workspace_text("zoom_status_window_zoom"), preferred_side: "above", show_pointer: true, render(content, signal) {
@@ -276530,9 +276657,9 @@ https://creativecommons.org/licenses/by/4.0/
     lifetime.listen(trigger, "pointerdown", () => {
       if (!popup) previous = capture_workspace_focus(trigger);
     });
-    lifetime.listen(window, "resize", schedule);
-    lifetime.listen(window, "focus", schedule);
-    const hint = document.querySelector("#zoom-hint-current"), observer3 = new MutationObserver(schedule);
+    lifetime.listen(window, "resize", schedule2);
+    lifetime.listen(window, "focus", schedule2);
+    const hint = document.querySelector("#zoom-hint-current"), observer3 = new MutationObserver(schedule2);
     if (hint) observer3.observe(hint, { childList: true, characterData: true, subtree: true });
     lifetime.add(() => {
       cancelAnimationFrame(update_frame);
@@ -276932,7 +277059,7 @@ https://creativecommons.org/licenses/by/4.0/
       picker_owner = void 0;
       open2?.close(restore);
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!disposed && !frame3) frame3 = requestAnimationFrame(() => {
         frame3 = 0;
         refresh();
@@ -276995,7 +277122,7 @@ https://creativecommons.org/licenses/by/4.0/
         tree = { root: container, lease: acquire_reading_blocks(container), revision: void 0, roots: [], elements: [], chains: /* @__PURE__ */ new Map() };
         markdown_trees.set(state, tree);
       }
-      if (tree.revision && defer_reading_projection(container, state, schedule)) return tree.roots;
+      if (tree.revision && defer_reading_projection(container, state, schedule2)) return tree.roots;
       const revision = reading_block_revision(container);
       if (tree.revision !== revision) {
         tree.revision = revision;
@@ -277051,7 +277178,7 @@ https://creativecommons.org/licenses/by/4.0/
           state.leaf.containerEl.focus({ preventScroll: true });
         }
       }
-      schedule();
+      schedule2();
     };
     const symbol_items = (state, items) => {
       const settings2 = state.settings, kept = items.filter((item) => settings2.symbol_kinds[item.kind] !== false);
@@ -277204,9 +277331,9 @@ https://creativecommons.org/licenses/by/4.0/
               owner3.symbol_state = result;
               owner3.language = result.language;
               if (picker_owner === owner3) close_picker(false);
-              schedule();
+              schedule2();
             });
-            state.listeners.push(editor2.onDidChangeCursorPosition(schedule));
+            state.listeners.push(editor2.onDidChangeCursorPosition(schedule2));
           }
         }
         state.settings = read_breadcrumb_settings(root, state.language);
@@ -277259,24 +277386,24 @@ https://creativecommons.org/licenses/by/4.0/
       }
     };
     const mutation = new MutationObserver((records) => {
-      if (records.some((record) => !(record.target instanceof Element) || !record.target.closest(".workspace-breadcrumbs,.workspace-breadcrumb-picker,.workspace-breadcrumb-settings"))) schedule();
+      if (records.some((record) => !(record.target instanceof Element) || !record.target.closest(".workspace-breadcrumbs,.workspace-breadcrumb-picker,.workspace-breadcrumb-settings"))) schedule2();
     });
     mutation.observe(document.body, { childList: true, subtree: true, characterData: true });
-    const unsubscribe = core.app.workspace.on("active-leaf:change", schedule), settings = observe_breadcrumb_settings(() => {
+    const unsubscribe = core.app.workspace.on("active-leaf:change", schedule2), settings = observe_breadcrumb_settings(() => {
       close_picker(false);
       for (const state of groups.values()) state.signature = "";
-      schedule();
+      schedule2();
     });
     const config = core.app.commands.register({ id: "linux_note:breadcrumbs_settings", title: workspace_text("breadcrumbs_view_breadcrumbs_navigation_settings"), scope: "global", callback: () => open_breadcrumb_settings(files2.context_root(), core.app.workspace.activeLeaf?.view?.editor?.focused_editor?.()?.getModel()?.getLanguageId() || "markdown") });
     const scroll = (event) => {
       const target = event.target;
-      if (target instanceof HTMLElement && (target.matches("content") || [...groups.values()].some((state) => state.leaf?.containerEl === target))) schedule();
+      if (target instanceof HTMLElement && (target.matches("content") || [...groups.values()].some((state) => state.leaf?.containerEl === target))) schedule2();
     };
     window.addEventListener("keydown", key4, true);
-    document.addEventListener("focusin", schedule, true);
-    document.addEventListener("selectionchange", schedule);
+    document.addEventListener("focusin", schedule2, true);
+    document.addEventListener("selectionchange", schedule2);
     document.addEventListener("scroll", scroll, true);
-    window.addEventListener("linux-note-workspace-context-changed", schedule);
+    window.addEventListener("linux-note-workspace-context-changed", schedule2);
     refresh();
     return { refresh, dispose() {
       if (disposed) return;
@@ -277288,10 +277415,10 @@ https://creativecommons.org/licenses/by/4.0/
       if (typeof config === "function") config();
       settings();
       window.removeEventListener("keydown", key4, true);
-      document.removeEventListener("focusin", schedule, true);
-      document.removeEventListener("selectionchange", schedule);
+      document.removeEventListener("focusin", schedule2, true);
+      document.removeEventListener("selectionchange", schedule2);
       document.removeEventListener("scroll", scroll, true);
-      window.removeEventListener("linux-note-workspace-context-changed", schedule);
+      window.removeEventListener("linux-note-workspace-context-changed", schedule2);
       for (const state of groups.values()) {
         clear_model(state);
         state.interaction.remove();
@@ -277467,19 +277594,19 @@ https://creativecommons.org/licenses/by/4.0/
       }
       for (const [group, state] of groups) if (!active2.has(group) || !group.containerEl?.isConnected) release(state);
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!disposed && !frame3) frame3 = requestAnimationFrame(refresh);
     };
     const observer3 = new MutationObserver((records) => {
-      if (records.some((record) => !(record.target instanceof Element) || !record.target.closest(".monaco-editor,.workspace-file-header,.git-graph-menu"))) schedule();
+      if (records.some((record) => !(record.target instanceof Element) || !record.target.closest(".monaco-editor,.workspace-file-header,.git-graph-menu"))) schedule2();
     });
     const root = document.querySelector(".typ-workspace-root");
     if (root) observer3.observe(root, { childList: true, subtree: true });
-    const unsubscribers = [workspace.on("layout-changed", schedule), workspace.on("active-leaf:change", () => {
+    const unsubscribers = [workspace.on("layout-changed", schedule2), workspace.on("active-leaf:change", () => {
       cancel();
-      schedule();
+      schedule2();
     })];
-    document.addEventListener("focusin", schedule, { signal: events.signal });
+    document.addEventListener("focusin", schedule2, { signal: events.signal });
     refresh();
     const binding = { refresh, dispose() {
       if (disposed) return;
@@ -277549,15 +277676,15 @@ https://creativecommons.org/licenses/by/4.0/
       set("--workspace-toolbar-left", Math.max(bounds.left + 8, (bounds.left + bounds.right - rect.width) / 2) + "px");
       set("--workspace-toolbar-top", Math.max(bounds.top, bottom - rect.height - 8) + "px");
     };
-    const refresh = create_workspace_popup_refresh(layout2), schedule = refresh.schedule;
+    const refresh = create_workspace_popup_refresh(layout2), schedule2 = refresh.schedule;
     const root = document.querySelector(".typ-workspace-root");
     if (root) refresh.observe_size(root);
     for (const node of [document.body, document.documentElement]) refresh.observe_mutations(node, { attributes: true, attributeFilter: ["style", "class"], ...node === document.body ? { childList: true } : {} });
-    lifetime.add(files2.core.app.workspace.on("active-leaf:change", schedule));
-    lifetime.listen(window, "resize", schedule);
-    lifetime.listen(document, "transitionend", schedule, true);
+    lifetime.add(files2.core.app.workspace.on("active-leaf:change", schedule2));
+    lifetime.listen(window, "resize", schedule2);
+    lifetime.listen(document, "transitionend", schedule2, true);
     lifetime.add(refresh.dispose);
-    schedule();
+    schedule2();
     return { dispose: lifetime.dispose };
   }
 
@@ -277716,15 +277843,15 @@ https://creativecommons.org/licenses/by/4.0/
       });
       for (const node of marked3.keys()) if (!node.isConnected) restore_attributes(node);
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!frame3 && !disposed) frame3 = requestAnimationFrame(refresh);
     };
-    const sizes = new ResizeObserver(schedule);
-    const observer3 = new MutationObserver(schedule);
+    const sizes = new ResizeObserver(schedule2);
+    const observer3 = new MutationObserver(schedule2);
     observer3.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "data-id"] });
-    const cleanups = [core.app.workspace.on("active-leaf:change", schedule), core.app.workspace.on("layout-changed", schedule), observe_workspace_editor_settings(schedule)];
-    window.addEventListener("resize", schedule, { signal: events.signal });
-    document.addEventListener("input", schedule, { capture: true, signal: events.signal });
+    const cleanups = [core.app.workspace.on("active-leaf:change", schedule2), core.app.workspace.on("layout-changed", schedule2), observe_workspace_editor_settings(schedule2)];
+    window.addEventListener("resize", schedule2, { signal: events.signal });
+    document.addEventListener("input", schedule2, { capture: true, signal: events.signal });
     document.addEventListener("keydown", (event) => {
       const target = event.target;
       if (!(target instanceof HTMLElement) || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -278179,9 +278306,9 @@ https://creativecommons.org/licenses/by/4.0/
   // src/workspace_search_preview_context.ts
   var owner2;
   var files = /* @__PURE__ */ new Map();
-  var listeners12 = /* @__PURE__ */ new Set();
+  var listeners11 = /* @__PURE__ */ new Set();
   var notify2 = () => {
-    for (const listener of listeners12) listener();
+    for (const listener of listeners11) listener();
   };
   function create_search_preview_context() {
     const token = Symbol();
@@ -278218,8 +278345,8 @@ https://creativecommons.org/licenses/by/4.0/
     return { file };
   }
   function observe_search_preview_context(listener) {
-    listeners12.add(listener);
-    return () => listeners12.delete(listener);
+    listeners11.add(listener);
+    return () => listeners11.delete(listener);
   }
 
   // src/workspace_preview_scale.css
@@ -279821,6 +279948,46 @@ https://creativecommons.org/licenses/by/4.0/
 
   // src/workspace_search.ts
   var search_path_order = new Intl.Collator("zh-CN", { numeric: true });
+  function order_search_groups(target, view, files2) {
+    const next_child = /* @__PURE__ */ new Map();
+    let scroll;
+    const place = (node) => {
+      const parent = node.parentElement;
+      if (!next_child.has(parent)) {
+        if (parent !== target) place(parent);
+        next_child.set(parent, parent === target ? parent.firstElementChild : parent.firstElementChild.nextElementSibling);
+      }
+      const next = next_child.get(parent);
+      if (node === next) next_child.set(parent, node.nextElementSibling);
+      else {
+        scroll ??= target.scrollTop;
+        parent.insertBefore(node, next);
+      }
+    };
+    const focused = document.activeElement instanceof HTMLElement && target.contains(document.activeElement) ? document.activeElement : void 0;
+    for (const file of files2) place(view.groups.get(file));
+    if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
+    if (scroll !== void 0) target.scrollTop = scroll;
+  }
+  function adjacent_search_row(root, row, forward) {
+    if (!row.isConnected || !root.contains(row)) return;
+    let node = row;
+    while (node !== root) {
+      const parent = node.parentElement;
+      const sibling = forward ? node.nextElementSibling : node.previousElementSibling;
+      if (!sibling || parent instanceof HTMLDetailsElement && !parent.open) {
+        node = parent;
+        continue;
+      }
+      node = sibling;
+      while (node instanceof HTMLDetailsElement && !node.hidden) {
+        const child = forward || !node.open ? node.firstElementChild : node.lastElementChild;
+        if (!child) break;
+        node = child;
+      }
+      if (node instanceof HTMLElement && node.matches(".workspace-search-file>summary,.workspace-search-match") && node.getClientRects().length) return node;
+    }
+  }
   function bind_workspace_search(core, files2) {
     const lifetime = create_workspace_lifetime();
     const preview_context = lifetime.own(create_search_preview_context());
@@ -279874,9 +280041,9 @@ https://creativecommons.org/licenses/by/4.0/
         preview_toggle = git_icon_button("chevron-down", workspace_text("search_collapse_preview"), () => this.set_preview_open(!this.preview_open), "workspace-search-preview-toggle");
         preview_open = true;
         preview_scale = lifetime.own(create_preview_scale_controls(this.preview));
-        reading_match_id = "";
+        reading_match;
         selected;
-        remembered = /* @__PURE__ */ new Map();
+        remembered = /* @__PURE__ */ new WeakMap();
         pending_open;
         options = { query: "", regex: DEFAULT_SEARCH_REGEX, use_ignore: true };
         result;
@@ -279890,8 +280057,7 @@ https://creativecommons.org/licenses/by/4.0/
         history = [];
         history_index = -1;
         git_status = /* @__PURE__ */ new Map();
-        render_versions = /* @__PURE__ */ new WeakMap();
-        rendered_groups = /* @__PURE__ */ new WeakMap();
+        views = /* @__PURE__ */ new WeakMap();
         omitted_files = /* @__PURE__ */ new Set();
         native_observer = new MutationObserver(() => this.clear_native());
         constructor() {
@@ -280132,10 +280298,10 @@ https://creativecommons.org/licenses/by/4.0/
         }
         clear_results() {
           preview_context.clear();
-          this.reading_match_id = "";
+          this.reading_match = void 0;
           this.preview.clear();
           this.pending_open?.abort();
-          this.render_versions.set(this.results, (this.render_versions.get(this.results) || 0) + 1);
+          this.views.delete(this.results);
           this.omitted_files.clear();
           this.result = void 0;
           this.selected = void 0;
@@ -280207,11 +280373,17 @@ https://creativecommons.org/licenses/by/4.0/
           result.files = result.files.filter((item) => item !== file);
           result.counts.matched_files = result.files.length;
           result.counts.matches = result.files.reduce((sum, item) => sum + item.matches.length, 0);
+          const view = this.views.get(this.results);
+          if (view && !view.tree && view.groups.get(file) === group) {
+            view.groups.delete(file);
+            for (const match2 of file.matches) view.rows.delete(match2);
+          } else this.views.delete(this.results);
           group.remove();
           this.update_status();
           this.render();
           if (this.selected?.file === file) {
             this.selected = void 0;
+            this.reading_match = void 0;
             this.preview_section.hidden = true;
             this.split.hidden = true;
             this.body.classList.remove("has-preview");
@@ -280314,36 +280486,25 @@ https://creativecommons.org/licenses/by/4.0/
           }
         }
         async render(target = this.results, new_file) {
-          const version2 = (this.render_versions.get(target) || 0) + (new_file ? 0 : 1);
-          this.render_versions.set(target, version2);
-          if (!new_file && !this.tree && this.result) {
-            const groups = new Map([...target.querySelectorAll(":scope>.workspace-search-file")].map((group) => [group.dataset.path, group]));
-            if (target.children.length === groups.size && groups.size === this.result.files.length && this.result.files.every((file) => this.rendered_groups.get(groups.get(file.file_path)) === file)) {
-              const ordered = [...this.result.files].sort((a, b2) => this.sort === "count" ? b2.matches.length - a.matches.length : search_path_order.compare(a.relative_path, b2.relative_path));
-              const focused = document.activeElement instanceof HTMLElement && target.contains(document.activeElement) ? document.activeElement : void 0;
-              const scroll = target.scrollTop;
-              for (let index = 0; index < ordered.length; index++) {
-                const group = groups.get(ordered[index].file_path);
-                if (target.children[index] !== group) target.insertBefore(group, target.children[index] || null);
-              }
-              if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
-              target.scrollTop = scroll;
-              return;
-            }
+          const result = this.result;
+          if (!result) return;
+          const sorted = new_file ? [new_file] : [...result.files].sort((a, b2) => this.sort === "count" ? b2.matches.length - a.matches.length : search_path_order.compare(a.relative_path, b2.relative_path));
+          const previous = this.views.get(target);
+          if (!new_file && previous?.tree === this.tree && previous.groups.size === sorted.length && sorted.every((file) => target.contains(previous.groups.get(file) ?? null))) {
+            order_search_groups(target, previous, sorted);
+            return;
           }
           const open_states = new Map(new_file ? [] : [...target.querySelectorAll("details[data-search-group]")].map((node) => [node.getAttribute("data-search-group"), node.open]));
           if (!new_file) target.replaceChildren();
-          if (!this.result) return;
-          const result = this.result;
-          const current2 = () => !disposed && this.render_versions.get(target) === version2 && (target !== this.results || this.result === result);
-          const sorted = new_file ? [new_file] : [...result.files].sort((a, b2) => this.sort === "count" ? b2.matches.length - a.matches.length : search_path_order.compare(a.relative_path, b2.relative_path));
-          const directories = /* @__PURE__ */ new Map();
-          if (new_file) for (const directory of target.querySelectorAll(".workspace-search-directory")) directories.set(directory.getAttribute("data-search-group").slice("directory:".length), directory);
+          const view = new_file && previous ? previous : { tree: this.tree, directories: /* @__PURE__ */ new Map(), groups: /* @__PURE__ */ new Map(), rows: /* @__PURE__ */ new WeakMap() };
+          this.views.set(target, view);
+          const current2 = () => !disposed && this.views.get(target) === view && (target !== this.results || this.result === result);
+          const directories = view.directories;
           let rendered = 0, deadline = performance.now() + 8;
           for (const file of sorted) {
             if (!current2()) return;
             let parent = target;
-            if (this.tree) {
+            if (view.tree) {
               const parts = file.relative_path.split("/").slice(0, -1);
               let key4 = "";
               for (const part of parts) {
@@ -280432,7 +280593,7 @@ https://creativecommons.org/licenses/by/4.0/
               }
               this.navigate(event, summary, file, () => this.file_match(file), target);
             };
-            summary.oncontextmenu = (event) => workspace_menu(event, [{ title: workspace_text("search_open_current_preview_location"), action: () => this.open_match(file, this.file_match(file)) }, { title: workspace_text("editor_actions_copy_path"), action: () => files2.copy(file.file_path) }, { title: workspace_text("file_path_actions_copy_relative_path"), action: () => files2.copy(file.relative_path) }, { title: workspace_text("search_replace_matches_in_this_file"), action: () => void this.replace(file.file_path) }, { title: workspace_text("search_remove_from_results"), action: () => this.remove_result(file, group) }]);
+            summary.oncontextmenu = (event) => workspace_menu(event, [{ title: workspace_text("search_open_current_preview_location"), action: () => this.open_match(file, this.file_match(file)) }, { title: workspace_text("editor_actions_copy_path"), action: () => files2.copy(file.file_path) }, { title: workspace_text("file_path_actions_copy_relative_path"), action: () => files2.copy(file.relative_path) }, { title: workspace_text("search_replace_matches_in_this_file"), action: () => void this.replace(file) }, { title: workspace_text("search_remove_from_results"), action: () => this.remove_result(file, group) }]);
             group.append(summary);
             this.set_group_open(group, group.open);
             parent.append(group);
@@ -280450,9 +280611,10 @@ https://creativecommons.org/licenses/by/4.0/
               row.dataset.matchId = match2.id;
               row.title = "".concat(file.relative_path, ":").concat(match2.line, ":").concat(match2.column, "\n").concat(match2.preview);
               row.setAttribute("aria-label", workspace_text("search_line_column", { value_0: String(file.relative_path), value_1: String(match2.line), value_2: String(match2.column), value_3: String(match2.preview) }));
-              const selected = this.selected?.match.id === match2.id;
+              const selected = this.selected?.match === match2;
               apply_workspace_row_selection(row, selected, selected);
-              row.setAttribute("aria-current", this.reading_match_id === row.dataset.matchId ? "location" : "false");
+              row.setAttribute("aria-current", this.reading_match === match2 ? "location" : "false");
+              view.rows.set(match2, row);
               row.append(workspace_element("span", "workspace-search-line", String(match2.line)));
               const preview2 = workspace_element("span", "workspace-search-preview");
               let start = 0;
@@ -280462,7 +280624,7 @@ https://creativecommons.org/licenses/by/4.0/
               }
               preview2.append(document.createTextNode(match2.preview.slice(start)));
               row.append(preview2);
-              row.oncontextmenu = (event) => workspace_menu(event, [{ title: workspace_text("search_open_matching_location"), action: () => this.open_match(file, match2) }, { title: workspace_text("search_preview_match_in_sidebar"), action: () => this.select(file, match2) }, { title: workspace_text("file_tree_open_on_the_right"), action: () => this.open_match(file, match2, { group: "right" }) }, { title: workspace_text("search_copy_matching_line"), action: () => files2.copy(match2.preview) }, { title: workspace_text("search_replace_this_match"), action: () => void this.replace(file.file_path, [match2.id]) }]);
+              row.oncontextmenu = (event) => workspace_menu(event, [{ title: workspace_text("search_open_matching_location"), action: () => this.open_match(file, match2) }, { title: workspace_text("search_preview_match_in_sidebar"), action: () => this.select(file, match2) }, { title: workspace_text("file_tree_open_on_the_right"), action: () => this.open_match(file, match2, { group: "right" }) }, { title: workspace_text("search_copy_matching_line"), action: () => files2.copy(match2.preview) }, { title: workspace_text("search_replace_this_match"), action: () => void this.replace(file, [match2.id]) }]);
               row.ondblclick = (event) => {
                 event.preventDefault();
                 this.open_match(file, match2);
@@ -280470,35 +280632,39 @@ https://creativecommons.org/licenses/by/4.0/
               row.onkeydown = (event) => this.navigate(event, row, file, () => match2, target);
               group.append(row);
             }
-            this.rendered_groups.set(group, file);
+            view.groups.set(file, group);
           }
+        }
+        reading_location(match2) {
+          const rows = this.views.get(this.results)?.rows;
+          if (this.reading_match !== match2) {
+            if (this.reading_match) rows?.get(this.reading_match)?.setAttribute("aria-current", "false");
+            rows?.get(match2)?.setAttribute("aria-current", "location");
+            this.reading_match = match2;
+          }
+          return rows?.get(match2);
         }
         follow_preview(file, match2) {
           if (disposed || this.selected?.file !== file) return;
-          this.reading_match_id = match2.id;
-          let current2;
-          for (const row2 of this.results.querySelectorAll("[data-match-id]")) {
-            const active2 = row2.dataset.matchId === match2.id;
-            row2.setAttribute("aria-current", active2 ? "location" : "false");
-            if (active2) current2 = row2;
-          }
+          const current2 = this.reading_location(match2);
           if (!current2?.getClientRects().length) return;
           const row = current2.getBoundingClientRect(), list3 = this.results.getBoundingClientRect();
           if (row.top < list3.top) this.results.scrollTop += row.top - list3.top;
           else if (row.bottom > list3.bottom) this.results.scrollTop += row.bottom - list3.bottom;
         }
         file_match(file) {
-          return file.matches.find((match2) => match2.id === this.remembered.get(file.file_path)) || file.matches[0];
+          return this.remembered.get(file) || file.matches[0];
         }
         remember_match(file, match2) {
-          this.reading_match_id = match2.id;
+          this.reading_location(match2);
+          if (this.selected?.match === match2) return;
+          const rows = this.views.get(this.results)?.rows;
+          const previous = this.selected && rows?.get(this.selected.match);
+          const next = rows?.get(match2);
+          if (previous) apply_workspace_row_selection(previous, false);
+          if (next) apply_workspace_row_selection(next, true, true);
           this.selected = { file, match: match2 };
-          this.remembered.set(file.file_path, match2.id);
-          for (const row of this.results.querySelectorAll("[data-match-id]")) {
-            const selected = row.dataset.matchId === match2.id;
-            apply_workspace_row_selection(row, selected, selected);
-            row.setAttribute("aria-current", selected ? "location" : "false");
-          }
+          this.remembered.set(file, match2);
         }
         select(file, match2) {
           if (!match2 || disposed) return;
@@ -280524,8 +280690,7 @@ https://creativecommons.org/licenses/by/4.0/
           }
           if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
           event.preventDefault();
-          const rows = [...target.querySelectorAll(".workspace-search-file>summary,.workspace-search-match")].filter((node) => node.getClientRects().length);
-          rows[Math.max(0, Math.min(rows.length - 1, rows.indexOf(row) + (event.key === "ArrowUp" ? -1 : 1)))]?.focus();
+          adjacent_search_row(target, row, event.key === "ArrowDown")?.focus();
         }
         open_match(file, match2, options2 = {}) {
           this.pending_open?.abort();
@@ -280574,8 +280739,12 @@ https://creativecommons.org/licenses/by/4.0/
           parent.appendChild(leaf);
           core.app.workspace.activeLeaf = leaf;
         }
-        async replace(file_path, match_ids) {
-          if (!this.result) return;
+        async replace(source, match_ids) {
+          const result = this.result;
+          if (!result && !source) return;
+          const stale2 = () => workspace_text("search_engine_search_results_are_stale_please_rescan");
+          const visible_files = result?.files;
+          const current2 = () => this.result === result && result?.files === visible_files;
           const dialog2 = workspace_dialog(workspace_text("search_replace_preview"));
           lifetime.add(() => dialog2.close());
           const editors = [];
@@ -280596,11 +280765,14 @@ https://creativecommons.org/licenses/by/4.0/
             editors.splice(0).forEach((editor2) => editor2.dispose());
           });
           try {
+            if (!result || source && !result.files.includes(source)) throw new Error(stale2());
+            const file_path = source?.file_path;
             if (this.containerEl.dataset.state === "searching") throw new Error(workspace_text("search_search_is_still_in_progress_please_wait_for_completion_or_st"));
-            if (!match_ids && this.result.cancelled) throw new Error(workspace_text("search_the_search_is_not_complete_please_rescan_before_performing_a"));
-            const visible_ids = match_ids || this.result.files.filter((file) => !file_path || file.file_path === file_path).flatMap((file) => file.matches.map((match2) => match2.id));
-            const plan = await engine.prepare_replace(this.result, this.replacement.value, { file_path, match_ids: visible_ids });
+            if (!match_ids && result.cancelled) throw new Error(workspace_text("search_the_search_is_not_complete_please_rescan_before_performing_a"));
+            const visible_ids = match_ids || result.files.filter((file) => !file_path || file.file_path === file_path).flatMap((file) => file.matches.map((match2) => match2.id));
+            const plan = await engine.prepare_replace(result, this.replacement.value, { file_path, match_ids: visible_ids });
             if (disposed || !dialog2.root.isConnected) return;
+            if (!current2()) throw new Error(stale2());
             dialog2.content.append(workspace_element("p", "", workspace_text("search_replace_files_with_matches", { value_0: String(plan.files.length), value_1: String(plan.match_count) })));
             const picker = workspace_element("select");
             picker.setAttribute("aria-label", workspace_text("search_preview_replace_file"));
@@ -280626,10 +280798,15 @@ https://creativecommons.org/licenses/by/4.0/
             dialog2.content.append(error);
             const apply4 = workspace_button(workspace_text("search_confirm_replacement"), () => {
               if (!dialog2.root.isConnected || replacing) return;
+              if (!current2()) {
+                error.textContent = stale2();
+                apply4.disabled = true;
+                return;
+              }
               replacing = true;
               apply4.disabled = true;
-              void engine.apply_replace(plan, { can_write: (paths) => paths.every(files2.can_write) }).then((result) => {
-                files2.refresh_files(result.files);
+              void engine.apply_replace(plan, { can_write: (paths) => paths.every(files2.can_write) }).then((applied) => {
+                files2.refresh_files(applied.files);
                 dialog2.close();
                 void this.search();
               }).catch((problem) => {
@@ -281055,7 +281232,7 @@ https://creativecommons.org/licenses/by/4.0/
       if (!drag) reorder([...stored_order, ...default_order], false);
       if (ribbon.dataset.workspaceActivity !== "ready") ribbon.dataset.workspaceActivity = "ready";
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!disposed && !scheduled) scheduled = requestAnimationFrame(() => {
         scheduled = 0;
         refresh();
@@ -281191,7 +281368,7 @@ https://creativecommons.org/licenses/by/4.0/
           marker.hide();
           delete ribbon.dataset.activityDragging;
           if (drag === transaction2) drag = void 0;
-          schedule();
+          schedule2();
         }
       });
     };
@@ -281213,7 +281390,7 @@ https://creativecommons.org/licenses/by/4.0/
         suppress_click_until = 0;
         event.preventDefault();
         event.stopImmediatePropagation();
-      } else schedule();
+      } else schedule2();
     };
     const on_key_down = (event) => {
       const item = item_at(event.target);
@@ -281242,7 +281419,7 @@ https://creativecommons.org/licenses/by/4.0/
     const on_motion_change = () => {
       if (reduced_motion.matches) cancel_animations();
     };
-    const observer3 = new MutationObserver(schedule);
+    const observer3 = new MutationObserver(schedule2);
     observer3.observe(ribbon, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "title", "hidden"] });
     observer3.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     const sidebar = document.querySelector("#typora-sidebar");
@@ -281303,7 +281480,7 @@ https://creativecommons.org/licenses/by/4.0/
     tree.setAttribute("aria-label", workspace_text("source_outline_code_symbol_outline"));
     const configure = () => open_source_outline_settings(context_root?.() || "", () => {
       version2 = -1;
-      schedule();
+      schedule2();
     });
     const configure_button = git_icon_button("settings-gear", workspace_text("browser_code_outline_parse_environment_settings"), configure);
     toolbar.append(provider, configure_button);
@@ -281388,7 +281565,7 @@ https://creativecommons.org/licenses/by/4.0/
       append4(symbols2, tree, 0, "");
       if (!symbols2.length) message(workspace_text("source_outline_the_current_file_has_no_symbols_to_display"));
     };
-    const schedule = () => symbols_binding?.refresh();
+    const schedule2 = () => symbols_binding?.refresh();
     const refresh = () => {
       if (disposed) return;
       const target = source(), visible3 = Boolean(target && sidebar.classList.contains("active-tab-outline"));
@@ -282005,14 +282182,14 @@ https://creativecommons.org/licenses/by/4.0/
         if (footer.getAttribute("data-workspace-footer-popup-open") !== "true") footer.setAttribute("data-workspace-footer-popup-open", "true");
       } else footer.removeAttribute("data-workspace-footer-popup-open");
     };
-    const refresh = create_workspace_popup_refresh(layout2), schedule = refresh.schedule;
+    const refresh = create_workspace_popup_refresh(layout2), schedule2 = refresh.schedule;
     for (const node of [footer, actions, document.querySelector(".typ-workspace-root"), ...entries3.flatMap((entry) => [entry.menu, ...entry.anchors.map((selector2) => footer.querySelector(selector2))])]) if (node) refresh.observe_size(node);
     for (const node of [sidebar, actions, footer, document.body, document.documentElement, document.querySelector(".typ-workspace-root")]) if (node) refresh.observe_mutations(node, { attributes: true, attributeFilter: ["class", "style", "hidden"] });
     for (const { menu } of entries3) refresh.observe_mutations(menu, { attributes: true, attributeFilter: ["class", "style", "hidden"], childList: true, characterData: true, subtree: true });
-    lifetime.listen(window, "resize", schedule);
-    lifetime.listen(document, "transitionend", schedule, true);
+    lifetime.listen(window, "resize", schedule2);
+    lifetime.listen(document, "transitionend", schedule2, true);
     lifetime.add(refresh.dispose);
-    schedule();
+    schedule2();
     return { dispose: lifetime.dispose };
   }
 
@@ -282446,7 +282623,7 @@ https://creativecommons.org/licenses/by/4.0/
     "timeline.enabled": true
   });
   var KEY5 = "workspace_files";
-  var listeners13 = /* @__PURE__ */ new Set();
+  var listeners12 = /* @__PURE__ */ new Set();
   function normalize_workspace_save_settings(value) {
     const input = value && typeof value === "object" ? value : {};
     const result = { ...FILE_SETTING_DEFAULTS };
@@ -282470,12 +282647,12 @@ https://creativecommons.org/licenses/by/4.0/
     const settings = get_workspace_app()?.settings;
     if (!settings) throw new Error(workspace_text("language_service_settings_the_workbench_settings_are_not_ready"));
     settings.set_and_save(KEY5, normalize_workspace_save_settings({ ...read_workspace_save_settings(), ...patch }));
-    for (const listener of listeners13) listener();
+    for (const listener of listeners12) listener();
   }
   function observe_workspace_save_settings(listener) {
-    listeners13.add(listener);
+    listeners12.add(listener);
     return () => {
-      listeners13.delete(listener);
+      listeners12.delete(listener);
     };
   }
   var current_dialog2;
@@ -282953,17 +283130,17 @@ https://creativecommons.org/licenses/by/4.0/
         };
         if (dw || dh) window.resizeTo(adjustment.width, adjustment.height);
         if (dx || dy) window.moveTo(adjustment.x, adjustment.y);
-        schedule();
+        schedule2();
       };
-      function schedule() {
+      function schedule2() {
         cancelAnimationFrame(frame3);
         if (!maximized()) frame3 = requestAnimationFrame(() => {
           frame3 = requestAnimationFrame(reconcile);
         });
       }
-      const observer3 = new MutationObserver(schedule);
+      const observer3 = new MutationObserver(schedule2);
       observer3.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-      window.addEventListener("resize", schedule, options2);
+      window.addEventListener("resize", schedule2, options2);
       window.addEventListener("pointerdown", cancel, { ...options2, capture: true });
       window.addEventListener("keydown", cancel, { ...options2, capture: true });
       const timeout2 = window.setTimeout(cancel, 1500);
@@ -283450,12 +283627,12 @@ https://creativecommons.org/licenses/by/4.0/
         reported = true;
       }
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (disposed || paused) return;
       clearTimeout(timer);
       timer = setTimeout(flush, 150);
     };
-    const stops = [workspace.on("layout-changed", schedule), workspace.on("active-leaf:change", schedule), workspace.on("file:open", schedule)];
+    const stops = [workspace.on("layout-changed", schedule2), workspace.on("active-leaf:change", schedule2), workspace.on("file:open", schedule2)];
     window.addEventListener("beforeunload", flush);
     const enabled = async () => {
       const raw = await runtime3.JSBridge?.invoke?.("setting.getExtraOption");
@@ -283828,7 +284005,7 @@ https://creativecommons.org/licenses/by/4.0/
       if (timer !== void 0) clearTimeout(timer);
       timers.delete(target);
     }
-    function schedule(target, delay = options2.policy().delay) {
+    function schedule2(target, delay = options2.policy().delay) {
       clear(target);
       if (!disposed) timers.set(target, setTimeout(() => {
         timers.delete(target);
@@ -283840,7 +284017,7 @@ https://creativecommons.org/licenses/by/4.0/
       const state = options2.state(target);
       if (!state.eligible || !state.dirty) return;
       if (state.busy) {
-        schedule(target, 100);
+        schedule2(target, 100);
         return;
       }
       const revision = revisions.get(target) || 0;
@@ -283859,7 +284036,7 @@ https://creativecommons.org/licenses/by/4.0/
         }
       } finally {
         pending.delete(target);
-        if (!disposed && !forgotten.has(target) && (revisions.get(target) || 0) !== revision && options2.policy().mode === "afterDelay" && options2.state(target).dirty) schedule(target);
+        if (!disposed && !forgotten.has(target) && (revisions.get(target) || 0) !== revision && options2.policy().mode === "afterDelay" && options2.state(target).dirty) schedule2(target);
       }
     }
     return {
@@ -283868,7 +284045,7 @@ https://creativecommons.org/licenses/by/4.0/
         forgotten.delete(target);
         failed.delete(target);
         revisions.set(target, (revisions.get(target) || 0) + 1);
-        if (options2.policy().mode === "afterDelay") schedule(target);
+        if (options2.policy().mode === "afterDelay") schedule2(target);
         else clear(target);
       },
       focus_lost(target) {
@@ -283880,7 +284057,7 @@ https://creativecommons.org/licenses/by/4.0/
       configure(targets) {
         for (const target of timers.keys()) clear(target);
         if (options2.policy().mode === "afterDelay") {
-          for (const target of targets) if (options2.state(target).dirty) schedule(target);
+          for (const target of targets) if (options2.state(target).dirty) schedule2(target);
         }
       },
       forget(target) {
@@ -283990,8 +284167,8 @@ https://creativecommons.org/licenses/by/4.0/
   // src/workspace_save_service.ts
   function bind_workspace_save_service(files2, runtime3 = window) {
     const lifetime = create_workspace_lifetime(), workspace = files2.core.app.workspace;
-    const listeners14 = /* @__PURE__ */ new Set(), history_listeners = /* @__PURE__ */ new Set(), notify3 = () => {
-      if (!lifetime.disposed) for (const listener of listeners14) listener();
+    const listeners13 = /* @__PURE__ */ new Set(), history_listeners = /* @__PURE__ */ new Set(), notify3 = () => {
+      if (!lifetime.disposed) for (const listener of listeners13) listener();
     };
     const notify_history = () => {
       notify3();
@@ -284100,9 +284277,9 @@ https://creativecommons.org/licenses/by/4.0/
     lifetime.add(files2.core.app.commands.register({ id: "linux_note:auto_save", title: workspace_text("save_service_file_switch_auto_save"), scope: "global", callback: () => set_workspace_save_settings({ "files.autoSave": read_workspace_save_settings()["files.autoSave"] === "off" ? "afterDelay" : "off" }) }));
     lifetime.add(close_workspace_save_settings);
     return { history, report, notify: notify_history, subscribe(listener) {
-      listeners14.add(listener);
+      listeners13.add(listener);
       return () => {
-        listeners14.delete(listener);
+        listeners13.delete(listener);
       };
     }, subscribe_history(listener) {
       history_listeners.add(listener);
@@ -284111,7 +284288,7 @@ https://creativecommons.org/licenses/by/4.0/
       };
     }, dispose() {
       lifetime.dispose();
-      listeners14.clear();
+      listeners13.clear();
       history_listeners.clear();
       tracked.clear();
     } };
@@ -284507,17 +284684,17 @@ https://creativecommons.org/licenses/by/4.0/
       render3();
       run(load);
     }
-    const schedule = () => {
+    const schedule2 = () => {
       if (refresh_timer) clearTimeout(refresh_timer);
       refresh_timer = setTimeout(() => {
         refresh_timer = void 0;
         run(load);
       }, 50);
     };
-    lifetime.add(saves.subscribe_history(schedule));
+    lifetime.add(saves.subscribe_history(schedule2));
     lifetime.add(observe_workspace_save_settings(() => {
       render3();
-      schedule();
+      schedule2();
     }));
     lifetime.add(workspace.on("active-leaf:change", follow));
     lifetime.add(workspace.on("file:open", follow));
@@ -284733,16 +284910,16 @@ https://creativecommons.org/licenses/by/4.0/
         buttons[Math.max(0, Math.min(buttons.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)))]?.focus();
       }
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (!frame3) frame3 = requestAnimationFrame(() => {
         frame3 = 0;
         render_opened();
       });
     };
-    lifetime.add(workspace.on("active-leaf:change", schedule));
-    for (const root2 of [workspace.rootSplit, workspace.floatingSplit, workspace.rightSplit]) if (root2?.on) lifetime.add(root2.on("layout-changed", schedule));
-    lifetime.add(workspace.on("file:open", schedule));
-    lifetime.add(saves.subscribe(schedule));
+    lifetime.add(workspace.on("active-leaf:change", schedule2));
+    for (const root2 of [workspace.rootSplit, workspace.floatingSplit, workspace.rightSplit]) if (root2?.on) lifetime.add(root2.on("layout-changed", schedule2));
+    lifetime.add(workspace.on("file:open", schedule2));
+    lifetime.add(saves.subscribe(schedule2));
     lifetime.add(observe_workspace_save_settings(render_layout));
     lifetime.listen(container, "typora-code:explorer-file-menu", ((event) => {
       const { path: path2, directory, entries: entries3 } = event.detail;
@@ -286885,12 +287062,12 @@ https://creativecommons.org/licenses/by/4.0/
     const status2 = workspace_element("div", "workspace-link-web-status");
     status2.setAttribute("role", "status");
     let disposed = false, ready = false, current2 = url, failed = false, timer;
-    const listeners14 = [];
+    const listeners13 = [];
     const listen = (name, handler) => {
       const guarded = (event) => {
         if (!disposed) handler(event);
       };
-      listeners14.push([name, guarded]);
+      listeners13.push([name, guarded]);
       frame3.addEventListener(name, guarded);
     };
     let find_id = 0, find_current = 0, find_total = 0, find_report;
@@ -287034,7 +287211,7 @@ https://creativecommons.org/licenses/by/4.0/
       find_target.clear();
       disposed = true;
       clearTimeout(timer);
-      for (const [name, handler] of listeners14) frame3.removeEventListener(name, handler);
+      for (const [name, handler] of listeners13) frame3.removeEventListener(name, handler);
       try {
         if (ready) frame3.stop();
       } catch {
@@ -288037,18 +288214,18 @@ https://creativecommons.org/licenses/by/4.0/
         }
         if (rescan) {
           rescan = false;
-          schedule();
+          schedule2();
         }
       }
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (disposed || scheduled) return;
       scheduled = true;
       queueMicrotask(() => void scan());
     };
-    const observer3 = new MutationObserver(schedule);
+    const observer3 = new MutationObserver(schedule2);
     observer3.observe(document.querySelector("#write") || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
-    schedule();
+    schedule2();
     return { dispose() {
       disposed = true;
       observer3.disconnect();
@@ -288473,7 +288650,7 @@ https://creativecommons.org/licenses/by/4.0/
     const registry_api = load_workspace_service(runtime3.reqnode, path2.join(asset_root, "assets/plugins/language_support_registry.cjs"));
     const manager = api2.create_language_environment_service({ root, acquire_lock: () => network.acquire_update_lock(root), package_environment: () => api2.package_environment(read_network_settings()), request: (url, options3) => network.download(url, { ...options3, network: read_network_settings() }), extract_zip: (archive, destination, signal) => api2.execute(network.powershell(), ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path2.join(asset_root, "assets/update/workspace_update_archive.ps1"), "-archive", archive, "-destination", destination, "-package_kind", "tools"], { signal }) });
     const registry = registry_api.create_language_support_registry({ root, community_root: path2.join(asset_root, "community"), settings_root: path2.join(asset_root, "settings"), catalog: manager.catalog(), acquire_lock: (value) => network.acquire_update_lock(value) });
-    const releases = /* @__PURE__ */ new Map(), jobs = /* @__PURE__ */ new Map(), removals = /* @__PURE__ */ new Map(), failures = /* @__PURE__ */ new Map(), messages = /* @__PURE__ */ new Map(), listeners14 = /* @__PURE__ */ new Set();
+    const releases = /* @__PURE__ */ new Map(), jobs = /* @__PURE__ */ new Map(), removals = /* @__PURE__ */ new Map(), failures = /* @__PURE__ */ new Map(), messages = /* @__PURE__ */ new Map(), listeners13 = /* @__PURE__ */ new Set();
     let disposed = false, frame3 = 0, watcher, analysis_stamp = "";
     const analysis_changed = () => {
       const stamp = JSON.stringify([registry.list(), manager.catalog().map((entry) => manager.current(entry.id))]);
@@ -288485,7 +288662,7 @@ https://creativecommons.org/licenses/by/4.0/
     const notify3 = () => {
       if (!disposed && !frame3) frame3 = requestAnimationFrame(() => {
         frame3 = 0;
-        if (!disposed) for (const listener of listeners14) listener();
+        if (!disposed) for (const listener of listeners13) listener();
       });
     };
     const options2 = (id) => registry.list()[id];
@@ -288614,8 +288791,8 @@ https://creativecommons.org/licenses/by/4.0/
       list: () => manager.catalog().map((entry) => ({ ...entry, ...options2(entry.id), record: manager.current(entry.id), busy: jobs.has(entry.id) || removals.has(entry.id), removing: removals.has(entry.id), error: failures.get(entry.id)?.message || "", message: removals.has(entry.id) ? workspace_text("language_support_removing") : messages.get(entry.id) || "" })),
       profile,
       subscribe(listener) {
-        listeners14.add(listener);
-        return () => listeners14.delete(listener);
+        listeners13.add(listener);
+        return () => listeners13.delete(listener);
       },
       install: (id) => change(id, { installed: true, enabled: true, use_environment: true }),
       set_enabled: (id, enabled) => change(id, { enabled }),
@@ -288644,7 +288821,7 @@ https://creativecommons.org/licenses/by/4.0/
         releases.clear();
         for (const id of jobs.keys()) await cancel_task(id);
         await Promise.allSettled(removals.values());
-        listeners14.clear();
+        listeners13.clear();
         if (core.app.language_support === service) delete core.app.language_support;
       }
     };
@@ -289891,22 +290068,22 @@ https://creativecommons.org/licenses/by/4.0/
         else maps.get(target.owner).reconcile();
       }
     };
-    const schedule = () => {
+    const schedule2 = () => {
       if (disposed) return;
       if (scan_timer2) clearTimeout(scan_timer2);
       scan_timer2 = window.setTimeout(scan, 100);
     };
     const observer3 = new MutationObserver((records) => {
-      if (records.some(affects_minimap)) schedule();
+      if (records.some(affects_minimap)) schedule2();
     });
     observer3.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
-    window.addEventListener("resize", schedule, { passive: true });
+    window.addEventListener("resize", schedule2, { passive: true });
     const dispose2 = () => {
       if (disposed) return;
       disposed = true;
       observer3.disconnect();
       clearTimeout(scan_timer2);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", schedule2);
       window.removeEventListener("pagehide", dispose2);
       for (const map of maps.values()) map.dispose();
       maps.clear();
