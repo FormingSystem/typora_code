@@ -7,8 +7,28 @@ function create_block_index(root:HTMLElement){
   const projections=new Map<string,{items:block_geometry[];ordered:boolean}>();
   let content_revision = {};
   const invalidate=()=>{dirty=true;};
-  const content_changed=()=>{content_revision={};invalidate();};
-  const mutation=new MutationObserver(content_changed);mutation.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','hidden']});
+  const changed_blocks = new Set<HTMLElement>();
+  const measured_blocks = new Map<HTMLElement,block_geometry>();
+  const collect_changes = (records: MutationRecord[]) => {
+    for (const record of records) {
+      // CodeMirror replaces tokens, cursors and selections inside a Markdown
+      // fence. These cannot change the heading tree but may change line wrapping.
+      const target = record.target instanceof Element ? record.target : record.target.parentElement;
+      let block = target?.closest('.CodeMirror')?.closest<HTMLElement>('pre.md-fences');
+      while (block && block.parentElement !== root) block = block.parentElement;
+      if (!block) {
+        // A replaced token can already be detached at delivery. Its removal
+        // is covered by the childList record on the surviving parent.
+        if (!root.contains(record.target)) continue;
+        content_revision = {};
+        changed_blocks.clear();
+        invalidate();
+        return;
+      }
+      if (!dirty) changed_blocks.add(block);
+    }
+  };
+  const mutation=new MutationObserver(collect_changes);mutation.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','hidden']});
   // Only secondary projections may wait for a quiet layout frame. Character
   // anchors and explicit navigation still read the current geometry immediately.
   const pending = new Map<object, () => void>();
@@ -43,15 +63,29 @@ function create_block_index(root:HTMLElement){
       pending.set(owner, run);
       return true;
     },
-    revision(){if(mutation.takeRecords().length)content_changed();return content_revision;},
+    revision(){collect_changes(mutation.takeRecords());return content_revision;},
     read(selector=''){
-      if(mutation.takeRecords().length)content_changed();
+      collect_changes(mutation.takeRecords());
       if(styles.takeRecords().length)dirty=true;
       // Moving positions does not make internal geometry invalid; changes in width/height are handled in a timely manner, and are not asynchronous observers.
       const box=root.getBoundingClientRect();
       if(dirty||width!==box.width||height!==box.height){
-        dirty=false;width=box.width;height=box.height;projections.clear();
+        dirty=false;width=box.width;height=box.height;projections.clear();measured_blocks.clear();
+      } else {
+        // A fixed-height root or two compensating edits can hide a height
+        // change. Validate just the affected outer blocks before navigation.
+        for (const node of changed_blocks) {
+          const previous = measured_blocks.get(node);
+          const rect = node.getBoundingClientRect(), top = rect.top - box.top, bottom = rect.bottom - box.top;
+          if (previous && previous.top === top && previous.bottom === bottom) continue;
+          projections.clear();
+          // A heading-only reader learns each fence on first use. Keep its
+          // other samples until a known block actually moves.
+          if (previous) measured_blocks.clear();
+          measured_blocks.set(node, {node, top, bottom});
+        }
       }
+      changed_blocks.clear();
       let projection=projections.get(selector);
       if(!projection){
         const items:block_geometry[]=[];let ordered=true,previous=-Infinity;
@@ -60,14 +94,16 @@ function create_block_index(root:HTMLElement){
           const rect=node.getBoundingClientRect();if(!rect.height)continue;
           const bottom=rect.bottom-box.top;
           if(bottom<previous)ordered=false;previous=bottom;
-          items.push({node,top:rect.top-box.top,bottom});
+          const item={node,top:rect.top-box.top,bottom};
+          items.push(item);
+          if(!selector)measured_blocks.set(node,item);
         }
         projection={items,ordered};projections.set(selector,projection);
       }
       return {...projection,top:box.top};
     },
     invalidate,
-    dispose(){cancelAnimationFrame(settle_frame);pending.clear();mutation.disconnect();resize.disconnect();styles.disconnect();document.fonts?.removeEventListener('loadingdone',invalidate);document.head.removeEventListener('load',invalidate,true);projections.clear();}
+    dispose(){cancelAnimationFrame(settle_frame);pending.clear();mutation.disconnect();resize.disconnect();styles.disconnect();document.fonts?.removeEventListener('loadingdone',invalidate);document.head.removeEventListener('load',invalidate,true);projections.clear();changed_blocks.clear();measured_blocks.clear();}
   };
 }
 export function acquire_reading_blocks(root:HTMLElement){
@@ -93,7 +129,7 @@ export function reading_block_snapshot(root:HTMLElement,selector=''){
   const owned=indexes.get(root)?.index,temporary=owned?undefined:create_block_index(root);
   try{return (owned||temporary!).read(selector);}finally{temporary?.dispose();}
 }
-/** Content consumers must not measure geometry merely to discover a text/tree revision. */
+/** The outer Markdown tree excludes CodeMirror's private DOM. Reading its revision never forces layout. */
 export function reading_block_revision(root:HTMLElement){
   return indexes.get(root)?.index.revision();
 }

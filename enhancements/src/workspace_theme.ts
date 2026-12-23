@@ -19,11 +19,17 @@ const update=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;for(c
 export function observe_workspace_theme(listener:()=>void,role:"consumer"|"palette"="consumer"):()=>void{
   const owners=role==="palette"?palette_listeners:listeners;owners.add(listener);
   if(!observer){
+    const classes=new Map([document.documentElement,document.body].map(element=>[element,element.className]));
     const styles=new Map([document.documentElement,document.body].map(element=>[element,theme_style(element)]));
     observer=new MutationObserver(records=>{
       let changed=false;
       for(const record of records){
-        if(record.type==='attributes'&&record.attributeName==='style'&&styles.has(record.target as HTMLElement)){
+        // Typora writes an unchanged body class on code focus. It must not
+        // cause every document, editor and terminal to reload theme metrics.
+        if(record.attributeName==='class' && classes.has(record.target as HTMLElement)){
+          const element=record.target as HTMLElement;
+          if(classes.get(element)!==element.className){classes.set(element,element.className);changed=true;}
+        }else if(record.type==='attributes'&&record.attributeName==='style'&&styles.has(record.target as HTMLElement)){
           const element=record.target as HTMLElement,signature=theme_style(element);
           if(styles.get(element)!==signature){styles.set(element,signature);changed=true;}
         }else changed=true;

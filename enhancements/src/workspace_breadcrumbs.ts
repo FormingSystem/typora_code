@@ -50,13 +50,12 @@ export function bind_workspace_breadcrumbs(core:graph_core,files:workspace_file_
     });
   };
   const native_tree=(state:group_state)=>{
-    state.chain=[];
     const native=state.leaf.view?.isEditor?.();
     // The native main content is owned by the editing mode and the file identity; switching the focus of another group does not transfer the main content.
     const host=(window as any).File,host_file=host?.bundle?.filePath;
-    if(native&&(!host_file||host.isFileLoading?.()||files.path_api.relative(state.file,host_file)!==""))return [];
+    if(native&&(!host_file||host.isFileLoading?.()||files.path_api.relative(state.file,host_file)!=="")){state.chain=[];return [];}
     const container=native?document.querySelector<HTMLElement>("#write"):state.leaf.view?.containerEl as HTMLElement|undefined;
-    if(!container||(!native&&!container.matches(".typ-markdown-view")))return [];
+    if(!container||(!native&&!container.matches(".typ-markdown-view"))){state.chain=[];return [];}
     let tree=markdown_trees.get(state);
     if(tree?.root!==container){tree?.lease.dispose();tree={root:container,lease:acquire_reading_blocks(container),revision:undefined,roots:[],elements:[],chains:new Map()};markdown_trees.set(state,tree);}
     // Reuse the current path through reflow. A new leaf has no cached tree

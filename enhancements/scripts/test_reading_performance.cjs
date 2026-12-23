@@ -27,6 +27,53 @@ app.whenReady().then(async()=>{
  await check('qa.capture_position(scroller,root).block.text===reference().textContent.trim().slice(0,160)','主题规则改变使块几何失效');
  await read(`root.style.zoom='1';root.innerHTML='<p id="one">one</p><p id="two">two</p>';style.textContent='#write p{margin:0;height:80px}body.swap #one{height:120px}body.swap #two{height:40px}';qa.capture_position(scroller,root);document.body.classList.add('swap');scroller.style.height='90px';scroller.scrollTop=90;`);
  await check(`qa.capture_position(scroller,root).block.text===reference().textContent.trim().slice(0,160)`,'祖先主题改变两块高度但总高不变仍失效');
+ // Exercise both observer delivery and a same-task read before MutationObserver runs.
+ const fence_stats=await read(`(async()=>{
+   const selector='h1,h2,h3,h4,h5,h6',headings=()=>qa.reading_block_snapshot(root,selector);
+   root.innerHTML=Array.from({length:160},(_,i)=>'<h2 style="margin:0">Section '+i+'</h2><pre class="md-fences" style="margin:0"><div class="CodeMirror" style="height:40px"><span>code</span><i style="position:absolute"></i></div></pre>').join('');
+   const [first,second,third]=root.querySelectorAll('.CodeMirror'),cursor=first.lastChild;
+   let token=first.firstChild;
+   const revision=qa.reading_block_revision(root),all=qa.reading_block_snapshot(root).items,initial=headings().items;
+   let stable=true,revision_bounds=0;
+   bounds=0;
+   for(let i=0;i<1000;i++){
+     cursor.style.left=i%20+'px';
+     if(i%2) token.firstChild.data='code '+i;else token.textContent='code '+i;
+     if(i%5===0){token.replaceWith(token.cloneNode(true));token=first.firstChild;}
+     if(i%3===0) await Promise.resolve();
+     const before=bounds,next=qa.reading_block_revision(root);
+     revision_bounds+=bounds-before;
+     const blocks=qa.reading_block_snapshot(root).items,titles=headings().items;
+     stable=stable&&next===revision&&blocks===all&&titles===initial;
+   }
+   const reads=bounds,height=original.call(root).height;
+   first.style.height='60px';second.style.height='20px';
+   const moved=headings().items[1],same_height=original.call(root).height===height;
+   const accurate=same_height&&moved.top===initial[1].top+20&&qa.reading_block_at(root,original.call(moved.node).top+1)?.node===moved.node;
+   first.style.height='90px';
+   const wrapped=headings().items[1].top===moved.top+30;
+   first.parentElement.hidden=true;
+   const folded=headings().items[1].top===moved.top-60;
+   const previous=qa.reading_block_revision(root);
+   token.textContent='x';moved.node.textContent='Changed heading';
+   const renamed=previous!==qa.reading_block_revision(root);
+   moved.node.remove();
+   const removed=headings().items[1].node===initial[2].node;
+   // Without an anchor reader, only heading positions are initially known.
+   bounds=0;
+   for(let i=0;i<100;i++){
+     (i%2?second:third).lastChild.style.left=i+'px';
+     headings();
+   }
+   return {stable,reads,revision_bounds,accurate,wrapped,folded,renamed,removed,heading_reads:bounds};
+ })()`);
+ console.log(JSON.stringify({fence_stats}));
+ assert(fence_stats.stable&&fence_stats.reads<=3000&&fence_stats.revision_bounds===0,'1000 local edits retain projections and read at most root twice and one fence per edit');
+ checks.push('1000 次代码光标、换字和换节点复用正文与标题几何');
+ assert(fence_stats.heading_reads<=2*159+2*100,'heading-only reads learn each active fence once');
+ checks.push('单独读取标题时交替编辑两块仅各补测一次');
+ assert(fence_stats.accurate&&fence_stats.wrapped&&fence_stats.folded&&fence_stats.renamed&&fence_stats.removed,'height changes, folding, heading edits and navigation remain synchronous');
+ checks.push('代码换行、总高不变的高度交换、折叠和混合标题改动立即生效');
  await read(`style.textContent='#write p{padding:7px}';root.style.width='800px';scroller.style.height='500px';`);
  await read(`window.calls=0;window.stop1=qa.observe_markdown_theme(()=>{calls++;qa.markdown_theme_rules()});window.stop2=qa.observe_markdown_theme(()=>{calls++;qa.markdown_theme_rules()});void 0;`);await pause(60);
  await check(`qa.markdown_theme_rules().includes('padding: 7px')`,'多个主题消费者读当前样式');
@@ -37,6 +84,12 @@ app.whenReady().then(async()=>{
  await read('window.theme_calls=0;window.theme_stop=qa.observe_workspace_theme(()=>theme_calls++);void 0;');await pause(80);
  await read(`window.theme_before=theme_calls;for(let i=0;i<1000;i++)document.documentElement.style.setProperty('--sidebar-width',(170+i%300)+'px');`);await pause(80);
  await check('theme_calls===theme_before','1000 local widths do not refresh theme consumers');
+ await read(`for(let i=0;i<100;i++)document.body.className=document.body.className;`);await pause(80);
+ await check('theme_calls===theme_before','same body class on code focus does not invalidate typography');
+ await read(`document.body.classList.add('dark-mode');`);await pause(80);
+ await check('theme_calls>theme_before','different body class reaches theme subscribers');
+ await read('document.body.classList.remove("dark-mode");');await pause(80);
+ await read('theme_before=theme_calls;');
  await read(`document.documentElement.style.setProperty('--test-theme-color','red');`);await pause(80);
  await check('theme_calls>theme_before','real style changes still reach theme consumers');await read('theme_stop();');
  // A burst of width changes retains a single latest request per consumer.

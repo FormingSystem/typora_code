@@ -24,6 +24,40 @@ app.whenReady().then(async()=>{
  window.wheel=(node,options={})=>{const e=new WheelEvent('wheel',{ctrlKey:true,deltaY:-120,bubbles:true,cancelable:true,...options});node.dispatchEvent(e);return e.defaultPrevented;};
  window.top_text=()=>{const b=view.term.buffer.active;let y=b.viewportY;while(y>0&&b.getLine(y)?.isWrapped)y--;return b.getLine(y)?.translateToString(true).slice(0,8)};void 0;`);
  await pause(100);
+ // Focus and other host notifications can refresh typography without a theme change.
+ await check(`!root.style.fontSize&&!root.style.lineHeight&&root.style.getPropertyValue('--reading-diagram-font-size')==='18px'`,'native typography remains in the cascade at normal zoom');
+ await read(`
+   window.theme_sheet=document.createElement('style');
+   theme_sheet.textContent='#write{font-size:20px;line-height:1.25}';
+   document.head.append(theme_sheet);
+   window.inline_owner=document.createElement('section');
+   inline_owner.style.cssText='position:fixed;top:0;right:0;pointer-events:none;width:100px;height:80px;overflow:auto;font-size:16px';
+   inline_owner.innerHTML='<article style="font-size:125%!important;line-height:25px;--reading-diagram-font-size:9px!important">Inline</article>';
+   document.body.append(inline_owner);
+   window.inline_reader=inline_owner.firstElementChild;
+   window.inline_binding=qa.bind_reading_font_zoom(inline_owner,inline_reader);
+   window.original_inline=()=>inline_reader.style.fontSize==='125%'&&inline_reader.style.getPropertyPriority('font-size')==='important'
+     &&inline_reader.style.lineHeight==='25px'&&!inline_reader.style.getPropertyPriority('line-height');
+   window.style_writes=()=>{
+     const observer=new MutationObserver(()=>{});
+     for(const node of [root,inline_reader])observer.observe(node,{attributes:true,attributeFilter:['style']});
+     for(let i=0;i<100;i++){font.refresh();inline_binding.refresh();}
+     const count=observer.takeRecords().length;observer.disconnect();return count;
+   };
+   void 0`);
+ await until(`qa.reading_base_font(root).font===20&&root.style.getPropertyValue('--reading-diagram-font-size')==='20px'`);
+ await check(`!root.style.fontSize&&!root.style.lineHeight&&getComputedStyle(root).lineHeight==='25px'&&original_inline()&&style_writes()===0`,'theme updates preserve native and inline styles with zero writes on 100 unchanged refreshes');
+ await read(`qa.change_content_font('editor',2)`);
+ await check(`getComputedStyle(root).fontSize==='22px'&&getComputedStyle(inline_reader).fontSize==='22px'&&inline_reader.style.getPropertyPriority('line-height')==='important'`,'content adjustment overrides both native and inline reader typography');
+ await read(`theme_sheet.textContent='#write{font-size:19px;line-height:1.5}'`);
+ await until(`qa.reading_base_font(root).font===19&&root.style.getPropertyValue('--reading-diagram-font-size')==='21px'`);
+ await check(`getComputedStyle(root).fontSize==='21px'&&getComputedStyle(root).lineHeight==='31.5px'`,'an adjusted reader follows the new theme baseline');
+ await read(`qa.reset_content_font('editor')`);
+ await check(`!root.style.fontSize&&!root.style.lineHeight&&getComputedStyle(root).fontSize==='19px'&&original_inline()&&inline_reader.style.getPropertyValue('--reading-diagram-font-size')==='20px'&&style_writes()===0`,'reset restores inline values and priorities and resumes read-only typography refreshes');
+ await read(`qa.change_content_font('editor',1);inline_binding.dispose();qa.reset_content_font('editor');theme_sheet.remove()`);
+ await check(`original_inline()&&inline_reader.style.getPropertyValue('--reading-diagram-font-size')==='9px'&&inline_reader.style.getPropertyPriority('--reading-diagram-font-size')==='important'`,'disposal during compensation restores the original diagram property and font priorities');
+ await read('inline_owner.remove()');
+ await until(`qa.reading_base_font(root).font===18&&root.style.getPropertyValue('--reading-diagram-font-size')==='18px'`);
  await read(String.raw`new Promise(r=>view.term.write(Array.from({length:220},(_,i)=>'line-'+String(i).padStart(3,'0')+' '+'text '.repeat(i%4===0?45:2)).join('\r\n'),r))`);await pause(80);
  await read('view.term.scrollToLine(80);window.line_before=top_text();window.anchor=qa.capture_reflow_anchor(scroller,root);');
  await check('wheel(view.viewport)','terminal takes Ctrl wheel before xterm scrolling');await pause(140);

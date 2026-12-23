@@ -6,23 +6,52 @@ const fonts=new WeakMap<HTMLElement,{font:number;line:string}>();
 export function reading_base_font(root:HTMLElement){return fonts.get(root);}
 /** Publish reader typography while preserving native editing and media ownership. */
 export function bind_reading_font_zoom(scroller:HTMLElement,root:HTMLElement){
-  const original=['font-size','line-height','--reading-diagram-font-size'].map(name=>[name,root.style.getPropertyValue(name),root.style.getPropertyPriority(name)]);
+  const diagram='--reading-diagram-font-size';
+  const snapshot=(name:string)=>({name,value:root.style.getPropertyValue(name),priority:root.style.getPropertyPriority(name)});
+  const restore=({name,value,priority}:ReturnType<typeof snapshot>)=>{
+    if(root.style.getPropertyValue(name)===value&&root.style.getPropertyPriority(name)===priority)return;
+    if(value)root.style.setProperty(name,value,priority);else root.style.removeProperty(name);
+  };
+  const original_diagram=snapshot(diagram);
   const vectors=bind_reading_vector_size(root);
   let base=16,line='normal',disposed=false,retained:ReturnType<typeof capture_reflow_anchor>;
-  const restore=()=>{for(const [name,value,priority]of original)if(value)root.style.setProperty(name,value,priority);else root.style.removeProperty(name);};
+  let override:{original:ReturnType<typeof snapshot>[];size:number;line:string}|undefined;
+  const write_font=(size:number,height:string)=>{
+    root.style.setProperty('font-size',size+'px','important');
+    root.style.setProperty('line-height',height,'important');
+  };
   const apply=()=>{
-    const size=content_font_size(base),height=line==='normal'?line:String(Number.parseFloat(line)/base);
-    if(root.style.fontSize===size+'px'&&root.style.lineHeight===height&&root.style.getPropertyValue('--reading-diagram-font-size')===size+'px'){retained=undefined;return;}
-    change_reading_geometry(scroller,root,()=>{root.style.setProperty('--reading-diagram-font-size',size+'px');root.style.setProperty('font-size',size+'px','important');root.style.setProperty('line-height',height,'important');},retained);vectors.update();retained=undefined;
+    const size=content_font_size(base),adjust=Math.abs(size-base)>Number.EPSILON*base;
+    const font_changed=adjust?!override||override.size!==size||override.line!==line:!!override;
+    const diagram_size=(adjust?size:base)+'px';
+    const diagram_changed=root.style.getPropertyValue(diagram)!==diagram_size;
+    const update_diagram=()=>{if(diagram_changed)root.style.setProperty(diagram,diagram_size);};
+    if(font_changed)change_reading_geometry(scroller,root,()=>{
+      if(adjust){
+        const original=override?.original??[snapshot('font-size'),snapshot('line-height')];
+        override={original,size,line};write_font(size,line);
+      }else{
+        override?.original.forEach(restore);override=undefined;
+      }
+      update_diagram();
+    },retained);
+    else update_diagram();
+    if(font_changed||diagram_changed)vectors.update();
+    retained=undefined;
   };
   const refresh=()=>{
     if(disposed)return;
-    const current_font=root.style.getPropertyValue('font-size'),current_line=root.style.getPropertyValue('line-height');
-    restore();const style=getComputedStyle(root),next=Number.parseFloat(style.fontSize)||16,next_line=style.lineHeight||'normal';
-    const typed=(root as any).computedStyleMap?.().get('line-height');fonts.set(root,{font:next,line:typed?.unit==='number'?String(typed.value):next_line});
-    if(current_font)root.style.setProperty('font-size',current_font,'important');if(current_line)root.style.setProperty('line-height',current_line,'important');
-    base=next;line=next_line;apply();
+    // Keep native typography in the cascade at normal zoom. Even temporary
+    // inherited style writes force the entire document to recalculate.
+    override?.original.forEach(restore);
+    const style=getComputedStyle(root),next_line=style.lineHeight||'normal';
+    base=Number.parseFloat(style.fontSize)||16;
+    const typed=(root as any).computedStyleMap?.().get('line-height');
+    fonts.set(root,{font:base,line:typed?.unit==='number'?String(typed.value):next_line});
+    line=next_line==='normal'?next_line:String(Number.parseFloat(next_line)/base);
+    if(override)write_font(override.size,override.line);
+    apply();
   };
   const stop=observe_content_zoom(apply,()=>{retained=capture_reflow_anchor(scroller,root);}),theme=observe_workspace_theme(refresh);refresh();
-  return {refresh,dispose(){disposed=true;vectors.dispose();stop();theme();fonts.delete(root);restore();}};
+  return {refresh,dispose(){disposed=true;vectors.dispose();stop();theme();fonts.delete(root);override?.original.forEach(restore);restore(original_diagram);}};
 }
