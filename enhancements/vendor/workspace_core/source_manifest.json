@@ -254,7 +254,7 @@
     },
     {
       "path": "src/ui/components/pointer-drag.ts",
-      "sha256": "4e2dcf386484f9a2ff1913945a56fe339aef36b02daab562c19fd8836ad2d76d"
+      "sha256": "48ec7bb0dc399d4d8592922dc4ea57095849fd061af8f4f6dd1f19862143ab94"
     },
     {
       "path": "src/ui/components/quick-open.ts",
@@ -440,7 +440,7 @@
       "path": "src/ui/layout/split/index.ts",
       "upstream_path": "src/ui/layout/split/index.ts",
       "upstream_sha256": "e24d2ae016fa0fa1d35b7016e7d7825fd1ee46aa565e7fd385790ca493fe56f2",
-      "sha256": "5259a35893d7cd50df9b57fbeb5faf1edfa9b82cbb87aba1cde41db004ab5ffd"
+      "sha256": "f166ba29bc37962f907b8521708e3d5121901ec863203922f1d9f53d2a4da06e"
     },
     {
       "path": "src/ui/layout/tabs/contextmenu.ts",
