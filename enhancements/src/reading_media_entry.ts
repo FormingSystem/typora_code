@@ -19,16 +19,47 @@ export function bind_reading_media_entries(root:HTMLElement|ShadowRoot=document.
   layer.contentEditable="false";document.body.append(layer);
   const controller=new AbortController(),{signal}=controller;
   const entries=new Map<HTMLButtonElement,entry_state>();
+  // Keep copy feedback and keyboard targets alive, but only measure fences in view.
+  // Image controls and custom diagram bounds retain their own visibility rules.
+  const active=new Map<HTMLButtonElement,entry_state>();
+  const compact_buttons=new Map<Element,HTMLButtonElement>();
+  let intersection:IntersectionObserver|undefined;
   let disposed=false,frame=0;
-  const schedule=()=>{if(!disposed&&!frame)frame=requestAnimationFrame(update);};
+  const schedule=()=>{if(!disposed&&active.size&&!frame)frame=requestAnimationFrame(update);};
   const resize=new ResizeObserver(schedule);
+  const activate_layout=(button:HTMLButtonElement,entry:entry_state)=>{
+    if(active.has(button))return;
+    active.set(button,entry);
+    resize.observe(entry.options.source);resize.observe(entry.toolbar);schedule();
+  };
+  const stop_layout=(button:HTMLButtonElement,entry:entry_state)=>{
+    if(!active.delete(button))return;
+    resize.unobserve(entry.options.source);resize.unobserve(entry.toolbar);
+  };
+  const on_intersection=(records:IntersectionObserverEntry[])=>{
+    if(disposed)return;
+    for(const record of records){
+      const button=compact_buttons.get(record.target);
+      if(!button)continue;
+      const entry=entries.get(button);
+      if(!entry)continue;
+      if(record.isIntersecting)activate_layout(button,entry);
+      else if(active.has(button)){
+        stop_layout(button,entry);
+        if(!button.hidden)button.hidden=true;
+        entry.toolbar.classList.toggle('is-offscreen',true);
+      }
+    }
+  };
   function update(){
-    frame=0;if(disposed)return;
-    for(const [button,entry]of entries){
+    frame=0;if(disposed||!active.size)return;
+    const viewports=new Map<HTMLElement,ReturnType<typeof reading_viewport_bounds>>();
+    const copy_updates:Array<()=>void>=[];
+    for(const [button,entry]of active){
       entry.options.refresh_controls?.();
       const {source,bounds}=entry.options,rect=bounds?(bounds()??new DOMRectReadOnly()):source.getBoundingClientRect(),width=rect.width;
       const enabled=entry.enabled&&source.isConnected&&width>=(entry.options.controls?1:48)&&rect.height>0;
-      button.classList.toggle("is-small",!!entry.options.controls||width<160);
+      if(!entry.options.compact)button.classList.toggle("is-small",!!entry.options.controls||width<160);
       let left=0,right=innerWidth,top=0,bottom=innerHeight,shown=enabled;
       for(let node:Element|null=source;shown&&node;node=parent_element(node)){
         const computed=getComputedStyle(node);
@@ -44,23 +75,42 @@ export function bind_reading_media_entries(root:HTMLElement|ShadowRoot=document.
             else shown=rect.top>=clip_top&&rect.top<clip_bottom;
           }
         }
-        if(node instanceof HTMLElement&&node.tagName==="CONTENT"){const bounds=reading_viewport_bounds(node);left=Math.max(left,bounds.left);right=Math.min(right,bounds.right);top=Math.max(top,bounds.top);bottom=Math.min(bottom,bounds.bottom);}
+        if(node instanceof HTMLElement&&node.tagName==="CONTENT"){
+          let viewport=viewports.get(node);
+          if(!viewport){viewport=reading_viewport_bounds(node);viewports.set(node,viewport);}
+          left=Math.max(left,viewport.left);right=Math.min(right,viewport.right);top=Math.max(top,viewport.top);bottom=Math.min(bottom,viewport.bottom);
+        }
       }
       const x=Math.max(left,rect.left),end=Math.min(right,rect.right);
       const controls=entry.options.controls;
       const preferred=controls?56:button.offsetWidth+16;
       const entry_width=Math.min(Math.max(0,controls?right-left:end-x),preferred);
-      entry.toolbar.style.width=`${entry_width}px`;
+      if(!entry.options.compact)entry.toolbar.style.width=`${entry_width}px`;
       const height=entry.toolbar.offsetHeight;
       const entry_top=entry.anchor?Math.max(top,Math.min(entry.anchor.top,bottom-height)):entry.options.compact?rect.top+4:Math.max(controls?top:-Infinity,rect.top-height);
       const entry_left=entry.anchor?Math.max(left,Math.min(entry.anchor.left,right-entry_width)):Math.max(left,end-entry_width);
       // Image controls stay reachable at the viewport edge while their source remains visible.
       shown=shown&&rect.bottom>top&&rect.top<bottom&&entry_top>=top&&entry_top+height<=bottom&&end-x>=(controls?1:48);
-      button.hidden=!shown;
-      entry.toolbar.classList.toggle('is-offscreen',!shown);
-      if(!shown){entry.anchor=undefined;entry.close_controls?.();}
-      // Hit bridge only follows the button width, does not turn the entire image and text gap into an unselectable operational area.
-      entry.toolbar.style.left=`${entry_left}px`;entry.toolbar.style.top=`${entry_top}px`;
+      const place=()=>{
+        const hidden=!shown;
+        if(button.hidden!==hidden)button.hidden=hidden;
+        entry.toolbar.classList.toggle('is-offscreen',hidden);
+        if(!shown){entry.anchor=undefined;entry.close_controls?.();}
+        // Keep the hit bridge confined to the button.
+        const style=entry.toolbar.style;
+        if(style.left!==`${entry_left}px`)style.left=`${entry_left}px`;
+        if(style.top!==`${entry_top}px`)style.top=`${entry_top}px`;
+      };
+      if(entry.options.compact){
+        // The compact toolbar has fixed height. Read all visible geometry before moving it.
+        copy_updates.push(()=>{
+          button.classList.toggle('is-small',width<160);
+          if(entry.toolbar.style.width!==`${entry_width}px`)entry.toolbar.style.width=`${entry_width}px`;
+          place();
+        });
+        continue;
+      }
+      place();
       if(entry.panel&&!entry.panel.hidden){
         const panel=entry.panel;
         panel.style.width=`${Math.min(340,right-left)}px`;
@@ -70,16 +120,17 @@ export function bind_reading_media_entries(root:HTMLElement|ShadowRoot=document.
         panel.style.top=`${entry_top+height+panel_height<=bottom?height:Math.max(top-entry_top,-panel_height)}px`;
       }
     }
+    for(const apply of copy_updates)apply();
   }
   const observer=new MutationObserver(changes=>{
-    if(changes.some(change=>!(change.target instanceof Element&&change.target.closest(".reading-media-entries,.reading-media-viewer"))))schedule();
+    if(active.size&&changes.some(change=>!(change.target instanceof Element&&change.target.closest(".reading-media-entries,.reading-media-viewer"))))schedule();
   });
   observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class","style","hidden"]});
   if(root.getRootNode() instanceof ShadowRoot)observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["class","style","hidden"]});
   const interacting=(entry:entry_state)=>entry.toolbar.matches(':hover')||entry.toolbar.contains(document.activeElement);
   // Shrinking images can clamp the document scroll offset; keep an active control anchored through that layout change.
-  const scroll=(event:Event)=>{for(const entry of entries.values()){if(!interacting(entry)&&event.target instanceof Node&&event.target.contains(entry.options.source))entry.anchor=undefined;}schedule();};
-  const release_scroll=()=>{for(const entry of entries.values())entry.anchor=undefined;schedule();};
+  const scroll=(event:Event)=>{for(const entry of active.values()){if(entry.anchor&&!interacting(entry)&&event.target instanceof Node&&event.target.contains(entry.options.source))entry.anchor=undefined;}schedule();};
+  const release_scroll=()=>{for(const entry of active.values())entry.anchor=undefined;schedule();};
   document.addEventListener('wheel',release_scroll,{capture:true,passive:true,signal});
   document.addEventListener("scroll",scroll,{capture:true,passive:true,signal});
   if(root!==document.body)root.addEventListener("scroll",scroll,{capture:true,passive:true,signal});
@@ -133,10 +184,20 @@ export function bind_reading_media_entries(root:HTMLElement|ShadowRoot=document.
       const reveal=(event:PointerEvent)=>{const target=event.relatedTarget;const inside=target instanceof Node&&(options.host.contains(target)||toolbar.contains(target));if(event.type==='pointerenter'||!inside)toolbar.classList.toggle('is-revealed',event.type==='pointerenter');};
       for(const node of options.bounds?[toolbar]:[options.host,toolbar])for(const name of ['pointerenter','pointerleave'])node.addEventListener(name,reveal as EventListener,{signal:entry_events.signal});
       if(!options.bounds&&options.host.matches(':hover'))toolbar.classList.add('is-revealed');
-      entries.set(button,state);resize.observe(options.source);resize.observe(toolbar);schedule();
+      entries.set(button,state);
+      if(options.compact){
+        toolbar.classList.add('is-offscreen');
+        compact_buttons.set(options.source,button);
+        intersection??=new IntersectionObserver(on_intersection);
+        intersection.observe(options.source);
+      }else activate_layout(button,state);
       let removed=false;
-      return {button,source:options.source,reveal(value){toolbar.classList.toggle('is-revealed',value);},reposition:schedule,collapse(){state.close_controls?.();},set_enabled(value){if(state.enabled!==value){state.enabled=value;schedule();}},dispose(){if(removed)return;removed=true;state.close_controls?.();entry_events.abort();entries.delete(button);resize.unobserve(options.source);resize.unobserve(toolbar);toolbar.remove();}};
+      return {button,source:options.source,reveal(value){toolbar.classList.toggle('is-revealed',value);},reposition:schedule,collapse(){state.close_controls?.();},set_enabled(value){if(state.enabled!==value){state.enabled=value;schedule();}},dispose(){
+        if(removed)return;removed=true;state.close_controls?.();entry_events.abort();
+        if(options.compact){intersection?.unobserve(options.source);compact_buttons.delete(options.source);}
+        entries.delete(button);stop_layout(button,state);toolbar.remove();
+      }};
     },
-    dispose(){if(disposed)return;disposed=true;controller.abort();cancelAnimationFrame(frame);observer.disconnect();resize.disconnect();for(const entry of entries.values()){entry.close_controls?.();entry.events.abort();}entries.clear();layer.remove();interaction.remove();style.remove();}
+    dispose(){if(disposed)return;disposed=true;controller.abort();cancelAnimationFrame(frame);observer.disconnect();intersection?.disconnect();resize.disconnect();for(const entry of entries.values()){entry.close_controls?.();entry.events.abort();}entries.clear();active.clear();compact_buttons.clear();layer.remove();interaction.remove();style.remove();}
   };
 }
