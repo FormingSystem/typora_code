@@ -281,8 +281,11 @@ try {
       } elseif($input_request.kind -eq 'text') {
        # Bound text is delivered only to this test process's verified window.
        $script:delivered=$true
+       # Pace a burst inside this verified input request, independent of the receipt polling interval.
+       $spacing=[Math]::Min(50,[Math]::Max(0,[int]$input_request.spacing_ms))
        foreach($character in ([string]$input_request.text).Substring(0,[Math]::Min(256,([string]$input_request.text).Length)).ToCharArray()) {
         $script:delivered=[isolated_desktop]::PostMessage($hwnd,0x0102,[IntPtr]::new([int]$character),[IntPtr]::new(1)) -and $script:delivered
+        if($spacing){[Threading.Thread]::Sleep($spacing)}
        }
       } elseif($input_request.kind -eq 'key') {
        $key=[int]$input_request.key
@@ -293,7 +296,13 @@ try {
        }
       } elseif($input_request.kind -eq 'wheel') {
        $delta=[int]$input_request.delta
-       $script:delivered=[isolated_desktop]::PostMessage($hwnd,0x020A,[IntPtr]::new(($delta -band 0xffff) -shl 16),[IntPtr]::new(($y -shl 16) -bor ($x -band 0xffff)))
+       $pulses=[Math]::Min(100,[Math]::Max(1,[int]$input_request.pulses))
+       $spacing=[Math]::Min(50,[Math]::Max(0,[int]$input_request.spacing_ms))
+       $script:delivered=$true
+       for($pulse=0;$pulse -lt $pulses;$pulse++){
+        $script:delivered=[isolated_desktop]::PostMessage($hwnd,0x020A,[IntPtr]::new(($delta -band 0xffff) -shl 16),[IntPtr]::new(($y -shl 16) -bor ($x -band 0xffff))) -and $script:delivered
+        if($spacing){[Threading.Thread]::Sleep($spacing)}
+       }
       } else {
        $origin=New-Object isolated_desktop+point;[void][isolated_desktop]::ClientToScreen($hwnd,[ref]$origin)
        $position=[IntPtr]::new((($y-$origin.y) -shl 16) -bor (($x-$origin.x) -band 0xffff))
@@ -320,7 +329,17 @@ try {
      return $true
     };[void][isolated_desktop]::EnumDesktopWindows($desktop,$input_window,[IntPtr]::Zero)
     $last_input_id=$input_request.id
-    @{id=$last_input_id;delivered=$delivered;window=$window_details}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $case_root 'native_input_result.json') -Encoding utf8
+    # A polling reader can briefly hold the file. Retry the receipt only, never the input.
+    $receipt=@{id=$last_input_id;delivered=$delivered;window=$window_details}|ConvertTo-Json
+    for($attempt=0;;$attempt++){
+     try {
+      $receipt|Set-Content -LiteralPath (Join-Path $case_root 'native_input_result.json') -Encoding utf8 -ErrorAction Stop
+      break
+     } catch [System.IO.IOException] {
+      if($attempt -ge 4){throw}
+      [Threading.Thread]::Sleep(10)
+     }
+    }
    }
   }
   $request_path=Join-Path $case_root 'capture_request.json'

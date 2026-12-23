@@ -1,5 +1,14 @@
 [Chinese](workspace_responsiveness.md)
 
+<a id="r0719-fences"></a>
+## R071.9 Long document code block latency and coverage (2026-12-23)
+
+Use isolated chapter copies. R071.3 uses programmatic scrolling and R071.7 saves between single keystrokes. Compare the same host and script across document sizes. Separate opening, click to focus, input to model and next frame, wheel movement and trailing work. Check counts, visible text, restoration and disposal. Window messages and frame callbacks do not measure physical display timing.
+
+Follow frame coordination, viewport and cancellation in EditorRenderingCoordinator in view.ts at 6807068. Typora owns editing, undo and scrolling. Measure fences, folding, copy overlays, diagrams, outline, minimap and document observers. Limit ordinary edits to affected blocks and retain reconciliation on structural changes, file switches and global settings. Defer offscreen controls until visible and release stale editors and pending tasks. Use work counts and content integrity as regression checks and compare timing under matching conditions.
+
+Per-listener timings identified repeated removal and restoration of inherited typography on focus. Keep the original theme font and line height when no compensation is needed. Recheck on zoom and theme changes. Separate structural mutations from CodeMirror cursor, token and line updates. Observe size changes for folding. Retain the minimap scheduling window and slice budget. Reuse clipping information only within a slice and discard stale work.
+
 <a id="r0718-math"></a>
 
 ## R071.8 Flicker and stalls in math examples (2026-12-22)

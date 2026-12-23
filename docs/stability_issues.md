@@ -1,5 +1,7 @@
 [English](stability_issues.en.md)
 
+2026-12-23 BUG-reading-fence-latency（R071.9，正文响应）　代码块获焦时重复写入相同的正文类名，主题订阅者移除再恢复字号，整篇正文重新排版。光标及词元变化还会触发全量扫描、复制浮层定位和缩略图测量。原先仅测程序滚动或单字输入，无法识别这些开销。使用[分阶段性能回归](workspace_responsiveness.md#r0719-fences)检查连续输入、滚轮和静置。
+
 2026-12-23 BUG-files-save-copy-001（TC-files-025，文件测试）　两次完整核心检查在临时 UTF-16BE 文件另存成功后再次保存时报权限或占用错误。三次独立复测、逐项回归和单独运行的完整核心检查通过。尚未查明失败的系统调用及占用来源，保留原始保护与断言。若再现需采集文件操作错误码。见[本轮回执](../enhancements/tests/evidence/pane_resize_20261223.json)。
 
 2026-12-23 BUG-source-minimap（R083.1，编辑器导航）　强制 fit 与折行共同影响缩略图密度，短文件摊满、长文件抽样。指针捕获静默丢失时，滑块漏收移动和松手。用实际绘制位置和可见行验收[源码缩略图](editor_presentation.md#r0831-source-minimap)。

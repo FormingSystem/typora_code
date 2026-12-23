@@ -1320,7 +1320,8 @@
         "H008",
         "R087.9",
         "R088",
-        "R031.3.3"
+        "R031.3.3",
+        "R071.9"
       ],
       "design": "docs/reading_media_viewer.md#linked-image-minimap",
       "implementation": [
@@ -5977,7 +5978,8 @@
       "requirements": [
         "R068",
         "R087.4",
-        "R074.12"
+        "R074.12",
+        "R071.9"
       ],
       "design": "docs/reading_code_blocks.md",
       "implementation": [
@@ -6613,7 +6615,8 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
-        "R068.1"
+        "R068.1",
+        "R071.9"
       ],
       "design": "docs/reading_code_blocks.md",
       "implementation": [
@@ -6934,7 +6937,8 @@
       "requirements": [
         "R014.1",
         "R069.8",
-        "R014.2"
+        "R014.2",
+        "R071.9"
       ],
       "design": "docs/workspace_zoom.md",
       "implementation": [
@@ -7350,7 +7354,8 @@
       "purpose": "stress",
       "requirements": [
         "R071.3",
-        "R071.6"
+        "R071.6",
+        "R071.9"
       ],
       "design": "docs/workspace_responsiveness.md",
       "implementation": [
@@ -9530,6 +9535,47 @@
       ],
       "platform": "win32",
       "timeout_ms": 240000
+    },
+    {
+      "id": "TC-fence-response-native-001",
+      "domain": "reading",
+      "level": "system",
+      "purpose": "stress",
+      "requirements": [
+        "R071.9"
+      ],
+      "design": "docs/workspace_responsiveness.md#r0719-fences",
+      "implementation": [
+        "enhancements/src/typora_enhancements.ts",
+        "enhancements/src/reading_blocks.ts",
+        "enhancements/src/reading_code_geometry.ts",
+        "enhancements/src/reading_media_entry.ts",
+        "enhancements/src/reading_font_zoom.ts",
+        "enhancements/src/workspace_theme.ts",
+        "enhancements/src/reading_minimap.ts",
+        "enhancements/src/workspace_breadcrumbs.ts"
+      ],
+      "related_modules": [
+        "code",
+        "outline",
+        "breadcrumbs",
+        "minimap",
+        "theme"
+      ],
+      "script": "enhancements/scripts/test_stability_native.ps1",
+      "fixture": "enhancements/fixtures/fence_response_native.js",
+      "environment": "Windows private desktop, original Typora 1.14.10, software rendering",
+      "preconditions": "Use the isolated host with software rendering and writable test data. Optional chapter copies remain local.",
+      "steps": [
+        "Open equal-length documents with 1, 20, 100 and 1000 C++ fences and navigate to a middle block.",
+        "Click, type 24 paced characters, undo and scroll in both directions with 12 wheel pulses each. Record work by phase and idle time."
+      ],
+      "expected": [
+        "Verify native focus, trusted input, visible edits, model and undo integrity, lazy highlighting and scrolling. Reject global scans during steady typing. Record event-to-model, next-frame and tail latency separately."
+      ],
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "workload_mode": "fixed"
     },
     {
       "id": "TC-sidebar-resize-native-001",
