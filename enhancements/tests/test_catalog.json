@@ -5988,12 +5988,14 @@
         "R068",
         "R087.4",
         "R074.12",
-        "R071.9"
+        "R071.9",
+        "R071.11"
       ],
       "design": "docs/reading_code_blocks.md",
       "implementation": [
         "enhancements/src/reading_code_geometry.ts",
-        "enhancements/src/typora_enhancements.ts"
+        "enhancements/src/typora_enhancements.ts",
+        "enhancements/src/reading_native_fences.ts"
       ],
       "related_modules": [
         "CodeMirror",
@@ -6009,7 +6011,8 @@
         "Reveal a hidden visual CodeMirror at the same width; apply pending invalidation once and reuse unchanged geometry on the next reveal."
       ],
       "expected": [
-        "每块独立测量，离屏延后，无高度反馈循环，正文焦点保持"
+        "每块独立测量，离屏延后，无高度反馈循环，正文焦点保持",
+        "Exercise busy-mode promotion, task ownership, bounded scheduling, IME, focus, failure fallback and cancellation."
       ],
       "timeout_ms": 240000
     },
@@ -9568,7 +9571,8 @@
       "purpose": "stress",
       "requirements": [
         "R071.9",
-        "R071.10"
+        "R071.10",
+        "R071.11"
       ],
       "design": "docs/workspace_responsiveness.md#r0719-fences",
       "implementation": [
@@ -9581,7 +9585,8 @@
         "enhancements/src/reading_minimap.ts",
         "enhancements/src/workspace_breadcrumbs.ts",
         "enhancements/src/reading_reflow.ts",
-        "enhancements/src/reading_vector_size.ts"
+        "enhancements/src/reading_vector_size.ts",
+        "enhancements/src/reading_native_fences.ts"
       ],
       "related_modules": [
         "code",
@@ -9600,7 +9605,8 @@
       ],
       "expected": [
         "Verify native focus, trusted input, visible edits, model and undo integrity, lazy highlighting and scrolling. Reject global scans during steady typing. Record event-to-model, next-frame and tail latency separately.",
-        "Check focus and editing frame windows and bound full reader and SVG queries."
+        "Check focus and editing frame windows and bound full reader and SVG queries.",
+        "Require a cold busy-mode placeholder and measure mounted lines and TextMate separately, preserving native source and undo."
       ],
       "timeout_ms": 240000,
       "platform": "win32",

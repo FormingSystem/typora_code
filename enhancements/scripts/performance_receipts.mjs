@@ -35,7 +35,7 @@ function fields(rows, keys, size) {
 
 function fence_timings(data) {
   const names = new Set(series(data.samples, 'documents').map(row => row.name));
-  require_sample(names.size === data.samples.length && ['tall',1,20,100,1000].every(name => names.has(name)), 'fence matrix');
+  require_sample(names.size === data.samples.length && ['tall',1,20,100,1000,'deep'].every(name => names.has(name)), 'fence matrix');
   return data.samples.map(row => {
     const phases = {};
     for (const name of ['open','reveal','focus','edit','scroll','idle']) {
@@ -63,8 +63,11 @@ function fence_timings(data) {
         move_ms:timing_ms(moved.map(event => event.move_ms), 'wheel motion'),
         tail_ms:duration(burst.tail_ms, 'wheel tail')};
     });
+    if (row.name === 'deep') require_sample(row.busy === true && row.placeholder === true, 'cold busy-mode fence');
+    const editor_ms = duration(row.editor_ms, 'mounted editor');
+    require_sample(row.ready_ms >= editor_ms, 'editor before highlight');
     return {scenario:row.name, chars:row.chars, nodes:row.fence_nodes,
-      open_frame_ms:duration(row.open_frame_ms, 'first fence'), ready_ms:duration(row.ready_ms, 'highlight'),
+      open_frame_ms:duration(row.open_frame_ms, 'first fence'), editor_ms, ready_ms:duration(row.ready_ms, 'highlight'),
       click_ms:duration(row.click_ms, 'click'), focus_ms:duration(row.focus_ms, 'focus'),
       input, wheel, phases, edit_work:work};
   });

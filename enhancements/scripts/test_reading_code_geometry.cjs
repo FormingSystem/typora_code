@@ -2,10 +2,89 @@ const {app,BrowserWindow}=require('electron');
 const {build}=require('esbuild');const assert=require('node:assert/strict'),fs=require('fs'),os=require('os'),path=require('path');
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'typora_code_geometry_'));app.setPath('userData',path.join(root,'profile'));app.disableHardwareAcceleration();let win;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));const evaluate=s=>win.webContents.executeJavaScript(s);
+
+// Exercise the host handoff with real layout, nested scrolling and frame boundaries.
+async function test_native_fences(){
+ const check=(value,reason)=>{if(!value)throw Error(reason);};
+ let scrolling=true,frame=0;
+ const frames=async(count=4)=>{for(let i=0;i<count;i++)await new Promise(resolve=>requestAnimationFrame(()=>{frame++;resolve();}));};
+ const owner=document.createElement('content'),write=document.createElement('div');
+ owner.style.cssText='display:block;height:350px;overflow:auto';write.id='write';owner.append(write);
+ document.getElementById('viewport').replaceWith(owner);
+ const mounted=[],released=[],elapsed=[],timers=[],nodes=new Map();
+ const delay=node=>{
+   const timer=window.setTimeout(()=>elapsed.push(node.id),450);
+   timers.push(timer);host.scrollEntities.set(node,timer);
+ };
+ const host={
+   modeLoaded:true,scrollEntities:new WeakMap(),queue:{},intersectionObserver:{unobserve(node){released.push(node.id);}},
+   getCm(cid){
+     const node=nodes.get(cid);
+     if(cid==='failed')return;
+     const wrapper=document.createElement('div'),cm={};
+     wrapper.CodeMirror=cm;wrapper.className='CodeMirror';node.append(wrapper);
+     node.classList.remove('mock-cm');mounted.push({cid,frame});this.queue[cid]=cm;
+     if(cid==='replaced')delay(node);
+     return cm;
+   }
+ };
+ File.inBusyMode=true;File.bundle={filePath:'document.md'};
+ File.editor={fences:host,sourceView:{inSourceMode:false},isScrolling:()=>scrolling,
+   getNode:()=>({get:()=> 'fences'}),findElemById:cid=>[nodes.get(cid)]};
+ const binding=geometry.bind_reading_native_fences(node=>node.lang==='mermaid');
+ const add=(cid,wait=true)=>{
+   const node=document.createElement('pre');
+   node.id=cid;node.className='md-fences mock-cm';node.setAttribute('mdtype','fences');node.setAttribute('cid',cid);
+   node.style.cssText='margin:0;height:24px';node.lang='unknown';write.append(node);nodes.set(cid,node);
+   if(wait)delay(node);
+   return node;
+ };
+ const reconcile=()=>binding.reconcile(write.querySelectorAll('pre'));
+ const reset=()=>{write.replaceChildren();reconcile();};
+ try{
+   const first=add('first'),next=add('next');add('unrelated',false);
+   const spacer=document.createElement('div');spacer.style.height='1000px';write.append(spacer);
+   const jump=add('jump');reconcile();await frames();
+   check(!mounted.length,'scrolling does not create code editors');
+   scrolling=false;await frames(6);
+   check(mounted.length===2 && mounted[0].frame!==mounted[1].frame,'create one visible editor per frame without a grammar');
+   check(!host.scrollEntities.has(first) && !host.scrollEntities.has(next) && host.scrollEntities.has(jump),'release only promoted timers');
+   scrolling=true;jump.scrollIntoView();await frames();owner.scrollTop=0;await frames();
+   scrolling=false;await frames();
+   check(mounted.length===2 && host.scrollEntities.has(jump),'rapidly passing a block keeps it lazy');
+   // Typora clears a timer on exit but keeps its handle in the WeakMap. Its
+   // observer may be notified after ours when that same node re-enters.
+   const reenter=new IntersectionObserver(records=>{
+     if(records.some(record=>record.intersectionRatio>0))delay(jump);
+   });
+   reenter.observe(jump);jump.scrollIntoView();await frames();reenter.disconnect();
+   check(mounted.length===3 && released.includes('jump'),'programmatic navigation promotes a visible block');
+   reset();add('failed');const replaced=add('replaced');add('diagram').lang='mermaid';
+   add('focused').classList.add('md-focus');add('cached');host.queue.cached={};
+   const selected=add('selected');selected.textContent='keep';
+   document.getSelection().selectAllChildren(selected);
+   reconcile();await frames(9);
+   check(mounted.length===4 && host.scrollEntities.has(replaced) && released.length===3,'keep replacement and failed timers and respect focus, selection, diagrams and cached editors');
+   check(document.getSelection().toString()==='keep','selection stays intact');document.getSelection().removeAllRanges();
+   await new Promise(resolve=>setTimeout(resolve,480));
+   check(!elapsed.includes('first') && !elapsed.includes('next') && elapsed.includes('failed') && elapsed.includes('replaced'),'only cancel successful native timers');
+   reset();scrolling=true;add('stale');reconcile();await frames();File.bundle.filePath='other.md';scrolling=false;await frames();
+   reset();scrolling=true;const changed=add('changed');reconcile();await frames();delay(changed);scrolling=false;await frames();
+   reset();File.inBusyMode=false;add('normal');reconcile();await frames();File.inBusyMode=true;
+   reset();File.editor.sourceView.inSourceMode=true;add('source');reconcile();await frames();File.editor.sourceView.inSourceMode=false;
+   reset();document.dispatchEvent(new CompositionEvent('compositionstart'));add('ime');reconcile();await frames();document.dispatchEvent(new CompositionEvent('compositionend'));
+   reset();scrolling=true;const removed=add('removed');reconcile();await frames();removed.remove();scrolling=false;await frames();
+   check(mounted.length===4,'stale documents, source view, IME and detached placeholders use the native path');
+   reset();for(let i=0;i<12;i++)add('dense'+i);reconcile();await frames(14);
+   check(mounted.length===12,'dense views have at most eight pending promotions');
+   reset();scrolling=true;add('disposed');reconcile();await frames();binding.dispose();scrolling=false;await frames();
+   check(mounted.length===12 && document.activeElement.id==='focus','dispose drops queued work and preserves focus');
+ }finally{binding.dispose();timers.forEach(timer=>window.clearTimeout(timer));}
+}
 app.whenReady().then(async()=>{
  win=new BrowserWindow({show:false,width:1000,height:700,webPreferences:{nodeIntegration:true,contextIsolation:false,backgroundThrottling:false,offscreen:true}});
  await win.loadURL('data:text/html,<html><body><input id="focus"><div id="viewport" style="height:350px;width:600px;overflow:auto"><div id="long" class="fence"><div class="CodeMirror" style="height:80px">long</div></div><div id="short" class="fence"><div class="CodeMirror" style="height:150px">short</div></div><div style="height:1500px"></div><div id="off" class="fence"><div class="CodeMirror" style="height:150px">offscreen</div></div></div></body></html>');
- const bundle=await build({stdin:{contents:'export {bind_reading_code_geometry,fence_structure_changed} from "./src/reading_code_geometry";',resolveDir:path.join(__dirname,'..')},bundle:true,format:'iife',globalName:'geometry',write:false});await evaluate(bundle.outputFiles[0].text);
+ const bundle=await build({stdin:{contents:'export {bind_reading_code_geometry,fence_structure_changed} from "./src/reading_code_geometry";export {bind_reading_native_fences} from "./src/reading_native_fences";',resolveDir:path.join(__dirname,'..')},bundle:true,format:'iife',globalName:'geometry',write:false});await evaluate(bundle.outputFiles[0].text);
  await evaluate(`window.counts={long:0,short:0,off:0};for(const f of document.querySelectorAll('.fence'))f.firstElementChild.CodeMirror={refresh(){counts[f.id]++;f.firstElementChild.style.height=f.id==='long'?'80px':'24px';}};window.resized=[];window.exports_pending=[];window.original_export=()=>new Promise((ok,fail)=>exports_pending.push({ok,fail}));File.editor={export:{exportToHTML:original_export}};window.binding=geometry.bind_reading_code_geometry(batch=>resized.push(...batch.map(node=>node.id)),10);binding.reconcile(document.querySelectorAll('.fence'));document.querySelector('#focus').focus();void 0`);await pause(150);
  assert.equal(await evaluate(`document.querySelector('#short .CodeMirror').offsetHeight`),24);assert.equal(await evaluate('counts.off'),0,'offscreen measurement deferred');
  const counts=await evaluate('({...counts})');await pause(200);assert.deepEqual(await evaluate('({...counts})'),counts,'height changes do not cause refresh loop');
@@ -75,5 +154,6 @@ app.whenReady().then(async()=>{
  await evaluate(`binding.refresh(document.querySelector('#off'));binding.dispose();void 0`);const disposed=await evaluate('({...counts})');await pause(100);assert.deepEqual(await evaluate('({...counts})'),disposed,'pending frame cancelled on dispose');
  assert(await evaluate('unlimited.getOption()===Infinity && unlimited.work===100 && File.editor.export.exportToHTML===original_export'),'teardown releases the borrowed viewport');
  assert.equal(await evaluate('document.activeElement.id'),'focus','measurement preserves focus');
- console.log(JSON.stringify({status:'PASS',cycles:20,checks:['visible measurement','offscreen deferred','height no loop','per-block isolation','frame coalescing','width change','editor replacement','dispose','focus','hidden diagram reveal and invalidation'],evidence:root}));win.destroy();app.exit(0);
+ await evaluate('('+test_native_fences.toString()+')()');
+ console.log(JSON.stringify({status:'PASS',cycles:20,checks:['visible measurement','offscreen deferred','height no loop','per-block isolation','frame coalescing','width change','editor replacement','dispose','focus','hidden diagram reveal and invalidation','busy-mode viewport handoff','native timer identity','stale work cancellation'],evidence:root}));win.destroy();app.exit(0);
 }).catch(e=>{console.error(e);win?.destroy();app.exit(1);});

@@ -3,6 +3,7 @@ import {bind_reading_visual_code} from './reading_visual_code';
 import {workspace_text} from "./workspace_i18n";
 import {bind_native_mermaid_theme} from './reading_mermaid_theme';
 import {bind_reading_code_geometry,fence_structure_changed} from "./reading_code_geometry";
+import {bind_reading_native_fences} from "./reading_native_fences";
 import {bind_reading_code_wheel} from "./reading_code_wheel";
 import {bind_reading_code_copy} from "./reading_code_copy";
 import {bind_reading_media_entries,type reading_media_entry} from "./reading_media_entry";
@@ -93,6 +94,7 @@ let reading_binding: ReturnType<typeof bind_reading_navigation>;
 let grammar_loading: Promise<void> | undefined;
 let original_code_modes = new WeakMap<code_mirror_instance, unknown>();
 let code_geometry:ReturnType<typeof bind_reading_code_geometry>|undefined;
+let native_fences:ReturnType<typeof bind_reading_native_fences>|undefined;
 const code_fold_state=create_reading_code_fold_state();
 let code_copy:ReturnType<typeof bind_reading_code_copy>|undefined;
 let runtime_observer: MutationObserver | null = null;
@@ -326,8 +328,10 @@ function scan_document(): void {
   if (!reading_binding && document.documentElement.getAttribute("data-linux-note-workspace") !== "loading") reading_binding=runtime_lifetime.own(bind_reading_navigation());
   const fences=[...document.querySelectorAll<HTMLElement>(".md-fences")];
   visual_code?.reconcile(fences);
-  code_geometry?.reconcile(fences.filter(fence=>!code_fence_is_diagram(fence)||fence.classList.contains('visual-code-native')));
-  code_copy?.reconcile(fences.filter(fence=>!code_fence_is_diagram(fence)&&Boolean(code_mirror_for_fence(fence))).map(element=>({element,read_text:()=>{
+  const ordinary=fences.filter(fence=>!code_fence_is_diagram(fence));
+  native_fences?.reconcile(ordinary);
+  code_geometry?.reconcile([...ordinary,...fences.filter(fence=>fence.classList.contains('visual-code-native'))]);
+  code_copy?.reconcile(ordinary.filter(fence=>Boolean(code_mirror_for_fence(fence))).map(element=>({element,read_text:()=>{
     const editor=code_mirror_for_fence(element);if(!editor)throw new Error(workspace_text("typora_enhancements_the_code_block_is_reloading"));return editor.getValue();
   }})));
   const file=(window as unknown as {File?:{bundle?:{filePath?:string};isFileLoading?():boolean;_onFileSwitching?:boolean;_onInitParse?:boolean}}).File;
@@ -509,10 +513,11 @@ async function initialize(controller: AbortController, lifetime: ReturnType<type
   for(const [language,grammar]of Object.entries(textmate_grammars))code_mirror.defineMode("linux-note-vscode-textmate-"+language,()=>create_textmate_mode(grammar));
   lifetime.add(()=>{if(code_mirror.modes)for(const [index,name]of mode_names.entries()){const previous=previous_modes[index];if(previous)code_mirror.modes[name]=previous;else delete code_mirror.modes[name];}});
   code_geometry=bind_reading_code_geometry(update_code_heights,code_mirror.defaults?.viewportMargin);
+  native_fences=bind_reading_native_fences(code_fence_is_diagram);
   runtime_lifetime.add(bind_reading_code_wheel());
   code_copy=bind_reading_code_copy(document.body,text=>{const files=get_workspace_files();if(!files)throw new Error(workspace_text("typora_enhancements_clipboard_is_not_ready"));files.copy(text);});
   dispose_reading_action_events = bind_reading_action_events();
-  const release_fold_checkpoint=get_workspace_app()?.workspace.on('file:will-open',()=>code_fold_state.checkpoint());
+  const release_fold_checkpoint=get_workspace_app()?.workspace.on('file:will-open',()=>{native_fences?.cancel();code_fold_state.checkpoint();});
   if(typeof release_fold_checkpoint==='function')lifetime.add(release_fold_checkpoint as ()=>void);
   const release_open=get_workspace_app()?.workspace.on('file:open',schedule_scan);
   if(typeof release_open==='function')lifetime.add(release_open as ()=>void);
@@ -564,6 +569,7 @@ export function deactivate_typora_enhancements(): void {
   runtime_observer?.disconnect();
   runtime_observer = null;
   code_fold_state.clear();
+  native_fences?.dispose();native_fences=undefined;
   code_geometry?.dispose();code_geometry=undefined;
   code_copy?.dispose();code_copy=undefined;
   dispose_reading_action_events?.();

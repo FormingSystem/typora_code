@@ -140,12 +140,21 @@
     });
     frame_id = requestAnimationFrame(tick);
     const real = ['chapter1','chapter2'].filter(name => fs.existsSync(path.join(dir, name + '.md')));
-    const scenarios = fs.existsSync(path.join(base,'only')) ? real : ['tall',1,20,100,1000,...real];
+    const scenarios = fs.existsSync(path.join(base,'only')) ? real : ['tall',1,20,100,1000,'deep',...real];
     assert(scenarios.length, 'nonempty test matrix');
     let previous_editor;
     for (const name of scenarios) {
       const file = path.join(dir, name + '.md');
       if (name === 'tall') fs.writeFileSync(file,tall_code(),'utf8');
+      // Match long documents that trigger the native busy-mode placeholder queue.
+      if (name === 'deep') {
+        const source = Array.from({length:110}, (_, i) =>
+          '## Example ' + i + '\n\n~~~cpp\n' + Array.from({length:10}, (_, j) =>
+            'int sample_' + i + '_' + j + ' = ' + j + ';').join('\n') + '\n~~~\n\n' +
+          'Read the example before continuing.\n\n'.repeat(16)
+        ).join('');
+        fs.writeFileSync(file, source, 'utf8');
+      }
       if (typeof name === 'number') fs.writeFileSync(file, generated(name), 'utf8');
       active = {name}; samples.push(active);
       const started = now();
@@ -171,8 +180,16 @@
       active.nodes = root.querySelectorAll('*').length;
       active.chars = File.editor.getMarkdown().length;
       report('RUNNING');
+      active.busy = !!File.inBusyMode;
+      active.placeholder = !editor() && fence.classList.contains('mock-cm');
+      if (name === 'deep') {
+        assert(active.busy && active.placeholder, 'exercise a cold busy-mode fence');
+      }
+      const original = File.editor.getMarkdown();
       start('reveal');
       fence.scrollIntoView({block:'center'});
+      await wait(() => editor() && fence.querySelector('.CodeMirror-line')?.getClientRects().length, 'mounted editor ' + name);
+      active.editor_ms = now() - phase.start;
       await wait(() => String(mode(fence)).includes('textmate'), 'lazy highlight ' + name);
       active.ready_ms = now() - phase.start;
       // Lazy initialization can replace a placeholder with a much shorter
@@ -185,6 +202,11 @@
       await pause(710);
       stop();
       const cm = editor(), initial = cm.getValue();
+      assert(original === File.editor.getMarkdown(), name + ' mounting does not edit the document');
+      if (!reference && name === 'deep') {
+        assert(active.editor_ms < 750 && active.ready_ms < 950, 'cold editor avoids the one-second scroll delay');
+        assert(!File.editor.fences.scrollEntities.has(fence), 'mounted fence leaves the delayed queue');
+      }
       active.editors = root.querySelectorAll('.md-fences .CodeMirror').length;
       report('RUNNING');
       active.live_lines = fence.querySelectorAll('.CodeMirror-line').length;

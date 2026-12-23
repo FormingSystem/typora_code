@@ -62,14 +62,15 @@ for(const bad of [{first_frame_ms:0,scroll_tail_ms:null},{trusted:false},{scroll
 const phase={frames:24,max_gap_ms:35,pending_ms:3,over_50_ms:0};
 const edit={...phase,scans:0,reader_queries:0,diagram_queries:0,bounds:125,styles:82,height_reads:0,copy_writes:0,refreshes:0};
 const sample={open:phase,focus:phase,edit,reveal:phase,scroll:phase,idle:phase,
-  undo:{native:true,cm:true,connected:true}, chars:43010,fence_nodes:34,open_frame_ms:300,ready_ms:100,click_ms:6,focus_ms:4,
+  undo:{native:true,cm:true,connected:true}, chars:43010,fence_nodes:34,busy:true,placeholder:true,open_frame_ms:300,editor_ms:20,ready_ms:100,click_ms:6,focus_ms:4,
   input:Array.from({length:24},()=>({dispatch_ms:1,model_ms:3,frame_ms:5,model_frame_ms:6})),
   bursts:[1,-1].map(direction=>({delta:direction,tail_ms:6,wheel:[{frame_ms:4,move_ms:5},{frame_ms:3}]}))};
-const fences={samples:['tall',1,20,100,1000].map(name=>structuredClone({...sample,name}))};
+const fences={samples:['tall',1,20,100,1000,'deep'].map(name=>structuredClone({...sample,name}))};
 const fence_profile=command(by_id('TC-fence-response-native-001'));
 const read_fences=data=>performance_samples(fence_profile.fixture,data);
 assert.equal(read_fences(fences)[0].input.model_frame_ms.count,24);
 for(const corrupt of [
+  rows=>rows[5].placeholder=false, rows=>delete rows[2].editor_ms, rows=>rows[2].editor_ms=101,
   rows=>rows.pop(), rows=>rows[2].name=1, rows=>rows[1].focus.frames=0,
   rows=>rows[3].input.pop(), rows=>rows[2].input[2].model_frame_ms=2,
   rows=>rows[1].undo.native=false, rows=>rows[3].bursts[0].delta=-1,
