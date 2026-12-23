@@ -17,20 +17,79 @@ type navigation_query=(kind:language_navigation_kind,position:language_position,
 type subscription={state:document_symbols;navigate:navigation_query;refresh():void;dispose():void};
 const models=new WeakMap<object,Map<string,{state:document_symbols;navigate:navigation_query;listeners:Set<(value:document_symbols)=>void>;refresh():void;dispose():void}>>();
 
-/** Use the Markdown lexical layer; the hash and HTML block in the fence will not become titles. The offset retains the original model CRLF. */
+/** Preserve the lexer cursor even when definitions disappear from the token list. */
 export function markdown_document_symbols(text:string):source_symbol[]{
-  const source=text.replace(/\r\n?/g,"\n"),lines=text.match(/[^\r\n]*(?:\r\n|\r|\n|$)/g)||[],starts=[0];for(const line of lines)starts.push(starts.at(-1)!+line.length);
-  const offset=(n:number)=>{const before=source.slice(0,n),line=before.split("\n").length-1;return (starts[line]||0)+n-(before.lastIndexOf("\n")+1);};
-  const roots:source_symbol[]=[],stack:{depth:number;symbol:source_symbol}[]=[];let position=0;
-  for(const token of marked.lexer(source)){
-    if(token.type==="heading"){
-      while(stack.length&&stack.at(-1)!.depth>=token.depth)stack.pop()!.symbol.end=offset(position);
-      const symbol:source_symbol={name:token.text,kind:"string",detail:"#".repeat(token.depth)+" "+token.text,start:offset(position),end:text.length,selection_start:offset(position),selection_end:offset(position+token.raw.trimEnd().split("\n")[0].length),children:[]};
-      (stack.at(-1)?.symbol.children||roots).push(symbol);stack.push({depth:token.depth,symbol});
-    }position+=token.raw.length;
-  }return roots;
+  let normalized="";
+  const offsets:number[]=[];
+  const tokens=marked.lexer(text,{
+    ...marked.getDefaults(),
+    extensions:{renderers:{},childTokens:{},block:[function(remaining,list){
+      // Only the outer stream maps to the editor. A skipped block leaves
+      // list.length unchanged, so the next block replaces its offset.
+      if(list===this.lexer.tokens){
+        normalized ||= remaining;
+        offsets[list.length]=normalized.length-remaining.length;
+      }
+      return undefined;
+    }]}
+  });
+  // Marked normalizes newlines and expands leading tabs. Walk the two
+  // streams by line once, preserving the model's original UTF-16 offsets.
+  let next_break=normalized.indexOf("\n");
+  const original_break=/\r\n?|\n/g;
+  const roots:source_symbol[]=[],stack:{depth:number;symbol:source_symbol}[]=[];
+  for(const [index,token] of tokens.entries()){
+    if(token.type!=="heading")continue;
+    while(next_break>=0&&next_break<offsets[index]){
+      original_break.exec(text);
+      next_break=normalized.indexOf("\n",next_break+1);
+    }
+    const start=original_break.lastIndex;
+    const first_line=token.raw.trimEnd().split("\n",1)[0];
+    while(stack.length&&stack.at(-1)!.depth>=token.depth)stack.pop()!.symbol.end=start;
+    const symbol:source_symbol={name:token.text,kind:"string",detail:"#".repeat(token.depth)+" "+token.text,start,end:text.length,selection_start:start,selection_end:start+first_line.length,children:[]};
+    (stack.at(-1)?.symbol.children||roots).push(symbol);stack.push({depth:token.depth,symbol});
+  }
+  return roots;
 }
-export function document_symbol_chain(symbols:source_symbol[],offset:number):source_symbol[]{for(const symbol of [...symbols].reverse())if(symbol.start<=offset&&offset<=symbol.end)return [symbol,...document_symbol_chain(symbol.children,offset)];return [];}
+
+// Each parse publishes a new tree. Check sibling ordering only once per
+// visited array; overlapping language-server ranges keep last-match priority.
+const ordered_ranges=new WeakMap<source_symbol[],boolean>();
+function enclosing_symbol(symbols:source_symbol[],offset:number):source_symbol|undefined{
+  if(!symbols.length)return;
+  let ordered=ordered_ranges.get(symbols);
+  if(ordered===undefined){
+    ordered=symbols.every((item,index)=>item.start<=item.end&&(!index||symbols[index-1].end<=item.start));
+    ordered_ranges.set(symbols,ordered);
+  }
+  if(!ordered){
+    for(let i=symbols.length-1;i>=0;i--){
+      const item=symbols[i];
+      if(item.start<=offset&&offset<=item.end)return item;
+    }
+    return;
+  }
+  let low=0,high=symbols.length;
+  while(low<high){
+    const mid=Math.floor((low+high)/2);
+    if(symbols[mid].start<=offset)low=mid+1;
+    else high=mid;
+  }
+  const item=symbols[low-1];
+  return item&&offset<=item.end?item:undefined;
+}
+
+export function document_symbol_chain(symbols:source_symbol[],offset:number):source_symbol[]{
+  const path:source_symbol[]=[];
+  while(symbols.length){
+    const item=enclosing_symbol(symbols,offset);
+    if(!item)break;
+    path.push(item);
+    symbols=item.children;
+  }
+  return path;
+}
 
 /** Only one request is retained for the same model and parsing environment; the outline and breadcrumbs share version, cancellation, and service life. */
 export function subscribe_document_symbols(model:any,file_path:string,workspace_root:string,listener:(state:document_symbols)=>void):subscription{

@@ -69,6 +69,57 @@ app.whenReady().then(async()=>{
  await check('filter retains hierarchy while excluding unrelated headings',`document.querySelector('.workspace-breadcrumb-tree').textContent.includes('Root')&&document.querySelector('.workspace-breadcrumb-tree').textContent.includes('First')&&!document.querySelector('.workspace-breadcrumb-tree').textContent.includes('Last')`);
  win.webContents.sendInputEvent({type:'keyDown',keyCode:'Escape'});win.webContents.sendInputEvent({type:'keyUp',keyCode:'Escape'});await pause(80);
 
+ // R071.10. Check the actual Monaco selection when reference definitions,
+ // code and two sibling headings contain the same label.
+ await ev(String.raw`first=set_file(left,editor,'repeated.md','markdown','# Parent\r\n\r\n[id]: /ref "## Same"\r\n\r\n## Same\r\n\r\n\t## Same\r\n\r\n## Same');editor.setPosition({lineNumber:5,column:4});editor.focus();void 0`);
+ await wait(`document.querySelector('#left .workspace-breadcrumb-trail').textContent.includes('Same')`);
+ await ev(`document.querySelector('#left .workspace-breadcrumb-segment:last-child').click()`);
+ await wait(`document.querySelectorAll('.workspace-breadcrumb-item').length===3`);
+ const duplicate=await ev(`(()=>{const box=[...document.querySelectorAll('.workspace-breadcrumb-item')].at(-1).getBoundingClientRect();return {x:Math.round(box.left+box.width/2),y:Math.round(box.top+box.height/2)}})()`);
+ for(const type of ['mouseMove','mouseDown','mouseUp'])win.webContents.sendInputEvent({type,button:'left',clickCount:1,...duplicate});
+ await wait(`!document.querySelector('.workspace-breadcrumb-picker')`);
+ await check('last identical heading selects the complete original model line',`editor.getSelection().startLineNumber===9&&editor.getModel().getValueInRange(editor.getSelection())==='## Same'`);
+
+ await check('mixed line endings, normalized tabs, repeated definitions and nested tokens preserve source offsets',String.raw`(()=>{
+   const prefix='[id]: /link "# Same"\r\n[id]: /again\r\n\r\n> # Same\r\n\r\n- # Same\n\n\t# Same\r\n\r\n~~~md\n# Same\n~~~\r\n\r\n';
+   const text=prefix+'# Same\r\n\r\n## Same\r\n\r\n[tail]: /link2\r\rSame 🐈\n===\r\n';
+   const roots=qa.markdown_document_symbols(text),child=roots[0]?.children[0],last=text.lastIndexOf('Same 🐈');
+   return roots.length===2&&roots[0].start===prefix.length&&roots[0].end===last&&child.start===text.indexOf('## Same',prefix.length)&&child.end===last&&
+     roots[1].start===last&&text.slice(last,roots[1].selection_end)==='Same 🐈'&&qa.document_symbol_chain(roots,last)[0]===roots[1];
+ })()`);
+ await check('overlap, gaps and unordered provider ranges preserve last-match selection',`(()=>{
+   const outer={start:0,end:80,children:[]},inside={start:20,end:30,children:[]},last={start:90,end:100,children:[]};
+   const find=(items,index)=>qa.document_symbol_chain(items,index)[0];
+   return find([outer,inside],22)===inside&&find([outer,inside],47)===outer&&find([last,outer],99)===last&&!find([outer,last],82);
+ })()`);
+ const profile=await ev(String.raw`(()=>{
+   return [20,100,1000].map(count=>{
+     const text=Array.from({length:count},(_,i)=>'# 章节'+i+'\r\n\r\n文字内容 '+i+'\r\n\n~~~cpp\n## skipped\n~~~\n\r\n').join('');
+     const split=String.prototype.split;
+     let split_chars=0,symbol_reads=0,symbols;
+     const started=performance.now();
+     try{
+       String.prototype.split=function(separator,...args){if(separator==='\n')split_chars+=this.length;return split.call(this,separator,...args);};
+       symbols=qa.markdown_document_symbols(text);
+     }finally{String.prototype.split=split;}
+     const parse_ms=performance.now()-started;
+     const list=new Proxy(symbols,{get(target,key){if(/^\d+$/.test(String(key)))symbol_reads++;return target[key];}});
+     const matches=Array.from({length:100},(_,i)=>{
+       const index=Math.floor(i*count/100),item=symbols[index];
+       return item.name==='章节'+index&&text.slice(item.start,item.selection_end)==='# '+item.name&&qa.document_symbol_chain(list,item.start)[0]===item;
+     }).filter(Boolean).length;
+     return {count,characters:text.length,headings:symbols.length,parse_ms,split_chars,symbol_reads,matches};
+   });
+ })()`);
+ for(const {count,characters,headings,split_chars,symbol_reads,matches} of profile){
+   assert.equal(headings,count);
+   assert.equal(matches,100);
+   assert(split_chars<=2*characters,'heading detection repeatedly split document prefixes');
+   assert(symbol_reads<=2*count+100*(Math.ceil(Math.log2(count+1))+1),'cursor movement scanned all siblings');
+ }
+ console.log(JSON.stringify({markdown_symbols:profile}));
+ checks.push('20/100/1000 headings and fences, 100 cursor positions each, bounded source and symbol reads');
+
  // The native document identity does not depend on the keyboard focus of another editing group; the group is switched only after selection.
  await ev(String.raw`window.original_File=window.File;window.native_content=document.createElement('content');native_content.innerHTML='<div id="write" contenteditable="true"><h1>Native root</h1><h2>Native child</h2></div>';document.body.append(native_content);window.native_path=files.path_api.join(project,'docs','native.md');window.File={bundle:{filePath:native_path},isFileLoading:()=>false};window.native_leaf={state:{path:native_path},parent:left,view:{isEditor:()=>true,containerEl:editor.getDomNode()},containerEl:editor.getDomNode()};left.activeLeaf=native_leaf;leaves=[native_leaf,other];workspace.activeLeaf=other;for(const f of listeners)f();void 0`);await pause(150);
  await check('inactive native group keeps headings by document identity',`document.querySelector('#left .workspace-breadcrumb-trail').textContent.includes('Native root')&&workspace.activeLeaf===other`);

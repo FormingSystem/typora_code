@@ -2029,7 +2029,8 @@
         "R043",
         "R034.4",
         "R034.10",
-        "R071.6"
+        "R071.6",
+        "R071.10"
       ],
       "design": "docs/editor_header.md",
       "implementation": [
@@ -2054,7 +2055,8 @@
         "检查实际文字Range行盒、类型/定位/下拉图标共享22px中心，保持正文边界与版本标题对齐"
       ],
       "expected": [
-        "Each editor group shows its own single breadcrumb row and the path follows its active location."
+        "Each editor group shows its own single breadcrumb row and the path follows its active location.",
+        "Check original line offsets with link definitions and mixed line endings. Bound symbol reads and repeated prefix splits at 20, 100 and 1000 headings."
       ],
       "timeout_ms": 240000
     },
