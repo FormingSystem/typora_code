@@ -62,6 +62,69 @@ function color_bounds(pixels,width,color,bgra=false) {
   return right<0 ? null : {left,top,right:right+1,bottom:bottom+1};
 }
 
+// Count actual layout work in the renderer, independently of wall-clock speed.
+async function measure_fence_work() {
+  const write = document.querySelector('#write'), scroller = write.parentElement;
+  const rail = scroller.querySelector('.linux-note-reading-minimap'), canvas = rail.querySelector('canvas');
+  const commits = () => Number(rail.dataset.commitCount);
+  const settle = async before => {
+    const start = performance.now();
+    while (commits() === before || rail.dataset.updating === 'true') {
+      if (performance.now() - start > 6000) throw new Error('Fence thumbnail failed to settle');
+      await new Promise(requestAnimationFrame);
+    }
+  };
+  const initial = commits();
+  const lines = Array.from({length: 240}, (_, index) =>
+    '<div class="CodeMirror-line"><span style="color:blue">unsigned </span><span>int </span><span>index_' + index +
+    '</span><span> = </span><span style="color:red">0</span><span>;</span></div>');
+  write.innerHTML = '<div class="md-fences" style="overflow:auto;height:420px">' +
+    '<div class="CodeMirror-cursors" hidden></div><div class="CodeMirror-measure" hidden></div><div class="CodeMirror-code">' +
+    lines.join('') + '</div></div><div style="height:1200px"></div>';
+  await settle(initial);
+  const fence = write.firstElementChild, input = fence.querySelector('span').firstChild;
+  const before = commits(), pixels = canvas.toDataURL();
+  const counts = {tokens: fence.querySelectorAll('span').length, ranges: 0, root_bounds: 0, fence_bounds: 0, fence_styles: 0};
+  const bounds = Element.prototype.getBoundingClientRect, style = window.getComputedStyle, rects = Range.prototype.getClientRects;
+  Element.prototype.getBoundingClientRect = function() {
+    if (this === write) counts.root_bounds++;
+    if (this === fence) counts.fence_bounds++;
+    return bounds.call(this);
+  };
+  window.getComputedStyle = function(node, ...args) {
+    if (node === fence) counts.fence_styles++;
+    return style.call(this, node, ...args);
+  };
+  Range.prototype.getClientRects = function() {
+    if (fence.contains(this.startContainer)) counts.ranges++;
+    return rects.call(this);
+  };
+  try {
+    for (let index = 0; index < 24; index++) {
+      input.data += 'x';
+      await Promise.resolve(); // Deliver each mutation separately, before a rendering opportunity.
+    }
+    counts.edit_bounds = counts.root_bounds;
+    counts.stable = canvas.toDataURL() === pixels;
+    await settle(before);
+    counts.commits = commits() - before;
+    counts.changed = canvas.toDataURL() !== pixels;
+  } finally {
+    Element.prototype.getBoundingClientRect = bounds;
+    window.getComputedStyle = style;
+    Range.prototype.getClientRects = rects;
+  }
+  const edited = canvas.toDataURL(), after_edit = commits();
+  fence.querySelector('.CodeMirror-cursors').replaceChildren(document.createElement('div'));
+  fence.querySelector('.CodeMirror-measure').textContent = 'temporary line measurement';
+  await Promise.resolve();
+  counts.decoration_update = rail.dataset.updating === 'true';
+  fence.scrollTop = 150;
+  await settle(after_edit);
+  counts.inner_scroll_changed = canvas.toDataURL() !== edited;
+  return counts;
+}
+
 async function check_link_minimap(bundle) {
   const win=new BrowserWindow({show:false,width:720,height:640,webPreferences:{offscreen:true,contextIsolation:false,nodeIntegration:true,backgroundThrottling:false}});
   const exec=code=>win.webContents.executeJavaScript(code);
@@ -241,6 +304,17 @@ app.whenReady().then(async () => {
   assert(clip_evidence.hidden_line_bottom > clip_evidence.clip_bottom + 1000);
   assert.equal(clip_evidence.clipped_red, 0); assert(clip_evidence.visible_red > 0 && clip_evidence.body_blue > 0);
   fs.writeFileSync(path.join(root,'clipped_minimap.png'),(await test_window.webContents.capturePage()).toPNG());
+  const fence_work = await evaluate('(' + measure_fence_work + ')()');
+  console.log(JSON.stringify({fence_work}));
+  assert.equal(fence_work.edit_bounds, 0, 'typing cannot synchronously measure the document for a deferred paint');
+  assert.equal(fence_work.commits, 1);
+  assert(fence_work.stable && fence_work.changed, 'one complete frame replaces the prior thumbnail');
+  assert.equal(fence_work.decoration_update, false, 'cursor and temporary measurement nodes cannot invalidate text');
+  assert(fence_work.inner_scroll_changed, 'scrolling the code box must repaint its newly visible lines');
+  assert.equal(fence_work.ranges, fence_work.tokens, 'measure each highlighted token exactly once');
+  for (const field of ['root_bounds', 'fence_bounds', 'fence_styles']) {
+    assert(fence_work[field] > 0 && fence_work[field] < fence_work.tokens / 8, field + ' must be shared within each paint slice');
+  }
   await evaluate(`(() => {
     const owner=document.querySelector('.CodeMirror'), scroller=document.querySelector('.CodeMirror-scroll');const handlers=new Map();
     window.File={editor:{sourceView:{inSourceMode:true,cm:{getWrapperElement:()=>owner,getScrollerElement:()=>scroller,getScrollInfo:()=>({top:scroller.scrollTop,height:9000,clientHeight:scroller.clientHeight}),lineCount:()=>300,getLine:line=>'# Source line '+line,heightAtLine:line=>line*30,defaultTextHeight:()=>30,scrollTo:(_left,top)=>{scroller.scrollTop=top;},refresh(){},on:(name,callback)=>handlers.set(name,callback),off:name=>handlers.delete(name)}}}};
@@ -264,7 +338,20 @@ app.whenReady().then(async () => {
   await wait(`document.querySelector('.CodeMirror .linux-note-reading-minimap').getBoundingClientRect().height===document.querySelector('.CodeMirror').clientHeight`);
   await evaluate('overlap_footer.remove()');
   await evaluate(`File.editor.sourceView.inSourceMode=false;document.querySelector('#source').style.display='none';document.querySelector('content').style.display='block';`);
-  await wait('!!document.querySelector("content .linux-note-reading-minimap[data-ready=true]")');
+  await wait('!!document.querySelector("content .linux-note-reading-minimap")');
+  const initial_scroll = await evaluate(`(async () => {
+    const content = document.querySelector('content'), rail = content.querySelector('.linux-note-reading-minimap');
+    const measure = content.querySelector('.CodeMirror-measure'), start = performance.now();
+    let frames = 0;
+    while (rail.dataset.ready !== 'true') {
+      if (performance.now() - start > 6000) throw new Error('Scrolling starved the first thumbnail');
+      content.scrollTop = ++frames % 2 ? 60 : 150;
+      measure.textContent = 'measuring ' + frames;
+      await new Promise(requestAnimationFrame);
+    }
+    return Number(rail.dataset.commitCount);
+  })()`);
+  assert.equal(initial_scroll, 1, 'outer scrolling must allow the first complete frame to appear');
   assert(await evaluate('source_handlers.size===0 && !document.querySelector(".CodeMirror .linux-note-reading-minimap")'));
   // Colored image and SVG pixels must occupy their actual document coordinates.
   await evaluate(`(() => {

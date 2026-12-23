@@ -20,7 +20,12 @@ type source_editor = {
   off(name: string, callback: () => void): void;
 };
 type minimap_target = { owner: HTMLElement; root: HTMLElement; scroller: HTMLElement; source?: source_editor; path: string };
+type text_clip = { x: number; y: number; width: number; height: number; outer: text_clip | null };
+type paint_slice = { left: number; top: number; clips: Map<HTMLElement, text_clip | null> };
 const MINIMAP_WIDTH = 88;
+const IGNORED_DECORATIONS = ".CodeMirror-measure,.CodeMirror-cursors";
+const affects_minimap = (record: MutationRecord) => !(record.target instanceof Element ? record.target : record.target.parentElement)
+  ?.closest(`.linux-note-reading-minimap,${IGNORED_DECORATIONS}`);
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
 function visible(element: HTMLElement): boolean {
@@ -73,7 +78,7 @@ function create_minimap(target: minimap_target) {
   let active_rows: Generator<void> | undefined;
   let dragging: { pointer_id: number; offset: number } | undefined;
   const info = () => target.source?.getScrollInfo() ?? { top: target.scroller.scrollTop, height: target.scroller.scrollHeight, clientHeight: target.scroller.clientHeight };
-  const content_height = () => Math.min(rail_height, info().height * MINIMAP_WIDTH / Math.max(1, target.source ? target.root.clientWidth - 96 : target.root.clientWidth));
+  const content_height = (height: number) => Math.min(rail_height, height * MINIMAP_WIDTH / Math.max(1, target.source ? target.root.clientWidth - 96 : target.root.clientWidth));
   const scroll_to = (top: number) => {
     if (disposed) return;
     const state = info(); const next = clamp(top, 0, Math.max(0, state.height - state.clientHeight));
@@ -83,12 +88,13 @@ function create_minimap(target: minimap_target) {
   const update_viewport = () => {
     if (disposed) return;
     const state = info();
-    const height = content_height();
+    const height = content_height(state.height);
     const thumb_height = clamp(height * state.clientHeight / Math.max(1, state.height), 12, height);
     const ratio = state.top / Math.max(1, state.height - state.clientHeight);
     viewport.style.height = `${thumb_height}px`;
     viewport.style.transform = `translateY(${ratio * (height - thumb_height)}px)`;
-    rail.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+    const percent = String(Math.round(ratio * 100));
+    if (rail.getAttribute("aria-valuenow") !== percent) rail.setAttribute("aria-valuenow", percent);
   };
   // Fixed-positioned thumbnails will escape the zero in content; first determine the host's identity and stable size, then write any geometry.
   const geometry_ready = () => !target.owner.closest(".typ-deactive") && visible(target.owner) && visible(target.root)
@@ -140,42 +146,60 @@ function create_minimap(target: minimap_target) {
       yield;
     }
   }
-  function* rendered_rows(context: CanvasRenderingContext2D, scale_x: number, scale_y: number): Generator<void> {
+  function* rendered_rows(context: CanvasRenderingContext2D, scale_x: number, scale_y: number, slice: paint_slice): Generator<void> {
     context.save(); context.scale(scale_x, scale_y);
     yield* media.draw(context); context.restore();
     const walker = document.createTreeWalker(target.root, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     context.scale(scale_x, scale_y);
+    // Highlighted tokens share most ancestors. Cache the chain, including ancestors that do not clip.
+    const clip_for = (element: HTMLElement, style?: CSSStyleDeclaration): text_clip | null => {
+      if (element === target.root) return null;
+      const known = slice.clips.get(element);
+      if (known !== undefined) return known;
+      const outer = element.parentElement ? clip_for(element.parentElement) : null;
+      const computed = style ?? getComputedStyle(element);
+      const clips_x = /^(?:auto|scroll|hidden|clip)$/u.test(computed.overflowX);
+      const clips_y = /^(?:auto|scroll|hidden|clip)$/u.test(computed.overflowY);
+      let clip = outer;
+      if (clips_x || clips_y) {
+        const bounds = element.getBoundingClientRect();
+        clip = {
+          x: clips_x ? bounds.left + element.clientLeft - slice.left : 0,
+          y: clips_y ? bounds.top + element.clientTop - slice.top : 0,
+          width: clips_x ? element.clientWidth : target.root.scrollWidth,
+          height: clips_y ? element.clientHeight : target.scroller.scrollHeight,
+          outer
+        };
+      }
+      slice.clips.set(element, clip);
+      return clip;
+    };
+    let active_clip: text_clip | null = null;
+    let font = "";
     try {
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const parent = node.parentElement;
-        if (!parent || !node.textContent?.trim() || parent.closest("svg,script,style,button,textarea,.CodeMirror-linenumbers,.linux-note-code-toolbar")) continue;
+        if (!parent || !node.textContent?.trim() || parent.closest(`svg,script,style,button,textarea,.CodeMirror-linenumbers,.linux-note-code-toolbar,${IGNORED_DECORATIONS}`)) continue;
         range.selectNodeContents(node);
         const boxes = Array.from(range.getClientRects()).filter(box => box.width > 0 && box.height > 0);
         if (!boxes.length) continue;
-        // All frame results are first written to an offscreen canvas, and the visible canvas remains the previous frame until completion.
-        const root_bounds = target.root.getBoundingClientRect();
-        const scroller_top = target.scroller.getBoundingClientRect().top;
-        const scroll_top = target.scroller.scrollTop;
         const style = getComputedStyle(parent);
         if (style.visibility === "hidden" || style.display === "none") continue;
-        context.save();
-        // Range still returns the rectangular area of the scroll box buffer line; limit drawing according to the clipping area of the ancestor inside the document.
-        // The outer document viewport does not participate in clipping, and the entire paragraph that has not yet been scrolled to still needs to appear in the thumbnail.
-        for (let ancestor: HTMLElement | null = parent; ancestor && ancestor !== target.root; ancestor = ancestor.parentElement) {
-          const ancestor_style = ancestor === parent ? style : getComputedStyle(ancestor);
-          const clips_x = /^(?:auto|scroll|hidden|clip)$/u.test(ancestor_style.overflowX);
-          const clips_y = /^(?:auto|scroll|hidden|clip)$/u.test(ancestor_style.overflowY);
-          if (!clips_x && !clips_y) continue;
-          const bounds = ancestor.getBoundingClientRect();
-          context.beginPath();
-          context.rect(clips_x ? bounds.left + ancestor.clientLeft - root_bounds.left : 0,
-            clips_y ? bounds.top + ancestor.clientTop - scroller_top + scroll_top : 0,
-            clips_x ? ancestor.clientWidth : target.root.scrollWidth,
-            clips_y ? ancestor.clientHeight : target.scroller.scrollHeight);
-          context.clip();
+        // Range includes buffer lines outside nested scroll boxes. Only those boxes clip the thumbnail.
+        const clip = clip_for(parent, style);
+        if (clip !== active_clip) {
+          if (active_clip) context.restore();
+          active_clip = clip;
+          if (clip) context.save();
+          for (let area = clip; area; area = area.outer) {
+            context.beginPath(); context.rect(area.x, area.y, area.width, area.height); context.clip();
+          }
+          font = "";
         }
-        context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; context.fillStyle = style.color;
+        const next_font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        if (font !== next_font) { context.font = next_font; font = next_font; }
+        context.fillStyle = style.color;
         const text = /^pre/u.test(style.whiteSpace) ? node.textContent : node.textContent.replace(/\s+/gu, " ");
         let offset = 0;
         for (let index = 0; index < boxes.length; index += 1) {
@@ -186,14 +210,13 @@ function create_minimap(target: minimap_target) {
             while (low < high) { const middle = Math.ceil((low + high) / 2); if (context.measureText(text.slice(offset, offset + middle)).width <= box.width + .5) low = middle; else high = middle - 1; }
             length = low;
           }
-          draw_text(context, text.slice(offset, offset + length), box.left - root_bounds.left,
-            box.top - scroller_top + scroll_top + Number.parseFloat(style.fontSize) * .85, box.width);
+          draw_text(context, text.slice(offset, offset + length), box.left - slice.left,
+            box.top - slice.top + Number.parseFloat(style.fontSize) * .85, box.width);
           offset += length;
         }
-        context.restore();
         yield;
       }
-    } finally { range.detach(); }
+    } finally { if (active_clip) context.restore(); range.detach(); }
   }
   const paint = () => {
     paint_timer = 0; if (disposed) return;
@@ -213,7 +236,9 @@ function create_minimap(target: minimap_target) {
     const state = info();
     const scale_x = MINIMAP_WIDTH / Math.max(1, target.source ? target.root.clientWidth - 96 : target.root.clientWidth);
     const scale_y = Math.min(scale_x, rail_height / Math.max(1, state.height));
-    const rows = target.source ? source_rows(context, scale_x, scale_y) : rendered_rows(context, scale_x, scale_y);
+    requested_signature = signature;
+    const slice: paint_slice = { left: 0, top: 0, clips: new Map() };
+    const rows = target.source ? source_rows(context, scale_x, scale_y) : rendered_rows(context, scale_x, scale_y, slice);
     active_rows = rows;
     // Long text is written frame by frame into an off-screen buffer; after completion, it is atomically submitted within the same task, and the interface will not show blank or half a thumbnail.
     const advance = () => {
@@ -222,12 +247,18 @@ function create_minimap(target: minimap_target) {
         rows.return(undefined); if (active_rows === rows) active_rows = undefined; return;
       }
       const deadline = performance.now() + 6;
+      if (!target.source) {
+        // Scrolling and layout can change between frames, never while a synchronous slice is running.
+        slice.clips.clear();
+        slice.left = target.root.getBoundingClientRect().left;
+        slice.top = target.scroller.getBoundingClientRect().top - target.scroller.scrollTop;
+      }
       do {
         if (rows.next().done) {
           if (disposed || token !== generation) return;
           frame = 0; if (active_rows === rows) active_rows = undefined;
           layout();
-          if (signature !== render_signature()) { requested_signature = ""; schedule_render(false); return; }
+          if (signature !== render_signature()) { requested_signature = ""; reconcile(); return; }
           // Front-end nodes are always unchanged; clearing and copying are in the same task, and the browser will only synthesize a complete new frame.
           if (canvas.width !== back.width) canvas.width = back.width;
           if (canvas.height !== back.height) canvas.height = back.height;
@@ -250,39 +281,49 @@ function create_minimap(target: minimap_target) {
     if (frame) { cancelAnimationFrame(frame); frame = 0; }
     active_rows?.return(undefined); active_rows = undefined;
   };
-  const schedule_render = (content_changed: boolean) => {
+  const schedule_render = (signature: string) => {
+    cancel_render(); requested_signature = signature;
+    if (rail.dataset.updating !== "true") rail.dataset.updating = "true";
+    paint_timer = window.setTimeout(paint, 160);
+  };
+  const refresh = () => {
     if (disposed) return;
-    if (content_changed) content_revision += 1;
+    // Content is already dirty. Measuring the document here would force layout on every keystroke.
+    content_revision += 1;
+    if (paint_timer && rail.dataset.ready !== "true") { requested_signature = ""; return; }
+    schedule_render("");
+  };
+  const reconcile = () => {
+    if (disposed) return;
     if (!layout()) {
       cancel_render(); requested_signature = ""; rail.dataset.updating = "false"; return;
     }
+    if (paint_timer && !requested_signature) return;
     const signature = render_signature();
     if (signature === committed_signature && rail.dataset.ready === "true") {
       cancel_render(); requested_signature = ""; rail.dataset.updating = "false"; return;
     }
     if (signature === requested_signature && (paint_timer || active_rows)) return;
-    cancel_render(); requested_signature = signature;
-    rail.dataset.updating = "true";
-    paint_timer = window.setTimeout(paint, 160);
+    schedule_render(signature);
   };
-  const refresh = () => schedule_render(true);
   const media = create_minimap_media(target.root,target.scroller,refresh);
   target.root.addEventListener("load", refresh, true);
-  const reconcile = () => schedule_render(false);
   const observer = new MutationObserver(records => {
-    if (records.some(record => !(record.target instanceof Element ? record.target : record.target.parentElement)?.closest(".linux-note-reading-minimap"))) refresh();
+    if (records.some(affects_minimap)) refresh();
   });
   // The CodeMirror changes event is the authoritative signal for source code content; do not observe its virtual line DOM, to avoid misjudging the document content change during scrolling.
   if (!target.source) observer.observe(target.root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["src", "srcset", "href", "d", "fill", "viewBox"] });
-  const inner_scroll = (event: Event) => { if (event.target !== target.scroller) refresh(); };
-  target.root.addEventListener("scroll", inner_scroll, true);
+  const inner_scroll = (event: Event) => {
+    if (event.target instanceof Element && event.target !== target.scroller && !event.target.closest(IGNORED_DECORATIONS)) refresh();
+  };
+  if (!target.source) target.root.addEventListener("scroll", inner_scroll, true);
   const resize = new ResizeObserver(reconcile); resize.observe(target.owner);
   if (target.root !== target.owner) resize.observe(target.root);
   target.scroller.addEventListener("scroll", update_viewport, { passive: true });
   target.source?.on("changes", refresh); target.source?.on("scroll", update_viewport);
   const seek = (client_y: number, offset: number) => {
     const state = info(); const thumb_height = viewport.getBoundingClientRect().height;
-    scroll_to((client_y - rail.getBoundingClientRect().top - offset) / Math.max(1, content_height() - thumb_height) * Math.max(0, state.height - state.clientHeight));
+    scroll_to((client_y - rail.getBoundingClientRect().top - offset) / Math.max(1, content_height(state.height) - thumb_height) * Math.max(0, state.height - state.clientHeight));
   };
   rail.addEventListener("pointerdown", event => {
     if (disposed || event.button !== 0) return;
@@ -300,7 +341,7 @@ function create_minimap(target: minimap_target) {
     if (!(event.key in offsets)) return;
     event.preventDefault(); event.stopPropagation(); scroll_to(state.top + offsets[event.key]);
   });
-  schedule_render(false);
+  reconcile();
   return { target, reconcile, dispose() {
     if (disposed) return;
     disposed = true; cancel_render(); observer.disconnect(); resize.disconnect(); media.dispose();
@@ -336,7 +377,7 @@ export function bind_reading_minimap(): () => void {
   };
   const schedule = () => { if (disposed) return; if (scan_timer) clearTimeout(scan_timer); scan_timer = window.setTimeout(scan, 100); };
   const observer = new MutationObserver(records => {
-    if (records.some(record => !(record.target instanceof Element ? record.target : record.target.parentElement)?.closest(".linux-note-reading-minimap"))) schedule();
+    if (records.some(affects_minimap)) schedule();
   });
   observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
   window.addEventListener("resize", schedule, { passive: true });
