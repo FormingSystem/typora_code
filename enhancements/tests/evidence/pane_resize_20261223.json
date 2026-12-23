@@ -1,0 +1,304 @@
+{
+  "requirement": "R071.6",
+  "date": "2026-12-23",
+  "baseline_revision": "32e8e00",
+  "candidate": "2026.12.23.2",
+  "environment": "Windows private desktop, Typora 1.14.18, 1960 x 1150 window request, devicePixelRatio 1.75, software rendering. Input via HWND messages, no physical mouse or display timings.",
+  "method": [
+    "Isolated workspace, 200 sibling files. Open Explorer and a 3,002-line C++ file by mouse. Load Markdown with 0, 100 and 1,000 heading, C fence and paragraph sets. Scroll long texts to 63% of scrollHeight. Split the last document to the right.",
+    "Drag the visible sidebar or editor divider +180 then -180 CSS pixels, 100 requested steps each, 8 ms requested interval. Trusted pointer moves can be coalesced. Check size changes, return within 3 pixels, source model and version, and Markdown equality after each sidebar round trip.",
+    "Pairs for gap and input are median and nearest-rank p95 in milliseconds pooled over both directions. Gaps measure consecutive distinct editor widths observed by ResizeObserver. Input starts at the first delivered pending move. The last pair gives milliseconds from the last move to the final width change for each direction.",
+    "Count class, style, aria-label and aria-selected mutation records during drag on the document element or within the file tree. Element bounds calls count getBoundingClientRect on elements, excluding Range. Identical instrumentation in both runs. One pair per scenario, no assertion of screen frame rate."
+  ],
+  "baseline": {
+    "id": "bddbbccc9e7347ffa3fb617241281723",
+    "fixture_sha256": "8c1716373d045c09d093cfd97f3a3eb2effba4ae5ecf1dc043b3706d0d85858c",
+    "asset_manifest_sha256": "1fb4be2f82b8e358e7a9333acfbc32e8d22f629fc33e92b37dc5d459b1b2e41f",
+    "measures": {
+      "cpp": {
+        "received_moves": 144,
+        "changes": 144,
+        "change_gap_ms": [
+          21.7,
+          32
+        ],
+        "input_to_width_ms": [
+          16.8,
+          22.9
+        ],
+        "last_move_to_width_ms": [
+          19,
+          22.1
+        ],
+        "root_writes": 142,
+        "tree_writes": 8403,
+        "element_bounds_calls": 4040
+      },
+      "md0": {
+        "received_moves": 200,
+        "changes": 200,
+        "change_gap_ms": [
+          14.1,
+          28.9
+        ],
+        "input_to_width_ms": [
+          13.4,
+          23.8
+        ],
+        "last_move_to_width_ms": [
+          19.8,
+          17.2
+        ],
+        "root_writes": 198,
+        "tree_writes": 11426,
+        "element_bounds_calls": 9861
+      },
+      "md100": {
+        "received_moves": 75,
+        "changes": 75,
+        "change_gap_ms": [
+          41.4,
+          50.5
+        ],
+        "input_to_width_ms": [
+          34.5,
+          77.4
+        ],
+        "last_move_to_width_ms": [
+          97.8,
+          98.5
+        ],
+        "root_writes": 73,
+        "tree_writes": 3976,
+        "element_bounds_calls": 18656
+      },
+      "md1000": {
+        "received_moves": 24,
+        "changes": 24,
+        "change_gap_ms": [
+          116.5,
+          322.8
+        ],
+        "input_to_width_ms": [
+          100.7,
+          417.3
+        ],
+        "last_move_to_width_ms": [
+          417.1,
+          355.2
+        ],
+        "root_writes": 22,
+        "tree_writes": 1080,
+        "element_bounds_calls": 59050
+      },
+      "split": {
+        "received_moves": 78,
+        "changes": 78,
+        "change_gap_ms": [
+          40.4,
+          49.7
+        ],
+        "input_to_width_ms": [
+          24.7,
+          30.8
+        ],
+        "last_move_to_width_ms": [
+          64,
+          69.5
+        ],
+        "root_writes": 0,
+        "tree_writes": 0,
+        "element_bounds_calls": 89671
+      }
+    }
+  },
+  "candidate_run": {
+    "id": "51db3fe75dff4fdd9b48169c68299f11",
+    "fixture_sha256": "8c1716373d045c09d093cfd97f3a3eb2effba4ae5ecf1dc043b3706d0d85858c",
+    "asset_manifest_sha256": "5150672fe655c4fe73596e6b9477d9c4cf510ac71a5d6c01c86a43fe6e6849dc",
+    "measures": {
+      "cpp": {
+        "received_moves": 191,
+        "changes": 191,
+        "change_gap_ms": [
+          15.4,
+          21.6
+        ],
+        "input_to_width_ms": [
+          13.5,
+          19.3
+        ],
+        "last_move_to_width_ms": [
+          18.8,
+          13.3
+        ],
+        "root_writes": 0,
+        "tree_writes": 0,
+        "element_bounds_calls": 4937
+      },
+      "md0": {
+        "received_moves": 200,
+        "changes": 200,
+        "change_gap_ms": [
+          14.4,
+          27.1
+        ],
+        "input_to_width_ms": [
+          10.2,
+          13.1
+        ],
+        "last_move_to_width_ms": [
+          14,
+          13.1
+        ],
+        "root_writes": 0,
+        "tree_writes": 0,
+        "element_bounds_calls": 9533
+      },
+      "md100": {
+        "received_moves": 150,
+        "changes": 150,
+        "change_gap_ms": [
+          21.0,
+          29.9
+        ],
+        "input_to_width_ms": [
+          16.4,
+          28.9
+        ],
+        "last_move_to_width_ms": [
+          53.5,
+          48.6
+        ],
+        "root_writes": 0,
+        "tree_writes": 0,
+        "element_bounds_calls": 22789
+      },
+      "md1000": {
+        "received_moves": 81,
+        "changes": 81,
+        "change_gap_ms": [
+          39.6,
+          49
+        ],
+        "input_to_width_ms": [
+          25.3,
+          45.6
+        ],
+        "last_move_to_width_ms": [
+          130.6,
+          130.7
+        ],
+        "root_writes": 0,
+        "tree_writes": 0,
+        "element_bounds_calls": 8572
+      },
+      "split": {
+        "received_moves": 91,
+        "changes": 91,
+        "change_gap_ms": [
+          35.3,
+          43.6
+        ],
+        "input_to_width_ms": [
+          19.2,
+          27
+        ],
+        "last_move_to_width_ms": [
+          53.1,
+          67.8
+        ],
+        "root_writes": 0,
+        "tree_writes": 0,
+        "element_bounds_calls": 11820
+      }
+    }
+  },
+  "candidate_revision": "06a469a",
+  "native_sidebar": {
+    "id": "d505c84263334d63831cd45df8e8d399",
+    "host_version": "1.14.10",
+    "fixture_sha256": "de27f1f36eb6952f5f5f2f137b3fc06392a68738dfb33109a5a16bdbaf9cb0ef",
+    "checks": [
+      {
+        "file": "checks.json",
+        "sha256": "98c90558aee90986f35147b69c9c9ab3adc79857f4ef1fbf4b840441d8849a5e",
+        "checks": 31
+      }
+    ],
+    "source_lines": [
+      [
+        5609,
+        5609
+      ],
+      [
+        5609,
+        5609
+      ]
+    ],
+    "scope": "Light and dark source, selection, wrap geometry, split pane and text integrity. Short text, long paragraphs and 20, 100 and 1000 fences."
+  },
+  "manual_reading_performance": {
+    "host": "1.14.10",
+    "fixture_sha256": "e71b42994ebca39013e713c06284ff09cdf8c3a3a6e68460f66335fe0a011523",
+    "early_sha256": "8cd63a4ebf8c6f4615acc9d87c418868c50a12655de67a729367be9e73ad5f50",
+    "runs": [
+      {
+        "id": "688901660e464d77b86a2e9ab764d8d3",
+        "status": "passed",
+        "revision": "32e8e00",
+        "samples": 10,
+        "max_scroll_bounds": 1662
+      },
+      {
+        "id": "a80da81724354a03b6befefeaded9964",
+        "status": "passed",
+        "revision": "candidate",
+        "samples": 10,
+        "max_scroll_bounds": 1563
+      }
+    ],
+    "steps": "100 moves per document or preview at 20, 100 and 1000 sections with two Git comparisons in the background. Each direction had 50 effective moves. Includes idle and 1000-section host state checks."
+  },
+  "regression": {
+    "run": "regression_20261223T041009Z_ce743dd77b",
+    "status": "needs_review",
+    "unchanged": true,
+    "build": "passed",
+    "core": "failed",
+    "ui": {
+      "passed": 115
+    },
+    "additional_including_core": {
+      "passed": 102,
+      "not_run": 3
+    },
+    "core_reruns": {
+      "passed": 62
+    },
+    "non_pass": {
+      "TC-remote-terminal-native": "not_run",
+      "TC-remote-workspace-native": "not_run",
+      "TC-reading-performance-native-001": "not_run"
+    },
+    "review": "Initial core run stopped at test_workspace_text_document.mjs line 49, reporting permission or file in use on a second save of a temporary copy. The test and save code are unchanged. The first repeated core chain stopped at the same call. Three isolated retries, TC-files-025 and a full core chain with no concurrent suites passed. Cause unconfirmed. The two remote checks need dedicated SSH inputs. The manual reading case ran separately.",
+    "npm_check_retry": [
+      "failed",
+      "passed"
+    ],
+    "isolated_core_run": "96ec71ff10284f509c996e9c2061e215"
+  },
+  "installation": {
+    "isolated_cycle": "92ee31fafc044f2a8a616c5042cbadd9",
+    "uninstall_cases": "6fdc5b4c99fa49858c36dea292a2f931",
+    "uninstall_assertions": 65,
+    "coverage": "Backup restoration and detach without a compatible backup, checks and reinstalls. Preserved document, settings, storage and backup. Test payloads cleaned. Local uninstall preflight was read-only before and after deployment. No user window restarted.",
+    "local_host": "1.14.18",
+    "before": "2026.12.23.1",
+    "installed": "2026.12.23.2",
+    "workbench_assets": 215,
+    "terminal_assets": 24,
+    "themes": 5,
+    "protected_unchanged": 9
+  }
+}

@@ -1,5 +1,7 @@
 [Chinese](stability_issues.md)
 
+2026-12-23 BUG-files-save-copy-001 (TC-files-025, file tests). Two core runs reported a permissions or sharing error on the second save of a temporary UTF-16BE copy. Three individual retries, the catalog rerun and the full core chain in isolation passed. The failing operation and cause remain unknown. File protections and assertions are unchanged. Record the system error code if it recurs. See [run evidence](../enhancements/tests/evidence/pane_resize_20261223.json).
+
 2026-12-23 BUG-source-minimap (R083.1, editor navigation). Forced fit with wrapping can stretch short files and sample long files. Silent pointer capture loss also strands the slider during a drag. Verify painted landmarks against visible lines in the [source minimap](editor_presentation.en.md#r0831-source-minimap).
 
 2026-12-22 BUG-reading-math-flicker (R071.8, reading responsiveness). Fenced examples duplicate native equations. Check repeated mounts, editable HTML size and busy transitions during scrolling in [math examples](workspace_responsiveness.en.md#r0718-math).

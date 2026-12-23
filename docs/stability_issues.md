@@ -1,5 +1,7 @@
 [English](stability_issues.en.md)
 
+2026-12-23 BUG-files-save-copy-001（TC-files-025，文件测试）　两次完整核心检查在临时 UTF-16BE 文件另存成功后再次保存时报权限或占用错误。三次独立复测、逐项回归和单独运行的完整核心检查通过。尚未查明失败的系统调用及占用来源，保留原始保护与断言。若再现需采集文件操作错误码。见[本轮回执](../enhancements/tests/evidence/pane_resize_20261223.json)。
+
 2026-12-23 BUG-source-minimap（R083.1，编辑器导航）　强制 fit 与折行共同影响缩略图密度，短文件摊满、长文件抽样。指针捕获静默丢失时，滑块漏收移动和松手。用实际绘制位置和可见行验收[源码缩略图](editor_presentation.md#r0831-source-minimap)。
 
 2026-12-22 BUG-reading-math-flicker（R071.8，正文/响应）：同一示例在代码围栏和原生公式各渲染一次。检查滚动中的重复挂载、正文尺寸和繁忙模式，见[数学示例](workspace_responsiveness.md#r0718-math)。
