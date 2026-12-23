@@ -112,8 +112,8 @@ export class git_diff_editor {
     };
     const original = shared_model && data.right == null ? shared_model : model(data.left, "original");
     if (original === shared_model) { this.models.push(original); model_users.set(original, (model_users.get(original) || 0) + 1); }
-    // Regular single-file retains full-text thumbnail; Git differences only display native red/green changes overview.
-    const minimap: monaco.editor.IEditorMinimapOptions = {enabled: data.right == null, side: "right", size: "fit", showSlider: "mouseover", renderCharacters: true, maxColumn: 80, scale: 1};
+    // Keep Monaco's proportional line mapping for single files. Comparisons use the diff overview.
+    const minimap: monaco.editor.IEditorMinimapOptions = {enabled: data.right == null};
     const options = {wordWrap:this.wrapped?"on" as const:"off" as const,automaticLayout: true, readOnly: true, fontSize: content_font_size(design_baseline.editor_font_size), lineHeight: content_font_size(design_baseline.editor_font_size)*design_baseline.editor_line_height/design_baseline.editor_font_size, fontFamily: design_baseline.editor_font_family, minimap, scrollbar: {verticalScrollbarSize: 8, horizontalScrollbarSize: 8}, scrollBeyondLastLine: false, contextmenu: false, "semanticHighlighting.enabled":true, padding: {top: 8}, links: false, unicodeHighlight: {ambiguousCharacters: false}, ariaLabel: data.title};
     if (data.right != null) {
       const modified = model(data.right, "modified");

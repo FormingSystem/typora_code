@@ -45,11 +45,14 @@
       "purpose": "implementation",
       "requirements": [
         "R027",
-        "R045"
+        "R045",
+        "R083.1"
       ],
       "design": "docs/git_scm_actions.md",
       "implementation": [
-        "enhancements/src/git_diff_editor.ts"
+        "enhancements/src/git_diff_editor.ts",
+        "enhancements/src/monaco_minimap_pointer.ts",
+        "enhancements/scripts/editor_bundle.cjs"
       ],
       "related_modules": [
         "scm",
@@ -61,10 +64,12 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
-        "Open a Monaco comparison with insertions and deletions and click the overview."
+        "Open a Monaco comparison with insertions and deletions and click the overview.",
+        "Open long C++ source, click a painted minimap landmark, drag the slider with and without capture, cancel a drag and switch to short content."
       ],
       "expected": [
-        "The two 15px lanes paint the corresponding changes and navigate to their lines."
+        "The two 15px lanes paint the corresponding changes and navigate to their lines.",
+        "Single files keep proportional view lines, reveal the painted target and support document-wide slider travel."
       ],
       "timeout_ms": 240000
     },

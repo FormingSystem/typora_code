@@ -1,5 +1,7 @@
 [English](stability_issues.en.md)
 
+2026-12-23 BUG-source-minimap（R083.1，编辑器导航）　强制 fit 与折行共同影响缩略图密度，短文件摊满、长文件抽样。指针捕获静默丢失时，滑块漏收移动和松手。用实际绘制位置和可见行验收[源码缩略图](editor_presentation.md#r0831-source-minimap)。
+
 2026-12-22 BUG-reading-math-flicker（R071.8，正文/响应）：同一示例在代码围栏和原生公式各渲染一次。检查滚动中的重复挂载、正文尺寸和繁忙模式，见[数学示例](workspace_responsiveness.md#r0718-math)。
 
 2026-11-03 R084.4 / BUG-setup-live-log-001（交付/P2）：File.ReadAllText与重定向日志写句柄的共享模式冲突，读取异常被显示为空，直到进程退出才出现日志。改为允许写入共享的只读快照，暂时失败保留缓存，结束排空后最后读取；设计与验收见[安装窗口实时日志](installation_design.md#r0844-live-setup-log)。

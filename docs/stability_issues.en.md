@@ -1,5 +1,7 @@
 [Chinese](stability_issues.md)
 
+2026-12-23 BUG-source-minimap (R083.1, editor navigation). Forced fit with wrapping can stretch short files and sample long files. Silent pointer capture loss also strands the slider during a drag. Verify painted landmarks against visible lines in the [source minimap](editor_presentation.en.md#r0831-source-minimap).
+
 2026-12-22 BUG-reading-math-flicker (R071.8, reading responsiveness). Fenced examples duplicate native equations. Check repeated mounts, editable HTML size and busy transitions during scrolling in [math examples](workspace_responsiveness.en.md#r0718-math).
 
 2026-11-03 R084.4 / BUG-setup-live-log-001 (delivery/P2): File.ReadAllText conflicts with the redirected writer sharing mode; caught read failures appear empty until child exit. Read-only snapshots now permit shared writing, retain cached content on transient failures and read once more after final drain. See [live setup logs](installation_design.en.md#r0844-live-setup-log) for design and acceptance.

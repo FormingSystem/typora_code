@@ -51,13 +51,81 @@ app.whenReady().then(async () => {
   assert(await evaluate('!!document.querySelector(".diffOverview .modified.diffOverviewRuler") && !preview.editor.getModifiedEditor().getRawOptions().minimap.enabled && preview.editor.getModifiedEditor().getLayoutInfo().minimap.minimapWidth===0'));
   await evaluate('preview.editor.updateOptions({renderSideBySide:true});');await delay(150);
   fs.writeFileSync(path.join(root,'overview_after.png'),(await test_window.webContents.capturePage()).toPNG());
-  await evaluate('window.single_text=preview.data.left;preview.dispose();window.single_view=new diff_qa.git_diff_editor({title:"example.c",file:"example.c",left:single_text});document.body.append(single_view.container)');
-  await wait('!!document.querySelector(".git-monaco-body .minimap canvas") && single_view.editor.getLayoutInfo().minimap.minimapWidth>25');
-  const single_point=await evaluate('(()=>{const box=document.querySelector(".git-monaco-body .minimap").getBoundingClientRect();return{x:Math.round(box.x+box.width/2),y:Math.round(box.y+box.height*.8)}})()');
-  for(const type of ['mouseMove','mouseDown','mouseUp']){test_window.webContents.sendInputEvent({type,...single_point,button:'left',clickCount:1});await delay(40);}
-  await wait('single_view.editor.getScrollTop()>3000');
-  assert.equal(await evaluate('single_view.editor.getLayoutInfo().verticalScrollbarWidth'),8);
-  const single_minimap={width:await evaluate('single_view.editor.getLayoutInfo().minimap.minimapWidth'),scroll_top:await evaluate('single_view.editor.getScrollTop()')};
-  console.log(JSON.stringify({status:'PASS',checks:['upstream 30px overview has two 15px lanes','removed content uses red and inserted content uses green','both pane scrollbars remain 8px','neither diff pane contains a full-document minimap or reserves its width','real click on added marker reaches insertion with synchronized panes','real click on removed marker reaches deletion','overview stays enabled and diff minimaps stay disabled after layout option changes','ordinary single-file editor keeps its clickable document minimap'],metrics,added,removed,single_minimap,evidence:root},null,2));
-  await evaluate('single_view.dispose()');test_window.destroy();app.exit(0);
+  await evaluate(String.raw`(() => {
+    preview.dispose();
+    const lines=Array.from({length:3000},()=> 'int i;');
+    lines[149]='// '+'X'.repeat(68);
+    window.single_view=new diff_qa.git_diff_editor({title:'source.cpp',file:'source.cpp',left:lines.join('\n')});
+    document.body.append(single_view.container);
+    window.source_editor=single_view.editor;
+    window.source_map=()=>source_editor.getLayoutInfo().minimap;
+    window.visible_lines=()=>source_editor.getVisibleRanges().map(r=>[r.startLineNumber,r.endLineNumber]);
+  })()`);
+  await wait('!!document.querySelector(".git-monaco-body .minimap canvas") && source_map().minimapWidth>25');
+  assert.equal(await evaluate('source_editor.getLayoutInfo().verticalScrollbarWidth'),8);
+  const long_map=await evaluate('source_map()');
+  assert.equal(long_map.minimapIsSampling,false,'Long source files must keep each displayed line clickable');
+  // Only the line 150 landmark extends into this band. Derive the click from the paint, independent of DPI.
+  await evaluate(`window.landmark_row=()=>{
+    const canvas=document.querySelector('.git-monaco-body .minimap canvas');
+    const x=40*source_map().minimapScale;
+    const {data}=canvas.getContext('2d').getImageData(x,0,1,canvas.height);
+    const pixels=new Uint32Array(data.buffer);
+    return pixels.findIndex(color=>color!==pixels[0]);
+  };void 0`);
+  await wait('landmark_row()>0');
+  const row=await evaluate('landmark_row()');
+  await click_mark('.git-monaco-body .minimap canvas',row);
+  const ranges=await evaluate('visible_lines()');
+  assert(ranges.some(([start,end])=>start<=150 && end>=150),JSON.stringify({row,ranges}));
+  const slider=await evaluate(`(() => {
+    const map=document.querySelector('.git-monaco-body .minimap');
+    const box=map.querySelector('.minimap-slider').getBoundingClientRect();
+    return {x:Math.round(box.x+box.width/2),y:Math.round(box.y+box.height/2),end:Math.floor(map.getBoundingClientRect().bottom-2)};
+  })()`);
+  const send=(type,y,modifiers=[])=>test_window.webContents.sendInputEvent({type,x:slider.x,y,button:'left',clickCount:1,modifiers});
+  send('mouseMove',slider.y);send('mouseDown',slider.y);
+  for(let i=1;i<=8;i++){
+    await delay(25);
+    send('mouseMove',Math.round(slider.y+(slider.end-slider.y)*i/8),['leftButtonDown']);
+  }
+  send('mouseUp',slider.end);
+  await wait('visible_lines().some(([,end])=>end===3000)');
+  assert.equal(await evaluate('source_editor.getPosition().lineNumber'),1);
+  assert(!await evaluate('!!document.querySelector(".minimap-slider.active")'));
+  // Reproduce a host accepting capture and losing it before the first move.
+  await evaluate(`window.start_drag=mode=>{
+    const map=document.querySelector('.git-monaco-body .minimap');
+    const target=map.querySelector('.minimap-slider-horizontal');
+    const box=target.getBoundingClientRect();
+    const emit=(node,type,id,buttons,y)=>node.dispatchEvent(new PointerEvent(type,{
+      pointerId:id,pointerType:'mouse',bubbles:true,cancelable:true,buttons,clientX:box.x+4,clientY:y
+    }));
+    target.setPointerCapture=()=>{if(mode==='reject') throw new DOMException('Capture unavailable');};
+    try { emit(target,'pointerdown',7,1,box.y+box.height/2); }
+    finally { delete target.setPointerCapture; }
+    window.outside=(type,id,buttons)=>emit(map.querySelector('canvas'),type,id,buttons,map.getBoundingClientRect().top+1);
+    window.dragging=()=>target.parentElement?.classList.contains('active')===true;
+  };void 0`);
+  await evaluate("start_drag('silent');outside('pointermove',9,1);outside('pointerup',9,0)");
+  assert(await evaluate('dragging() && visible_lines().some(([,end])=>end===3000)'));
+  await evaluate("outside('pointermove',7,1);outside('pointerup',7,0)");
+  await wait('!dragging() && source_editor.getScrollTop()===0');
+  for(const cancel of ["outside('pointercancel',7,0)","outside('pointermove',7,0)","window.dispatchEvent(new Event('blur'))"]){
+    await evaluate("start_drag('reject')");
+    assert(await evaluate('dragging()'));
+    await evaluate(cancel);
+    assert(!await evaluate('dragging()'));
+    assert(await evaluate("outside('pointermove',7,1)"),'Cancelled gestures must release the window listener');
+  }
+  await evaluate("source_editor.setValue(source_editor.getModel().getLinesContent().slice(0,80).join('\\n'))");
+  await wait('source_editor.getModel().getLineCount()===80 && visible_lines().some(([,end])=>end<=80)');
+  const short_map=await evaluate('source_map()');
+  assert.equal(short_map.minimapLineHeight,long_map.minimapLineHeight);
+  assert.equal(short_map.minimapHeightIsEditorHeight,false,'Short source must leave empty space below the code');
+  const single_minimap={width:long_map.minimapWidth,row,ranges,line_height:short_map.minimapLineHeight};
+  console.log(JSON.stringify({status:'PASS',checks:['upstream 30px overview has two 15px lanes','removed content uses red and inserted content uses green','both pane scrollbars remain 8px','neither diff pane contains a full-document minimap or reserves its width','real click on added marker reaches insertion with synchronized panes','real click on removed marker reaches deletion','overview stays enabled and diff minimaps stay disabled after layout option changes','source minimap reveals the painted line and drags to the end without moving the caret','silent capture loss, pointer isolation and cancellation','short files keep the same proportional line height'],metrics,added,removed,single_minimap,evidence:root},null,2));
+  await evaluate("start_drag('silent');single_view.dispose()");
+  assert(await evaluate("window.dispatchEvent(new PointerEvent('pointermove',{pointerId:7,buttons:1,cancelable:true}))"));
+  test_window.destroy();app.exit(0);
 }).catch(error=>{console.error(error);test_window?.destroy();app.exit(1);});

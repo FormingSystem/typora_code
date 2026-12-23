@@ -5,6 +5,12 @@ const { buildSync } = require('esbuild');
 exports.editor_plugins = () => [{
   name: 'offline-monaco',
   setup(build) {
+    // Limit the host capture workaround to the minimap. Other Monaco gestures keep their own monitor.
+    build.onResolve({filter: /\/globalPointerMoveMonitor\.js$/}, args => {
+      if (args.importer.endsWith(path.join('monaco-editor','esm','vs','editor','browser','viewParts','minimap','minimap.js'))) {
+        return {path: path.resolve(__dirname, '../src/monaco_minimap_pointer.ts')};
+      }
+    });
     build.onLoad({filter:/[\\/]vscode-oniguruma[\\/]release[\\/]onig\.wasm$/},args=>({contents:fs.readFileSync(args.path),loader:"binary"}));
     build.onResolve({filter: /^linux_note_search_worker$/}, () => ({path: 'worker', namespace: 'search-worker'}));
     build.onLoad({filter: /.*/, namespace: 'search-worker'}, () => {
