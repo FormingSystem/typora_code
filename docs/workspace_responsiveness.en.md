@@ -9,6 +9,10 @@ Follow frame coordination, viewport and cancellation in EditorRenderingCoordinat
 
 Per-listener timings identified repeated removal and restoration of inherited typography on focus. Keep the original theme font and line height when no compensation is needed. Recheck on zoom and theme changes. Separate structural mutations from CodeMirror cursor, token and line updates. Observe size changes for folding. Retain the minimap scheduling window and slice budget. Reuse clipping information only within a slice and discard stale work.
 
+A separate 1000-line block still mounted every line while collapsed. Follow renderText in viewParts/viewLines/viewLines.ts at 6807068. Bound the native CodeMirror line buffer only when it is unlimited and the ordinary code block is collapsed. Keep the full model and inner scroll. Restore the original margin on expansion, automatic fold exit, print and teardown. Preserve finite margins. Verify the first and last lines, typing, undo and line counts across expansion and print events. Expanded and printed blocks still need full layout.
+
+The host snapshots the live DOM before the workspace export postprocessor. Print events alone can leave missing lines. Restore all lines around the native asynchronous exportToHTML operation, including nested snapshots, and reconcile the current fold state on success or failure. The native buffer defaults to ten lines and background highlighting runs for up to 100 ms per slice. Follow the cooperative yielding in textModelTokens.ts and use the existing 6 ms drawing budget for longer background slices while collapsed. Keep the native delay.
+
 <a id="r0718-math"></a>
 
 ## R071.8 Flicker and stalls in math examples (2026-12-22)

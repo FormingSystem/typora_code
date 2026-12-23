@@ -56,6 +56,7 @@ type code_mirror_instance = {
 };
 
 type code_mirror_constructor = {
+  defaults?: {viewportMargin?:number};
   defineMode(name: string, factory: () => unknown): void;
   modes?: Record<string, () => unknown>;
 };
@@ -196,7 +197,10 @@ function remove_code_collapse(fence: HTMLElement): void {
   if (fence.style.getPropertyValue("--linux-note-code-collapsed-height")) fence.style.removeProperty("--linux-note-code-collapsed-height");
   fence.querySelector(":scope > .linux-note-code-toolbar")?.remove();
   // Re-measure after automatic fold exit just as after an explicit expand action.
-  if (was_collapsible) code_geometry?.refresh(fence);
+  if (was_collapsible) {
+    code_geometry?.sync_fold(fence);
+    code_geometry?.refresh(fence);
+  }
 }
 
 function render_code_toggle(button: HTMLButtonElement, expanded: boolean): void {
@@ -219,6 +223,7 @@ function set_code_expanded(fence: HTMLElement, button: HTMLButtonElement, expand
   }
   fence.classList.toggle("is-code-expanded", expanded);
   fence.classList.toggle("is-code-collapsed", !expanded);
+  code_geometry?.sync_fold(fence);
   render_code_toggle(button, expanded);
   code_geometry?.refresh(fence);
 }
@@ -320,7 +325,6 @@ function scan_document(): void {
   mermaid_theme?.reconcile();
   if (!reading_binding && document.documentElement.getAttribute("data-linux-note-workspace") !== "loading") reading_binding=runtime_lifetime.own(bind_reading_navigation());
   const fences=[...document.querySelectorAll<HTMLElement>(".md-fences")];
-  fences.forEach(apply_textmate_mode);
   visual_code?.reconcile(fences);
   code_geometry?.reconcile(fences.filter(fence=>!code_fence_is_diagram(fence)||fence.classList.contains('visual-code-native')));
   code_copy?.reconcile(fences.filter(fence=>!code_fence_is_diagram(fence)&&Boolean(code_mirror_for_fence(fence))).map(element=>({element,read_text:()=>{
@@ -339,6 +343,8 @@ function scan_document(): void {
     code_fold_state.reconcile(entries);
     update_code_heights(fences);
   }
+  // Establish the bounded viewport before TextMate emits highlighted spans.
+  fences.forEach(apply_textmate_mode);
   const diagram_containers = new Set<Element>();
   document.querySelectorAll(".md-diagram-panel-preview").forEach((preview) => {
     diagram_containers.add(mermaid_container_for_preview(preview));
@@ -502,7 +508,7 @@ async function initialize(controller: AbortController, lifetime: ReturnType<type
   const mode_names=Object.keys(textmate_grammars).map(language=>"linux-note-vscode-textmate-"+language),previous_modes=mode_names.map(name=>code_mirror.modes?.[name]);
   for(const [language,grammar]of Object.entries(textmate_grammars))code_mirror.defineMode("linux-note-vscode-textmate-"+language,()=>create_textmate_mode(grammar));
   lifetime.add(()=>{if(code_mirror.modes)for(const [index,name]of mode_names.entries()){const previous=previous_modes[index];if(previous)code_mirror.modes[name]=previous;else delete code_mirror.modes[name];}});
-  code_geometry=bind_reading_code_geometry(update_code_heights);
+  code_geometry=bind_reading_code_geometry(update_code_heights,code_mirror.defaults?.viewportMargin);
   runtime_lifetime.add(bind_reading_code_wheel());
   code_copy=bind_reading_code_copy(document.body,text=>{const files=get_workspace_files();if(!files)throw new Error(workspace_text("typora_enhancements_clipboard_is_not_ready"));files.copy(text);});
   dispose_reading_action_events = bind_reading_action_events();

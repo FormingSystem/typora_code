@@ -9567,7 +9567,7 @@
       "environment": "Windows private desktop, original Typora 1.14.10, software rendering",
       "preconditions": "Use the isolated host with software rendering and writable test data. Optional chapter copies remain local.",
       "steps": [
-        "Open equal-length documents with 1, 20, 100 and 1000 C++ fences and navigate to a middle block.",
+        "Open equal-length documents with 1, 20, 100 and 1000 C++ fences. Also exercise a single 1000-line block, native search, HTML and print snapshots and fold toggles.",
         "Click, type 24 paced characters, undo and scroll in both directions with 12 wheel pulses each. Record work by phase and idle time."
       ],
       "expected": [

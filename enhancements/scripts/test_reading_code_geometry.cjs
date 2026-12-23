@@ -6,7 +6,7 @@ app.whenReady().then(async()=>{
  win=new BrowserWindow({show:false,width:1000,height:700,webPreferences:{nodeIntegration:true,contextIsolation:false,backgroundThrottling:false,offscreen:true}});
  await win.loadURL('data:text/html,<html><body><input id="focus"><div id="viewport" style="height:350px;width:600px;overflow:auto"><div id="long" class="fence"><div class="CodeMirror" style="height:80px">long</div></div><div id="short" class="fence"><div class="CodeMirror" style="height:150px">short</div></div><div style="height:1500px"></div><div id="off" class="fence"><div class="CodeMirror" style="height:150px">offscreen</div></div></div></body></html>');
  const bundle=await build({stdin:{contents:'export {bind_reading_code_geometry,fence_structure_changed} from "./src/reading_code_geometry";',resolveDir:path.join(__dirname,'..')},bundle:true,format:'iife',globalName:'geometry',write:false});await evaluate(bundle.outputFiles[0].text);
- await evaluate(`window.counts={long:0,short:0,off:0};for(const f of document.querySelectorAll('.fence'))f.firstElementChild.CodeMirror={refresh(){counts[f.id]++;f.firstElementChild.style.height=f.id==='long'?'80px':'24px';}};window.resized=[];window.binding=geometry.bind_reading_code_geometry(batch=>resized.push(...batch.map(node=>node.id)));binding.reconcile(document.querySelectorAll('.fence'));document.querySelector('#focus').focus();void 0`);await pause(150);
+ await evaluate(`window.counts={long:0,short:0,off:0};for(const f of document.querySelectorAll('.fence'))f.firstElementChild.CodeMirror={refresh(){counts[f.id]++;f.firstElementChild.style.height=f.id==='long'?'80px':'24px';}};window.resized=[];window.exports_pending=[];window.original_export=()=>new Promise((ok,fail)=>exports_pending.push({ok,fail}));File.editor={export:{exportToHTML:original_export}};window.binding=geometry.bind_reading_code_geometry(batch=>resized.push(...batch.map(node=>node.id)),10);binding.reconcile(document.querySelectorAll('.fence'));document.querySelector('#focus').focus();void 0`);await pause(150);
  assert.equal(await evaluate(`document.querySelector('#short .CodeMirror').offsetHeight`),24);assert.equal(await evaluate('counts.off'),0,'offscreen measurement deferred');
  const counts=await evaluate('({...counts})');await pause(200);assert.deepEqual(await evaluate('({...counts})'),counts,'height changes do not cause refresh loop');
  for(let i=0;i<20;i++){await evaluate(`binding.refresh(document.querySelector('#long'));binding.refresh(document.querySelector('#long'));void 0`);await pause(25);}
@@ -46,7 +46,34 @@ app.whenReady().then(async()=>{
  await evaluate(`document.querySelector('#diagram .CodeMirror').style.display='block'`);await pause(100);assert.equal(await evaluate('counts.diagram'),1,'first source reveal refreshes once');
  await evaluate(`document.querySelector('#diagram .CodeMirror').style.display='none'`);await pause(60);await evaluate(`document.querySelector('#diagram .CodeMirror').style.display='block'`);await pause(100);assert.equal(await evaluate('counts.diagram'),1,'unchanged source reveal reuses geometry');
  await evaluate(`document.querySelector('#diagram .CodeMirror').style.display='none';binding.refresh(document.querySelector('#diagram'))`);await pause(60);assert.equal(await evaluate('counts.diagram'),1);await evaluate(`document.querySelector('#diagram .CodeMirror').style.display='block'`);await pause(100);assert.equal(await evaluate('counts.diagram'),2,'hidden invalidation survives unchanged width');
+ const margins=await evaluate(`(()=>{
+   const long=document.querySelector('#long'),short=document.querySelector('#short');
+   const model=value=>({work:100,getOption(name){return name==='workTime'?this.work:value;},setOption(name,next){if(name==='viewportMargin')value=next;else this.work=next;},refresh(){}});
+   window.unlimited=model(Infinity);
+   const finite=model(42);
+   long.firstElementChild.CodeMirror=unlimited;short.firstElementChild.CodeMirror=finite;
+   long.classList.add('is-code-collapsed');short.classList.add('is-code-collapsed');
+   binding.reconcile(document.querySelectorAll('.fence'));
+   const samples=[],measure=()=>samples.push([String(unlimited.getOption()),finite.getOption()]);
+   measure();window.dispatchEvent(new Event('beforeprint'));measure();window.dispatchEvent(new Event('afterprint'));measure();
+   long.classList.remove('is-code-collapsed');binding.sync_fold(long);measure();
+   long.classList.add('is-code-collapsed');binding.sync_fold(long);measure();
+   return samples;
+ })()`);
+ assert.deepEqual(margins,[['10',42],['Infinity',42],['10',42],['Infinity',42],['10',42]],'only collapsed unlimited viewports borrow the native buffer');
+ await pause(100);
+ assert(await evaluate(`(async()=>{
+   const host=File.editor.export,first=host.exportToHTML(),second=host.exportToHTML();
+   const full=()=>unlimited.getOption()===Infinity && unlimited.work===100;
+   if(!full())return false;
+   exports_pending[0].ok('html');
+   if(await first!=='html'||!full())return false;
+   exports_pending[1].fail(Error('cancel'));
+   try{await second;return false;}catch(error){if(error.message!=='cancel')return false;}
+   return unlimited.getOption()===10 && unlimited.work===6;
+ })()`),'overlapping exports restore all rows and release them after rejection');
  await evaluate(`binding.refresh(document.querySelector('#off'));binding.dispose();void 0`);const disposed=await evaluate('({...counts})');await pause(100);assert.deepEqual(await evaluate('({...counts})'),disposed,'pending frame cancelled on dispose');
+ assert(await evaluate('unlimited.getOption()===Infinity && unlimited.work===100 && File.editor.export.exportToHTML===original_export'),'teardown releases the borrowed viewport');
  assert.equal(await evaluate('document.activeElement.id'),'focus','measurement preserves focus');
  console.log(JSON.stringify({status:'PASS',cycles:20,checks:['visible measurement','offscreen deferred','height no loop','per-block isolation','frame coalescing','width change','editor replacement','dispose','focus','hidden diagram reveal and invalidation'],evidence:root}));win.destroy();app.exit(0);
 }).catch(e=>{console.error(e);win?.destroy();app.exit(1);});
