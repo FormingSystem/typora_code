@@ -1,0 +1,316 @@
+{
+  "requirement": "R083.1",
+  "version": "2026.12.23.1",
+  "platform": "Windows",
+  "implementation": "d52eb7a",
+  "release": "8780657",
+  "manifest_sha256": "1fb4be2f82b8e358e7a9333acfbc32e8d22f629fc33e92b37dc5d459b1b2e41f",
+  "method": "Private Typora desktop, dedicated user data and generated C++ files. Click Explorer rows, find the isolated painted comment in the canvas, click its row, check the actual visible source range, wheel and drag to both ends. Window messages produced trusted DOM events. No physical mouse or existing user session was automated.",
+  "before": {
+    "id": "ffcb39640a5c48a891330a2ae6992d28",
+    "host": "1.14.18",
+    "revision": "c4c99b6",
+    "mode": "fit",
+    "layout": [
+      {
+        "lines": 603,
+        "dpr": 1.25,
+        "height_px": 1,
+        "sampled": false
+      },
+      {
+        "lines": 3003,
+        "dpr": 1.25,
+        "height_px": 1,
+        "sampled": true
+      },
+      {
+        "lines": 83,
+        "dpr": 1.75,
+        "height_px": 23,
+        "sampled": false
+      }
+    ]
+  },
+  "capture_reproduction": {
+    "id": "8784edf835f04d2cba75130ca94e8f74",
+    "intermediate_manifest": "e96b9d5925a749f5f03510d3848529a442f35a2d6472634f85c3a64c02d655a3",
+    "scope": "Proportional sizing alone. The slider initially had capture and lost it by the next frame without a lostpointercapture event. The pointer moved to the adjacent canvas and released. The slider stayed active.",
+    "scroll_top_before_after": [
+      3072,
+      3072
+    ]
+  },
+  "native": [
+    {
+      "id": "011194b2222d4ca1a7ff94edcbdd14be",
+      "host": "1.14.18",
+      "test": "light",
+      "fixture_sha256": "09e44c84a50b64d2740d4f92dc7e460ddc4e5392c064c89510b87e9ebf52312e",
+      "lines": [
+        {
+          "count": 603,
+          "dpr": 1.25,
+          "row_height_px": 2,
+          "clicked_line": 153,
+          "visible": [
+            132,
+            171
+          ],
+          "wheel_delta": 200,
+          "drag_end": 603,
+          "drag_home": 1,
+          "released": true
+        },
+        {
+          "count": 3003,
+          "dpr": 1.25,
+          "row_height_px": 2,
+          "clicked_line": 153,
+          "visible": [
+            132,
+            171
+          ],
+          "wheel_delta": 200,
+          "drag_end": 3003,
+          "drag_home": 1,
+          "released": true
+        },
+        {
+          "count": 83,
+          "dpr": 1.25,
+          "row_height_px": 2,
+          "clicked_line": 73,
+          "visible": [
+            43,
+            83
+          ],
+          "wheel_delta": -200,
+          "drag_end": 83,
+          "drag_home": 1,
+          "released": true
+        }
+      ]
+    },
+    {
+      "id": "a08554c9de464bfaadc248e18a472d1a",
+      "host": "1.14.18",
+      "test": "zoom",
+      "fixture_sha256": "37dd5232375e0d7c214663530cbde807a9e133a5e8f16f6382c13b79b68b26b4",
+      "lines": [
+        {
+          "count": 603,
+          "dpr": 1.75,
+          "row_height_px": 2,
+          "clicked_line": 153,
+          "visible": [
+            142,
+            164
+          ],
+          "wheel_delta": 200,
+          "drag_end": 603,
+          "drag_home": 1,
+          "released": true
+        },
+        {
+          "count": 3003,
+          "dpr": 2.1,
+          "row_height_px": 4,
+          "clicked_line": 153,
+          "visible": [
+            142,
+            161
+          ],
+          "wheel_delta": 167,
+          "drag_end": 3003,
+          "drag_home": 1,
+          "released": true
+        },
+        {
+          "count": 83,
+          "dpr": 2.1,
+          "row_height_px": 4,
+          "clicked_line": 73,
+          "visible": [
+            63,
+            82
+          ],
+          "wheel_delta": -167,
+          "drag_end": 83,
+          "drag_home": 1,
+          "released": true
+        }
+      ],
+      "after_scroll": {
+        "target": 2913,
+        "visible": [
+          2903,
+          2922
+        ],
+        "dpr_before": 1.75,
+        "dpr_after": 2.1,
+        "alternating_wheels": 20,
+        "final_delta": 0,
+        "settled_ms": 1200,
+        "max_event_to_scroll_ms": 0.3,
+        "max_event_to_animation_frame_ms": 3.9,
+        "limit": "Measured in the renderer from wheel dispatch to scroll and the next animation frame callback. Excludes device latency and display scanout."
+      }
+    },
+    {
+      "id": "557cece58ecd4626a253f58b50bebf6c",
+      "host": "1.14.18",
+      "test": "dark",
+      "fixture_sha256": "9faec5f4380e16a649397529c07531b4a88c1372e5fdef43ad176729567780e4",
+      "lines": [
+        {
+          "count": 603,
+          "dpr": 1.75,
+          "row_height_px": 2,
+          "clicked_line": 153,
+          "visible": [
+            143,
+            162
+          ],
+          "wheel_delta": 200,
+          "drag_end": 603,
+          "drag_home": 1,
+          "released": true
+        },
+        {
+          "count": 3003,
+          "dpr": 1.75,
+          "row_height_px": 2,
+          "clicked_line": 153,
+          "visible": [
+            143,
+            162
+          ],
+          "wheel_delta": 200,
+          "drag_end": 3003,
+          "drag_home": 1,
+          "released": true
+        },
+        {
+          "count": 83,
+          "dpr": 1.75,
+          "row_height_px": 2,
+          "clicked_line": 73,
+          "visible": [
+            63,
+            82
+          ],
+          "wheel_delta": -200,
+          "drag_end": 83,
+          "drag_home": 1,
+          "released": true
+        }
+      ],
+      "keyboard": [
+        [
+          5,
+          6,
+          5
+        ],
+        [
+          5,
+          6,
+          5
+        ],
+        [
+          5,
+          6,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "bee8c6ff8fd54dbc98f8106b33b934ca",
+      "host": "1.14.10",
+      "test": "compatibility",
+      "fixture_sha256": "09e44c84a50b64d2740d4f92dc7e460ddc4e5392c064c89510b87e9ebf52312e",
+      "lines": [
+        {
+          "count": 603,
+          "dpr": 1.75,
+          "row_height_px": 2,
+          "clicked_line": 153,
+          "visible": [
+            139,
+            166
+          ],
+          "wheel_delta": 200,
+          "drag_end": 603,
+          "drag_home": 1,
+          "released": true
+        },
+        {
+          "count": 3003,
+          "dpr": 1.75,
+          "row_height_px": 2,
+          "clicked_line": 153,
+          "visible": [
+            139,
+            166
+          ],
+          "wheel_delta": 200,
+          "drag_end": 3003,
+          "drag_home": 1,
+          "released": true
+        },
+        {
+          "count": 83,
+          "dpr": 1.75,
+          "row_height_px": 2,
+          "clicked_line": 73,
+          "visible": [
+            56,
+            83
+          ],
+          "wheel_delta": -200,
+          "drag_end": 83,
+          "drag_home": 1,
+          "released": true
+        }
+      ]
+    }
+  ],
+  "regression": {
+    "id": "20261223T031555Z_5614b20f2a",
+    "candidate_unchanged": true,
+    "status": "needs_review",
+    "base": "c4c99b6",
+    "build": "passed",
+    "core": "passed",
+    "ui_passed": 114,
+    "ui_failed": [
+      "test_workspace_files_search.cjs"
+    ],
+    "additional_passed": 33,
+    "explanation": "The old file search test expected 80% of the track to reach beyond line 400 in a 700-line file. With an 802px canvas at 2px per view line the click revealed lines 304 through 339. The proportional map in this viewport displays about 401 lines.",
+    "correction": "39227f0 checks painted targets 285 and 450 in succession and retains the lower bound on travel. The product and selected cases did not change. The four related suites were run again. The full run retains its original result.",
+    "preliminary": "Earlier exploratory run 13cde0309e changed during development. An absent Git hover during initial geometry measurement passed independently and in the final run.",
+    "retested_passed": [
+      "test_workspace_files_search.cjs",
+      "test_diff_overview.cjs",
+      "test_workspace_lookup_preview.cjs",
+      "test_reading_minimap.cjs"
+    ]
+  },
+  "delivery": {
+    "isolated_restore_and_detach_reinstall": "passed",
+    "uninstall_checks": 65,
+    "local_preflight": "read-only before and after",
+    "versions": [
+      "2026.12.22.1",
+      "2026.12.23.1"
+    ],
+    "public_check": "passed",
+    "workbench": 215,
+    "terminal": 24,
+    "themes": 5,
+    "protected_unchanged": 9,
+    "existing_windows_restarted": false
+  },
+  "limits": "Windows only. Isolated host input covers real controls through window messages. Physical pointer behavior and loading in the user session after restart remain unverified."
+}
