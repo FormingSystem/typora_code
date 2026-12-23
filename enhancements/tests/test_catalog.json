@@ -2775,7 +2775,8 @@
         "R023",
         "R058.4",
         "R088",
-        "R083.1"
+        "R083.1",
+        "R071.10"
       ],
       "design": "docs/search_performance.md#search-match-editor-preview",
       "implementation": [
@@ -2805,7 +2806,8 @@
       "expected": [
         "Both lines are visible after their respective clicks and the second jump reaches past line 400.",
         "The editor reveals the correct range while preserving the model, its edit history and disk bytes.",
-        "A zero-width result inside CRLF opens at the valid end of line in Monaco; the underlying file remains byte-identical."
+        "A zero-width result inside CRLF opens at the valid end of line in Monaco; the underlying file remains byte-identical.",
+        "Keep focused rows through streaming results and sorting, skip folded groups with bounded layout reads and reject stale match and file replacements."
       ],
       "timeout_ms": 240000
     },

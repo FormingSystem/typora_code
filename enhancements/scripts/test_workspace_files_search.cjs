@@ -310,6 +310,69 @@ app.whenReady().then(async()=>{
     await evaluate('[...document.querySelectorAll(".git-graph-dialog-footer button")].find(button=>button.textContent==="关闭").click()');
   }
   assert.equal(fs.readFileSync(path.join(workspace,'perf_0000.txt'),'utf8'),'progress_old\n');
+  await click('.workspace-search-editor-results .workspace-search-match');
+  await wait('open_calls.at(-1)?.[1]?.expected_text==="progress_old"');
+  assert(!await evaluate('sidebar.activePanel.results.querySelector(".is-selected,[aria-current=location]")!==null'),'opening an earlier result never selects the same ordinal of a later search');
+
+  // Stream 1000 matches in 20 subtrees. Vary the last two counts to exercise sorting.
+  for(let index=0;index<20;index++){
+    const dir=path.join(workspace,'search_batches','part_'+String(index).padStart(2,'0'),'chapter');
+    fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'file.md'),'batch_hit\n'.repeat(index===18?51:index===19?49:50));
+  }
+  const search_tree=await evaluate(`(async()=>{
+    const panel=sidebar.activePanel,list=panel.results,query=list.querySelectorAll;
+    panel.tree=true;panel.includes.value='**/*.md';panel.query.value='batch_hit';
+    let first,directory_scans=0;
+    const watch=new MutationObserver(()=>{const row=list.querySelector('.workspace-search-match');if(row){first=row;row.focus();watch.disconnect();}});
+    watch.observe(list,{childList:true,subtree:true});
+    list.querySelectorAll=function(selector){if(selector.includes('.workspace-search-directory'))directory_scans++;return query.call(this,selector)};
+    try{await panel.search();}finally{watch.disconnect();delete list.querySelectorAll;}
+    return {matches:list.querySelectorAll('.workspace-search-match').length,focus:first?.isConnected&&first===document.activeElement,directory_scans};
+  })()`);
+  assert.deepEqual(search_tree,{matches:1000,focus:true,directory_scans:0},'streamed tree preserves the focused node without rescanning all directories');
+  const search_work=await evaluate(`(()=>{
+    const panel=sidebar.activePanel,list=panel.results,query=list.querySelectorAll;
+    const file=panel.result.files[0],matches=file.matches,rows=list.querySelectorAll('.workspace-search-match');
+    const rects=Element.prototype.getClientRects,write=Element.prototype.setAttribute;
+    const work={scans:0,reads:0,selection:0,follow:0,repeat:0};
+    let phase='selection';
+    Element.prototype.getClientRects=function(){work.reads++;return rects.call(this)};
+    Element.prototype.setAttribute=function(name,value){if(name==='aria-current'||name==='aria-selected')work[phase]++;return write.call(this,name,value)};
+    list.querySelectorAll=function(selector){work.scans++;return query.call(this,selector)};
+    try{
+      for(let index=0;index<20;index++)document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
+      work.moved=document.activeElement===rows[20];
+      for(let index=0;index<20;index++)panel.remember_match(file,matches[index]);
+      phase='follow';for(let index=20;index<40;index++)panel.follow_preview(file,matches[index]);
+      phase='repeat';for(let index=0;index<20;index++)panel.follow_preview(file,matches[39]);
+    }finally{delete list.querySelectorAll;Element.prototype.getClientRects=rects;Element.prototype.setAttribute=write;}
+    work.correct=list.querySelector('.is-selected')===rows[19]&&list.querySelector('[aria-current=location]')===rows[39];
+    return work;
+  })()`);
+  assert(search_work.moved&&search_work.correct&&search_work.scans===0&&search_work.reads<=60&&search_work.selection<=80&&search_work.follow<=40&&!search_work.repeat,JSON.stringify(search_work));
+  await evaluate(`(()=>{
+    const panel=sidebar.activePanel;
+    const groups=panel.results.querySelectorAll('.workspace-search-file');
+    groups[1].parentElement.parentElement.open=false;
+    panel.set_group_open(groups[2],false);
+    groups[0].lastElementChild.focus();
+  })()`);
+  for(const [keyCode,expected]of [['Down','groups[2].firstElementChild'],['Down','groups[3].firstElementChild'],['Up','groups[2].firstElementChild'],['Up','groups[0].lastElementChild']]){
+    for(const type of ['keyDown','keyUp'])test_window.webContents.sendInputEvent({type,keyCode});
+    await wait(`(()=>{const groups=sidebar.activePanel.results.querySelectorAll('.workspace-search-file');return document.activeElement===${expected}})()`);
+  }
+  assert(await evaluate(`(async()=>{
+    const panel=sidebar.activePanel,list=panel.results,first=document.activeElement;
+    const groups=list.querySelectorAll('.workspace-search-file');
+    panel.sort='count';await panel.render();
+    const ordered=list.querySelector('.workspace-search-file')===groups[18]&&first===document.activeElement
+      &&!groups[1].parentElement.parentElement.open&&!groups[2].open;
+    panel.sort='path';await panel.render();
+    const restored=list.querySelector('.workspace-search-file')===groups[0]&&list.querySelectorAll('.workspace-search-match').length===1000;
+    panel.tree=false;await panel.render();
+    return ordered&&restored&&!first.isConnected&&!list.querySelector('.workspace-search-directory')
+      &&list.querySelectorAll('.is-selected').length===1&&list.querySelectorAll('[aria-current=location]').length===1;
+  })()`),'tree sorting retains focus and disclosure states, switching to a list rebinds both active rows');
   const ignored_source=path.join(workspace,'ignored','main.c');fs.writeFileSync(ignored_source,'BSP_CLK_Init();\n');
   await evaluate(`files.open_file(${JSON.stringify(ignored_source)})`);await wait(`core.app.workspace.activeLeaf.view?.file_path===${JSON.stringify(ignored_source)}`);
   await evaluate(`core.app.commands.run('linux_note:search');void 0`);
@@ -354,6 +417,6 @@ app.whenReady().then(async()=>{
   await delay(240);await evaluate(`hash_files.dispose();dispose_hash_navigation();hash_content.remove();void 0`);
 
 
-  console.log(JSON.stringify({status:'PASS',checks:['workspace file routing binds idempotently without wrapper nesting','complex file paths survive application and native-library routing','dispose restores original open functions and supports a clean rebind','Markdown dispatches to the native host instead of creating a source editor','unknown file opens one full-width editable source editor','all mapped languages registered in real Monaco','compound suffix, Dockerfile prefix and shebang reach correct model language','successive minimap clicks reveal the painted markers at lines 285 and 450','binary file stays visible with explanation and no external execution','search reuses native activity entry','native shared search hides only while custom panel is attached','search header includes view options and replacement starts collapsed','scope and matching controls stay inside 26px input frames','native orange focus outlines cannot create a second input border','changed-file scope includes real modifications and staged additions but excludes clean files','changed-file and open-editor scopes are mutually exclusive','groups show real Git status and standard file icons','hover replaces count with functional remove action','results open in a full editor while preserving the sidebar','pattern details can collapse and expand','results group files with path, accessible line number and highlighted literal text','single click previews the exact Markdown or source location in the editor; double click keeps it open','case sensitive, whole word and regex toggles change results','regex matching runs in real isolated Worker','new invalid query immediately invalidates old replacement results without writing files','invalid regex reports Chinese error','include and exclude globs change file scope','replacement preview renders before and after without modifying files','explicit confirmation applies only previewed file','removing a result file excludes it from preview and actual replacement','limited results cannot be bulk-replaced through visible IDs','cancelled search cannot be bulk-replaced','other files byte-identical'],geometry,layout,initial,selection,visible_plan,minimap:{before,after},evidence:root},null,2));
+  console.log(JSON.stringify({status:'PASS',checks:['workspace file routing binds idempotently without wrapper nesting','complex file paths survive application and native-library routing','dispose restores original open functions and supports a clean rebind','Markdown dispatches to the native host instead of creating a source editor','unknown file opens one full-width editable source editor','all mapped languages registered in real Monaco','compound suffix, Dockerfile prefix and shebang reach correct model language','successive minimap clicks reveal the painted markers at lines 285 and 450','binary file stays visible with explanation and no external execution','search reuses native activity entry','native shared search hides only while custom panel is attached','search header includes view options and replacement starts collapsed','scope and matching controls stay inside 26px input frames','native orange focus outlines cannot create a second input border','changed-file scope includes real modifications and staged additions but excludes clean files','changed-file and open-editor scopes are mutually exclusive','groups show real Git status and standard file icons','hover replaces count with functional remove action','results open in a full editor while preserving the sidebar','pattern details can collapse and expand','results group files with path, accessible line number and highlighted literal text','single click previews the exact Markdown or source location in the editor; double click keeps it open','case sensitive, whole word and regex toggles change results','regex matching runs in real isolated Worker','new invalid query immediately invalidates old replacement results without writing files','invalid regex reports Chinese error','include and exclude globs change file scope','replacement preview renders before and after without modifying files','explicit confirmation applies only previewed file','removing a result file excludes it from preview and actual replacement','limited results cannot be bulk-replaced through visible IDs','cancelled search cannot be bulk-replaced','other files byte-identical'],geometry,layout,initial,selection,visible_plan,search_tree,search_work,minimap:{before,after},evidence:root},null,2));
   test_window.destroy();app.exit(0);
 }).catch(error=>{console.error(error);test_window?.destroy();app.exit(1)});
