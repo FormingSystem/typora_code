@@ -56012,6 +56012,61 @@ https://creativecommons.org/licenses/by/4.0/
     }
   });
 
+  // src/monaco_minimap_pointer.ts
+  var minimap_pointer_monitor;
+  var init_monaco_minimap_pointer = __esm({
+    "src/monaco_minimap_pointer.ts"() {
+      minimap_pointer_monitor = class {
+        finish;
+        // Monaco's minimap imports this monitor by name and calls its public API.
+        startMonitoring(target, pointer_id, buttons, move, stopped) {
+          this.dispose();
+          const owner3 = target.ownerDocument.defaultView;
+          if (!owner3) {
+            stopped();
+            return;
+          }
+          const controller = new AbortController();
+          const options2 = { capture: true, signal: controller.signal };
+          const finish = () => {
+            this.finish = void 0;
+            controller.abort();
+            try {
+              if (target.hasPointerCapture(pointer_id)) target.releasePointerCapture(pointer_id);
+            } catch {
+            }
+            stopped();
+          };
+          this.finish = finish;
+          const end_pointer = (event) => {
+            if (event.pointerId === pointer_id) finish();
+          };
+          owner3.addEventListener("pointermove", (event) => {
+            if (event.pointerId !== pointer_id) return;
+            if (event.buttons !== buttons) {
+              finish();
+              return;
+            }
+            event.preventDefault();
+            move(event);
+          }, options2);
+          owner3.addEventListener("pointerdown", end_pointer, options2);
+          owner3.addEventListener("pointerup", end_pointer, options2);
+          owner3.addEventListener("pointercancel", end_pointer, options2);
+          owner3.addEventListener("blur", finish, { signal: controller.signal });
+          owner3.addEventListener("pagehide", finish, { signal: controller.signal });
+          try {
+            target.setPointerCapture(pointer_id);
+          } catch {
+          }
+        }
+        dispose() {
+          this.finish?.();
+        }
+      };
+    }
+  });
+
   // node_modules/monaco-editor/esm/vs/editor/common/core/misc/rgba.js
   var RGBA8;
   var init_rgba = __esm({
@@ -56463,7 +56518,7 @@ https://creativecommons.org/licenses/by/4.0/
       init_minimap();
       init_dom();
       init_fastDomNode();
-      init_globalPointerMoveMonitor();
+      init_monaco_minimap_pointer();
       init_lifecycle();
       init_platform();
       init_strings();
@@ -57345,7 +57400,7 @@ https://creativecommons.org/licenses/by/4.0/
               this._model.revealLineNumber(lineNumber);
             }
           });
-          this._sliderPointerMoveMonitor = new GlobalPointerMoveMonitor();
+          this._sliderPointerMoveMonitor = new minimap_pointer_monitor();
           this._sliderPointerDownListener = addStandardDisposableListener(this._slider.domNode, EventType.POINTER_DOWN, (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -219550,7 +219605,7 @@ https://creativecommons.org/licenses/by/4.0/
         this.models.push(original);
         model_users.set(original, (model_users.get(original) || 0) + 1);
       }
-      const minimap = { enabled: data.right == null, side: "right", size: "fit", showSlider: "mouseover", renderCharacters: true, maxColumn: 80, scale: 1 };
+      const minimap = { enabled: data.right == null };
       const options2 = { wordWrap: this.wrapped ? "on" : "off", automaticLayout: true, readOnly: true, fontSize: content_font_size(vscode_design_baseline_default.editor_font_size), lineHeight: content_font_size(vscode_design_baseline_default.editor_font_size) * vscode_design_baseline_default.editor_line_height / vscode_design_baseline_default.editor_font_size, fontFamily: vscode_design_baseline_default.editor_font_family, minimap, scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 }, scrollBeyondLastLine: false, contextmenu: false, "semanticHighlighting.enabled": true, padding: { top: 8 }, links: false, unicodeHighlight: { ambiguousCharacters: false }, ariaLabel: data.title };
       if (data.right != null) {
         const modified = model(data.right, "modified");
@@ -272641,6 +272696,17 @@ https://creativecommons.org/licenses/by/4.0/
   var release_default = {
     schema: 1,
     releases: [
+      {
+        sequence: 2026122301,
+        version: "2026.12.23.1",
+        date: "2026-12-23",
+        notes: [
+          "\u4FEE\u590D C++ \u7B49\u6E90\u7801\u6587\u4EF6\u53F3\u4FA7\u7F29\u7565\u56FE\u5FFD\u758F\u5FFD\u5BC6\u7684\u95EE\u9898\u3002\u70B9\u51FB\u7F29\u7565\u56FE\u4E2D\u7684\u4EE3\u7801\u53EF\u5B9A\u4F4D\u5230\u5BF9\u5E94\u884C\uFF0C\u957F\u6587\u4EF6\u7684\u7F29\u7565\u56FE\u968F\u6B63\u6587\u6EDA\u52A8\uFF0C\u4FEE\u590D\u5FEB\u901F\u62D6\u52A8\u65F6\u6ED1\u5757\u53EF\u80FD\u505C\u5728\u539F\u5730\u6216\u677E\u624B\u540E\u4ECD\u5904\u4E8E\u62D6\u52A8\u72B6\u6001\u7684\u95EE\u9898\u3002"
+        ],
+        notes_en: [
+          "Fixed uneven minimap line spacing in C++ and other source files. Click code in the minimap to reveal its line. The minimap follows the editor in long files. Fixed a slider that could stall during a fast drag or stay active after release."
+        ]
+      },
       {
         sequence: 2026122201,
         version: "2026.12.22.1",

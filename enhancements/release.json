@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026122301,
+      "version": "2026.12.23.1",
+      "date": "2026-12-23",
+      "notes": [
+        "修复 C++ 等源码文件右侧缩略图忽疏忽密的问题。点击缩略图中的代码可定位到对应行，长文件的缩略图随正文滚动，修复快速拖动时滑块可能停在原地或松手后仍处于拖动状态的问题。"
+      ],
+      "notes_en": [
+        "Fixed uneven minimap line spacing in C++ and other source files. Click code in the minimap to reveal its line. The minimap follows the editor in long files. Fixed a slider that could stall during a fast drag or stay active after release."
+      ]
+    },
+    {
       "sequence": 2026122201,
       "version": "2026.12.22.1",
       "date": "2026-12-22",
