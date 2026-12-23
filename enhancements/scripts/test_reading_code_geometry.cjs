@@ -84,7 +84,7 @@ async function test_native_fences(){
 app.whenReady().then(async()=>{
  win=new BrowserWindow({show:false,width:1000,height:700,webPreferences:{nodeIntegration:true,contextIsolation:false,backgroundThrottling:false,offscreen:true}});
  await win.loadURL('data:text/html,<html><body><input id="focus"><div id="viewport" style="height:350px;width:600px;overflow:auto"><div id="long" class="fence"><div class="CodeMirror" style="height:80px">long</div></div><div id="short" class="fence"><div class="CodeMirror" style="height:150px">short</div></div><div style="height:1500px"></div><div id="off" class="fence"><div class="CodeMirror" style="height:150px">offscreen</div></div></div></body></html>');
- const bundle=await build({stdin:{contents:'export {bind_reading_code_geometry,fence_structure_changed} from "./src/reading_code_geometry";export {bind_reading_native_fences} from "./src/reading_native_fences";',resolveDir:path.join(__dirname,'..')},bundle:true,format:'iife',globalName:'geometry',write:false});await evaluate(bundle.outputFiles[0].text);
+ const bundle=await build({stdin:{contents:'export {acquire_reading_blocks} from "./src/reading_blocks";export {bind_reading_code_geometry,fence_structure_changed} from "./src/reading_code_geometry";export {bind_reading_native_fences} from "./src/reading_native_fences";',resolveDir:path.join(__dirname,'..')},bundle:true,format:'iife',globalName:'geometry',write:false});await evaluate(bundle.outputFiles[0].text);
  await evaluate(`window.counts={long:0,short:0,off:0};for(const f of document.querySelectorAll('.fence'))f.firstElementChild.CodeMirror={refresh(){counts[f.id]++;f.firstElementChild.style.height=f.id==='long'?'80px':'24px';}};window.resized=[];window.exports_pending=[];window.original_export=()=>new Promise((ok,fail)=>exports_pending.push({ok,fail}));File.editor={export:{exportToHTML:original_export}};window.binding=geometry.bind_reading_code_geometry(batch=>resized.push(...batch.map(node=>node.id)),10);binding.reconcile(document.querySelectorAll('.fence'));document.querySelector('#focus').focus();void 0`);await pause(150);
  assert.equal(await evaluate(`document.querySelector('#short .CodeMirror').offsetHeight`),24);assert.equal(await evaluate('counts.off'),0,'offscreen measurement deferred');
  const counts=await evaluate('({...counts})');await pause(200);assert.deepEqual(await evaluate('({...counts})'),counts,'height changes do not cause refresh loop');
@@ -97,6 +97,40 @@ app.whenReady().then(async()=>{
  assert.deepEqual(await evaluate('[...resized]'),['long'],'inner content can grow while outer height stays fixed');
  await evaluate("resized.length=0;resize_target.style.height='8px'");await pause(100);
  assert.deepEqual(await evaluate('[...resized]'),['long'],'only the shrinking block is remeasured');
+ const drag=await evaluate(`(async()=>{
+   const viewport=document.querySelector('#viewport'),root=document.createElement('div');
+   root.id='write';root.append(...viewport.childNodes);viewport.append(root);
+   const blocks=geometry.acquire_reading_blocks(root);
+   const frames=async count=>{while(count--)await new Promise(requestAnimationFrame);};
+   await frames(5);
+   const initial=counts.long,widths=new Set();
+   for(let i=0;i<20;i++){
+     viewport.style.width=(600-i*5)+'px';
+     await frames(1);widths.add(document.querySelector('#long').offsetWidth);
+   }
+   const during=counts.long-initial;
+   await frames(5);
+   const settled=counts.long-initial;
+   const explicit=counts.long;
+   viewport.style.width='600px';await frames(1);binding.refresh(document.querySelector('#long'));await frames(1);
+   const urgent=counts.long-explicit;
+   await frames(5);blocks.dispose();root.replaceWith(...root.childNodes);
+   return {widths:widths.size,during,settled,urgent};
+ })()`);
+ assert.deepEqual(drag,{widths:20,during:0,settled:1,urgent:1},'live width changes coalesce token rebuilds without delaying explicit refresh');
+ const pauses=await evaluate(`(async()=>{
+   const viewport=document.querySelector('#viewport');
+   const start=()=>{const owner=new AbortController();document.dispatchEvent(new CustomEvent('typora-code:layout-resize',{detail:owner.signal}));return owner;};
+   const wait=()=>new Promise(resolve=>setTimeout(resolve,90));
+   await wait();
+   const sidebar=start(),split=start(),initial=counts.long;
+   viewport.style.width='550px';await wait();
+   const held=counts.long-initial;sidebar.abort();await wait();
+   const overlapping=counts.long-initial;
+   viewport.style.width='600px';await wait();split.abort();await wait();
+   return [held,overlapping,counts.long-initial];
+ })()`);
+ assert.deepEqual(pauses,[0,0,1],'a pause between moves or a second active gesture must not rebuild tokens');
  const events=await evaluate(`(()=>{
    const tracker=new MutationObserver(()=>{});
    const changed=fn=>{fn();return tracker.takeRecords().some(geometry.fence_structure_changed);};

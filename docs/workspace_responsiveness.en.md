@@ -13,6 +13,12 @@ Reuse connected text anchors during reflow. For missing or replaced nodes, locat
 
 Native measurements showed that refreshing three visible CodeMirror instances on every resize frame replaces the text nodes. For a measured editor with a width change, use the block index's width settlement notification and keep one pending request per editor. Browser wrapping and live pane sizing continue. Refresh the current visible instance when width stabilizes. New mounts, themes, folds and editing retain their own invalidations. Anchor recovery checks the current hit against the single outer fence from an ordered index. Pointer drops leave items at their final positions so an animation cannot intercept a subsequent click. Keyboard and menu reordering keep the original motion.
 
+A large outline still inherited every intermediate sidebar width and repeatedly recalculated styles. The host window.css consumes the width on the sidebar box. Other consumers own their positioning. Temporarily set the box width directly and restore its inline value and priority. Publish the root preference once on release and use the last gesture constraints to avoid forcing layout immediately after this write.
+
+A quiet frame between two pointer moves could still trigger a premature refresh. Sidebar and editor split owners announce the gesture's AbortSignal via typora-code:layout-resize and abort it on completion, cancellation, blur or disposal. Hold width changes for previously measured, unfocused editors only. Flush the latest geometry once the last gesture ends. Ordinary window resizing keeps using the width settlement notification.
+
+The divider test accepts both 1.14.10 and 1.14.18 with verified ASAR digests. Isolate profiles and prevent first-launch or update overlays from intercepting the drag. Measure each press and release separately using trusted timestamps and actual content width or icon displacement. Exclude idle time between gestures and report refreshes, geometry reads and the delay after the last input.
+
 <a id="r0719-fences"></a>
 ## R071.9 Long document code block latency and coverage (2026-12-23)
 

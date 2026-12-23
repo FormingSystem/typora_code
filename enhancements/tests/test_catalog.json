@@ -2315,7 +2315,8 @@
         "R005",
         "H011",
         "R005.1",
-        "R071.6"
+        "R071.6",
+        "R071.11"
       ],
       "design": "docs/drag_and_windows.md",
       "implementation": [
@@ -2323,7 +2324,8 @@
         "enhancements/vendor/workspace_core/src/ui/layout/split/index.ts",
         "enhancements/vendor/workspace_core/src/ui/layout/workspace_leaf_actions.ts",
         "enhancements/vendor/workspace_core/src/ui/layout/sidedock/index.ts",
-        "enhancements/vendor/workspace_core/src/ui/layout/workspace-node.ts"
+        "enhancements/vendor/workspace_core/src/ui/layout/workspace-node.ts",
+        "enhancements/vendor/workspace_core/src/ui/components/pointer-drag.ts"
       ],
       "related_modules": [
         "menu",
@@ -2339,7 +2341,8 @@
       ],
       "expected": [
         "原拖放断言及20/100/1000次真实core布局压力通过；空闲rAF归零，1000次活动排序无额外open/close；分栏权重、DOM顺序、叶子/视图及夹具草稿身份保持一致",
-        "分栏连续移动只写相邻两项，松手、失焦及拆组清理待执行帧与监听器"
+        "分栏连续移动只写相邻两项，松手、失焦及拆组清理待执行帧与监听器",
+        "Exercise pointer capture and release of the editor divider while preserving keyboard and tab interactions."
       ],
       "timeout_ms": 240000,
       "workload_mode": "fixed"
@@ -3445,7 +3448,8 @@
       "requirements": [
         "R020",
         "R044",
-        "R071.6"
+        "R071.6",
+        "R071.11"
       ],
       "design": "docs/workspace_interaction.md",
       "implementation": [
@@ -3466,7 +3470,8 @@
       ],
       "expected": [
         "The draggable strip starts at the correct vertical edge and controls the intended width.",
-        "The live sidebar changes width without updating the root until release. Temporary declarations are restored."
+        "The live sidebar changes width without updating the root until release. Temporary declarations are restored.",
+        "During a drag resize only the sidebar box and keep the inherited preference stable for the outline descendants. Restore temporary width and priority on release."
       ],
       "timeout_ms": 240000
     },
@@ -5995,7 +6000,8 @@
       "implementation": [
         "enhancements/src/reading_code_geometry.ts",
         "enhancements/src/typora_enhancements.ts",
-        "enhancements/src/reading_native_fences.ts"
+        "enhancements/src/reading_native_fences.ts",
+        "enhancements/src/reading_blocks.ts"
       ],
       "related_modules": [
         "CodeMirror",
@@ -6012,7 +6018,8 @@
       ],
       "expected": [
         "每块独立测量，离屏延后，无高度反馈循环，正文焦点保持",
-        "Exercise busy-mode promotion, task ownership, bounded scheduling, IME, focus, failure fallback and cancellation."
+        "Exercise busy-mode promotion, task ownership, bounded scheduling, IME, focus, failure fallback and cancellation.",
+        "Reuse width stability notifications and verify both immediate refresh requests and continuous wrapping during drags."
       ],
       "timeout_ms": 240000
     },
@@ -7375,7 +7382,8 @@
         "R071.3",
         "R071.6",
         "R071.9",
-        "R071.10"
+        "R071.10",
+        "R071.11"
       ],
       "design": "docs/workspace_responsiveness.md",
       "implementation": [
@@ -7401,7 +7409,8 @@
       "expected": [
         "离屏块几何读取有界；正文变化后的块身份与独立线性参考相同；缩放保留字符，主题失效及销毁准确",
         "连续变宽时按所有者合并辅助任务，稳定后仅执行末次请求，销毁取消待执行任务",
-        "Check editor mount and detach, ignored token churn and SVG label changes without repeated whole-document scans."
+        "Check editor mount and detach, ignored token churn and SVG label changes without repeated whole-document scans.",
+        "Bound reflow measurements during repeated token replacement and validate hidden, replaced and overlapping content."
       ],
       "timeout_ms": 240000,
       "runner": "enhancements/scripts/test_ui.mjs",
@@ -9621,7 +9630,8 @@
       "requirements": [
         "R071.6",
         "R083",
-        "R071.10"
+        "R071.10",
+        "R071.11"
       ],
       "design": "docs/workspace_responsiveness.md#r0716-相邻区域拖动与正文重排",
       "implementation": [
@@ -9630,7 +9640,13 @@
         "enhancements/src/reading_reflow.ts",
         "enhancements/src/native_source_font_zoom.ts",
         "enhancements/vendor/workspace_core/src/ui/views/markdown-view/md-editor-mode.ts",
-        "enhancements/src/workspace_theme.ts"
+        "enhancements/src/workspace_theme.ts",
+        "enhancements/src/reading_code_geometry.ts",
+        "enhancements/src/workspace_activity.ts",
+        "enhancements/vendor/workspace_core/src/ui/components/pointer-drag.ts",
+        "enhancements/vendor/workspace_core/src/ui/layout/split/index.ts",
+        "enhancements/scripts/native_host_prerequisites.py",
+        "enhancements/scripts/prepare_stability_native.py"
       ],
       "related_modules": [
         "outline",
@@ -9641,14 +9657,16 @@
       ],
       "script": "enhancements/scripts/test_stability_native.ps1",
       "fixture": "enhancements/fixtures/sidebar_resize_native.js",
-      "environment": "Windows private desktop, original Typora 1.14.10, software rendering",
+      "environment": "Windows private desktop, verified Typora 1.14.10 or 1.14.18, software rendering",
       "preconditions": "Use the verified host and isolated user data; optional repro.md is a read-only copy, never the user original.",
       "steps": [
         "Run with -fixture sidebar_resize_native.js. Compare the same fixture with the recorded reference assets.",
-        "Trusted HWND drag input across short text, long paragraphs, 20/100/1000 code fences and optional reported document; source themes and split groups."
+        "Trusted HWND drag input across short text, long paragraphs, 20/100/1000 code fences and optional reported document; source themes, split groups and activity icons."
       ],
       "expected": [
-        "Preserve text and selections, update group/source geometry, retain the source logical line, and report input-to-geometry/frame latency and trailing work without claiming physical GPU performance."
+        "Preserve text and selections, update group/source geometry, retain the source logical line, and report input-to-geometry/frame latency and trailing work without claiming physical GPU performance.",
+        "Observe trusted continuous width changes in single and split view, then check activity movement, cleanup, order and active panel.",
+        "Both verified host versions must open the normal editor without first-run or update overlays."
       ],
       "timeout_ms": 240000,
       "platform": "win32",
@@ -11510,7 +11528,8 @@
       "purpose": "implementation",
       "requirements": [
         "R039.1",
-        "R071.10"
+        "R071.10",
+        "R071.11"
       ],
       "design": "docs/stability_testing.md#r0391",
       "implementation": [
@@ -11530,7 +11549,8 @@
       ],
       "expected": [
         "Unknown or contradictory selections fail; private native commands use the intended fixture and reject stale evidence.",
-        "Validate distributions, reject incomplete workloads and distinguish missing observations from zero latency."
+        "Validate distributions, reject incomplete workloads and distinguish missing observations from zero latency.",
+        "Reject missing cold editor samples and incomplete per-direction drag or preview feedback."
       ],
       "timeout_ms": 240000
     },

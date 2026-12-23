@@ -1,9 +1,10 @@
+import {defer_reading_projection} from './reading_blocks';
 import {observe_content_zoom} from './workspace_content_zoom';
 import {observe_workspace_theme} from './workspace_theme';
 /** The layout measurement of native fences belongs to their respective CodeMirror; off-screen rendering is deferred, and merged refresh is performed when visible. */
 type fence_editor = {refresh():void; getOption?(name:string):unknown; setOption?(name:string,value:number):void};
 type html_exporter = {exportToHTML(...args:unknown[]):Promise<string>};
-type fence_measurement = {wrapper:HTMLElement;editor:fence_editor;sizer:Element|null;visible:boolean;width:number;pending:boolean};
+type fence_measurement = {wrapper:HTMLElement;editor:fence_editor;sizer:Element|null;visible:boolean;width:number;pending:boolean;width_only:boolean};
 const structure = '.md-fences,.CodeMirror,.md-diagram-panel-preview';
 
 /** Cursor, token and toolbar changes are private to their owners. Only structural changes need a new registry. */
@@ -79,17 +80,51 @@ export function bind_reading_code_geometry(on_height_change?:(fences:HTMLElement
   if(exporter && export_html)exporter.exportToHTML=snapshot;
   window.addEventListener('beforeprint',set_printing);
   window.addEventListener('afterprint',set_printing);
+  // A quiet frame between two pointer messages is not a completed gesture.
+  // Each pane owns its signal, including capture loss, blur and disposal.
+  const gestures=new Set<AbortSignal>(),held=new Set<HTMLElement>();
+  const lifetime=new AbortController();
+  const begin_resize=(event:Event)=>{
+    const signal=(event as CustomEvent<AbortSignal>).detail;
+    if(!(signal instanceof AbortSignal)||signal.aborted||gestures.has(signal))return;
+    gestures.add(signal);
+    signal.addEventListener('abort',()=>{
+      gestures.delete(signal);
+      if(gestures.size||disposed)return;
+      for(const fence of held)enqueue(fence,true);
+      held.clear();
+    },{once:true,signal:lifetime.signal});
+  };
+  document.addEventListener('typora-code:layout-resize',begin_resize,{signal:lifetime.signal});
   const queued=new Set<HTMLElement>();let frame=0,disposed=false;
-  const enqueue=(fence:HTMLElement)=>{
-    const entry=entries.get(fence);if(!entry||disposed)return;entry.pending=true;
+  const refresh=(fence:HTMLElement,item:fence_measurement)=>{
+    if(disposed||entries.get(fence)!==item||!item.pending||!item.visible||!fence.isConnected)return;
+    if((item.wrapper as HTMLElement&{CodeMirror?:fence_editor}).CodeMirror!==item.editor)return;
+    // CSS wraps the live text during a drag. Rebuilding tokens on every
+    // intermediate width also discards the reader's text anchor.
+    if(item.width_only&&!item.wrapper.contains(document.activeElement)){
+      if(gestures.size){held.add(fence);return;}
+      const root=fence.closest<HTMLElement>('#write,.typ-markdown-preview');
+      if(root&&defer_reading_projection(root,item,()=>refresh(fence,item)))return;
+    }
+    if(!item.wrapper.getBoundingClientRect().width)return;
+    held.delete(fence);item.pending=false;item.width_only=false;item.editor.refresh();
+  };
+  const enqueue=(fence:HTMLElement,width_only=false)=>{
+    const entry=entries.get(fence);if(!entry||disposed)return;
+    entry.width_only=width_only&&(!entry.pending||entry.width_only);
+    entry.pending=true;
     if(!entry.visible)return;
+    if(entry.width_only&&gestures.size&&!entry.wrapper.contains(document.activeElement)){
+      held.add(fence);
+      return;
+    }
     queued.add(fence);
     if(!frame)frame=requestAnimationFrame(()=>{
       frame=0;const batch=[...queued];queued.clear();
-      for(const current of batch){const item=entries.get(current);
-        if(disposed||!item?.pending||!item.visible||!current.isConnected||!item.wrapper.getBoundingClientRect().width)continue;
-        if((item.wrapper as HTMLElement&{CodeMirror?:fence_editor}).CodeMirror!==item.editor)continue;
-        item.pending=false;item.editor.refresh();
+      for(const current of batch){
+        const item=entries.get(current);
+        if(item)refresh(current,item);
       }
     });
   };
@@ -105,7 +140,11 @@ export function bind_reading_code_geometry(on_height_change?:(fences:HTMLElement
       // The inner sizer can grow or shrink while the collapsed viewport stays fixed.
       if(record.contentRect.height>0 || record.target===entry.sizer)changed.add(fence);
       if(record.target!==entry.wrapper)continue;
-      const width=record.contentRect.width;if(width>0&&(width!==entry.width||entry.pending)){entry.width=width;enqueue(fence);}
+      const width=record.contentRect.width;
+      if(width>0&&(width!==entry.width||entry.pending)){
+        const measured=entry.width>0;
+        entry.width=width;enqueue(fence,measured);
+      }
     }
     if(changed.size&&!disposed)on_height_change?.([...changed]);
   });
@@ -116,7 +155,7 @@ export function bind_reading_code_geometry(on_height_change?:(fences:HTMLElement
     if(entry.wrapper.isConnected)sync_lines(entry.editor,false);
     intersection.unobserve(fence);
     for(const node of [entry.wrapper,entry.sizer])if(node){resize.unobserve(node);wrappers.delete(node);}
-    entries.delete(fence);queued.delete(fence);
+    entries.delete(fence);queued.delete(fence);held.delete(fence);
   };
   return {
     reconcile(fences:Iterable<HTMLElement>){
@@ -130,16 +169,16 @@ export function bind_reading_code_geometry(on_height_change?:(fences:HTMLElement
         if(previous)remove(fence,previous);
         if(!wrapper||!editor?.refresh)continue;
         const sizer=wrapper.querySelector('.CodeMirror-sizer');
-        entries.set(fence,{wrapper,editor,sizer,visible:false,width:0,pending:true});intersection.observe(fence);
+        entries.set(fence,{wrapper,editor,sizer,visible:false,width:0,pending:true,width_only:false});intersection.observe(fence);
         sync_fold(fence);
         for(const node of [wrapper,sizer])if(node){wrappers.set(node,fence);resize.observe(node);}
       }
     },
     sync_fold,
-    refresh:enqueue,
+    refresh:(fence:HTMLElement)=>enqueue(fence),
     dispose(){
       if(disposed)return;
-      disposed=true;stop_zoom();stop_theme();cancelAnimationFrame(frame);frame=0;
+      disposed=true;lifetime.abort();gestures.clear();held.clear();stop_zoom();stop_theme();cancelAnimationFrame(frame);frame=0;
       intersection.disconnect();resize.disconnect();queued.clear();
       window.removeEventListener('beforeprint',set_printing);
       window.removeEventListener('afterprint',set_printing);

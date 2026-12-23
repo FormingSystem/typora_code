@@ -39,10 +39,16 @@ export function install_workspace_sidebar_sash(options: sidebar_sash_options): s
   const width_property = "--sidebar-width";
   const width_targets = () => Array.from(document.querySelectorAll<HTMLElement>(
     "#typora-sidebar,.typ-workspace-root,#top-titlebar,titlebar,footer.ty-footer,#md-searchpanel,.md-notification-container,content:not(.typ-workspace-binding)"
-  ), ({style}) => ({style, value:style.getPropertyValue(width_property), priority:style.getPropertyPriority(width_property)}));
+  ), element => {
+    // Only the sidebar box consumes this width. Inheriting a new variable through
+    // thousands of outline rows on every move forces a subtree style update.
+    const property = element === sidebar_element ? "width" : width_property;
+    const {style} = element;
+    return {style, property, value:style.getPropertyValue(property), priority:style.getPropertyPriority(property)};
+  });
   let drag: {
     pointer_id: number; start_x: number; start_width: number; saved_width: number;
-    targets: ReturnType<typeof width_targets>; activity: number; available: number;
+    lifetime: AbortController; targets: ReturnType<typeof width_targets>; activity: number; available: number;
   } | undefined;
   const activity_width = () => ribbon.getBoundingClientRect().width;
   const available_width = (activity = activity_width()) => Math.max(0, root.clientWidth - activity - (Number.parseFloat(getComputedStyle(document.body).getPropertyValue("--typ-sidedock-width")) || 0) - EDITOR_MIN_WIDTH);
@@ -59,8 +65,8 @@ export function install_workspace_sidebar_sash(options: sidebar_sash_options): s
     current_width = Math.round(width);
     const value = `${current_width}px`;
     if (drag) {
-      for (const {style} of drag.targets) {
-        if (style.getPropertyValue(width_property) !== value) style.setProperty(width_property, value);
+      for (const {style, property, priority} of drag.targets) {
+        if (style.getPropertyValue(property) !== value) style.setProperty(property, value, priority);
       }
     } else if (root.style.getPropertyValue(width_property) !== value) {
       root.style.setProperty(width_property, value);
@@ -90,14 +96,15 @@ export function install_workspace_sidebar_sash(options: sidebar_sash_options): s
     const previous = drag; drag = undefined;
     preferred_width = options.sidebar.isShown ? current_width : previous.saved_width;
     apply_width(preferred_width);
-    for (const {style, value, priority} of previous.targets) {
-      if (value) style.setProperty(width_property, value, priority);
-      else style.removeProperty(width_property);
+    for (const {style, property, value, priority} of previous.targets) {
+      if (value) style.setProperty(property, value, priority);
+      else style.removeProperty(property);
     }
     if (options.sidebar.isShown) persist();
     delete document.body.dataset.workspaceSidebarDragging;
     if (sash.hasPointerCapture(previous.pointer_id)) sash.releasePointerCapture(previous.pointer_id);
-    sync_sash();
+    previous.lifetime.abort();
+    sync_sash(previous.activity, previous.available);
   };
   const pointer_down = (event: PointerEvent) => {
     if (event.button !== 0 || drag) return;
@@ -105,7 +112,8 @@ export function install_workspace_sidebar_sash(options: sidebar_sash_options): s
     sash.focus({ preventScroll: true });
     const activity = activity_width();
     drag = { pointer_id: event.pointerId, start_x: event.clientX, start_width: options.sidebar.isShown ? read_width() : 0,
-      saved_width: preferred_width, targets: width_targets(), activity, available: available_width(activity) };
+      lifetime: new AbortController(), saved_width: preferred_width, targets: width_targets(), activity, available: available_width(activity) };
+    document.dispatchEvent(new CustomEvent("typora-code:layout-resize", {detail:drag.lifetime.signal}));
     try { sash.setPointerCapture(event.pointerId); } catch { /* Document listeners remain active. */ }
     document.body.dataset.workspaceSidebarDragging = "";
   };

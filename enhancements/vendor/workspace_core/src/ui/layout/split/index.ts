@@ -135,6 +135,7 @@ export class WorkspaceSplit extends WorkspaceParent {
     event.preventDefault()
     this.cancel_resize = cancel
     try { handle.setPointerCapture(pointer_id) } catch { /* Document listeners also handle uncaptured input. */ }
+    document.dispatchEvent(new CustomEvent('typora-code:layout-resize', {detail:signal}))
     const capture = { capture: true, signal }
     document.addEventListener('pointermove', input => {
       if (input.pointerId !== pointer_id) return

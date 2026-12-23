@@ -1,14 +1,15 @@
 import {bind_reading_font_zoom} from './reading_font_zoom';
 import {bind_native_source_font_zoom} from './native_source_font_zoom';
 import {stop_native_reading_scroll} from "./reading_native_scroll";
-import {acquire_reading_blocks,reading_block_at} from "./reading_blocks";
+import {acquire_reading_blocks,reading_block_at,reading_block_revision} from "./reading_blocks";
 /** Living documents use character anchors; they are not written to disk and do not hold closed documents. */
-type text_anchor={node:Text;offset:number;top:number};
+type fence_anchor={node:HTMLElement;revision:object};
+type text_anchor={node:Text;offset:number;top:number;fence?:fence_anchor};
 const active_bindings=new WeakMap<HTMLElement,ReturnType<typeof bind_reading_reflow>>();
 function character_rect(node:Text,offset:number){
   const range=document.createRange();range.setStart(node,Math.min(offset,node.length));range.setEnd(node,Math.min(offset+1,node.length));return range.getBoundingClientRect();
 }
-export function capture_reflow_anchor(scroller:HTMLElement,root:HTMLElement):text_anchor|undefined {
+export function capture_reflow_anchor(scroller:HTMLElement,root:HTMLElement,retained_fence?:fence_anchor):text_anchor|undefined {
   if(!root.isConnected||!scroller.clientHeight)return;
   const viewport=scroller.getBoundingClientRect(),target=viewport.top+viewport.height/3;
   // First prune the off-screen subtrees to avoid large documents traversing all characters every time they scroll.
@@ -24,22 +25,40 @@ export function capture_reflow_anchor(scroller:HTMLElement,root:HTMLElement):tex
       }
     }
   };
+  // CodeMirror replaces the highlighted text on every width change. The outer
+  // fence can survive those replacements, but never reuse its old rectangle.
+  if(retained_fence?.node.parentElement===root&&retained_fence.revision===reading_block_revision(root)){
+    const rect=retained_fence.node.getBoundingClientRect();
+    if(rect.top<=target&&target<rect.bottom){
+      const anchor=find(retained_fence.node);
+      if(anchor)return {...anchor,fence:retained_fence};
+    }
+  }
   const block=reading_block_at(root,target);
   // GeneralMarkdown only traverses text within the target block; the originalHTML/ root text remains reverted according to its actual structure.
   if(!block)return find(root);
   for(let node:Element|null=block.node;node;node=node.nextElementSibling){
     if(node.getBoundingClientRect().top>=viewport.bottom)break;
-    const anchor=find(node);if(anchor)return anchor;
+    const anchor=find(node);
+    if(anchor){
+      if(block.ordered&&node===block.node&&node.matches('pre.md-fences')){
+        const revision=reading_block_revision(root);
+        if(revision)anchor.fence={node:block.node,revision};
+      }
+      return anchor;
+    }
   }
 }
 export function restore_reflow_anchor(scroller:HTMLElement,root:HTMLElement,anchor:text_anchor|undefined){
   if(!anchor||!root.contains(anchor.node)||!root.getClientRects().length)return;
   const rect=character_rect(anchor.node,anchor.offset),viewport=scroller.getBoundingClientRect();
+  if(!rect.height)return;
   // CSS zoom/DPI affects visual coordinates, scrollTop remains the container's CSS coordinate.
   // offsetHeight rounds integers; large displacements in long documents cannot be used to derive proportions.
   let ratio=1,node:HTMLElement|null=scroller;
   while(node){ratio*=Number.parseFloat(getComputedStyle(node).zoom)||1;node=node.parentElement;}
   scroller.scrollTop+=(rect.top-viewport.top-anchor.top)/ratio;
+  return true;
 }
 export function change_reading_geometry(scroller:HTMLElement,root:HTMLElement,action:()=>void,retained?:text_anchor){
   const binding=active_bindings.get(root);
@@ -55,10 +74,10 @@ export function bind_reading_reflow(scroller:HTMLElement,root:HTMLElement){
   const capture=()=>{if(disposed)return;geometry=size();anchor=capture_reflow_anchor(scroller,root);};
   const restore=()=>{
     if(disposed)return;stop_native_reading_scroll(scroller);
-    restore_reflow_anchor(scroller,root,anchor);
+    const restored=restore_reflow_anchor(scroller,root,anchor);
     // A resize retains the same character. Re-capturing would rescan the document and replace that anchor on every frame.
     geometry=size();restored_scroll=scroller.scrollTop;
-    if(!anchor||!root.contains(anchor.node))capture();
+    if(!restored)anchor=capture_reflow_anchor(scroller,root,anchor?.fence);
   };
   const resize=new ResizeObserver(()=>{if(size()!==geometry)restore();});resize.observe(scroller);resize.observe(root);
   const scroll=()=>{const next=size();if(next!==geometry)return;if(restored_scroll===scroller.scrollTop){restored_scroll=undefined;return;}restored_scroll=undefined;anchor=capture_reflow_anchor(scroller,root);};

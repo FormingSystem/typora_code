@@ -122,7 +122,7 @@ export function reading_block_at(root:HTMLElement,target:number){
     if(ordered){while(low<high){const mid=(low+high)>>>1;if(items[mid].bottom<=relative)low=mid+1;else high=mid;}}
     else {low=items.findIndex(item=>item.bottom>relative);if(low<0)low=items.length;}
     const at=Math.min(low,items.length-1),item=items[at];
-    return item?{node:item.node,index:at,top:item.top+top}:undefined;
+    return item?{node:item.node,index:at,top:item.top+top,ordered}:undefined;
   }finally{temporary?.dispose();}
 }
 export function reading_block_snapshot(root:HTMLElement,selector=''){

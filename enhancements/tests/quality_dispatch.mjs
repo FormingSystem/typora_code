@@ -81,6 +81,25 @@ for(const corrupt of [
   assert.throws(()=>read_fences(broken),/performance sample/);
 }
 
+const drag_fixture=command(by_id('TC-sidebar-resize-native-001')).fixture;
+const drag_samples=['short','paragraphs','fences_20','fences_100','fences_1000','split_1000','activity_down','activity_up'].map(name=>{
+  const activity=name.startsWith('activity'),leg={inputs:8,responses:6,cleared:150,markers:[50]};
+  const legs=activity?[leg]:[leg,{...leg}];
+  return {name,legs,inputs:legs.length*8,trusted:legs.length*8,latencies:Array(legs.length*6).fill(12),
+    updates:[15,16,17],gaps:[12,18],tail_ms:15,rects:40,slot_reads:activity?12:0,refresh:1};
+});
+const read_drags=samples=>performance_samples(drag_fixture,{samples});
+assert.equal(read_drags(drag_samples)[5].update_gap_ms.median,16);
+for(const corrupt of [
+  rows=>rows.splice(5,1),rows=>rows[7].name=rows[6].name,rows=>rows[1].updates=[],
+  rows=>rows[5].legs.pop(),rows=>rows[2].legs[0].inputs++,rows=>rows[4].refresh=null,
+  rows=>delete rows[6].legs[0].cleared,rows=>rows[7].legs[0].markers=[],rows=>rows[7].slot_reads=0
+]){
+  const broken=structuredClone(drag_samples);
+  corrupt(broken);
+  assert.throws(()=>read_drags(broken),/performance sample/);
+}
+
 const edit_fixture='code_edit_stability_native.js';
 const saves={cycles:1,trusted_inputs:1,input_frames:[11],samples:['initial','edit 0','settled'].map(stage=>({stage,node_count:25,write_children:10}))};
 assert.equal(performance_samples(edit_fixture,saves).heap_bytes,null);

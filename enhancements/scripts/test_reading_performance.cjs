@@ -74,6 +74,61 @@ app.whenReady().then(async()=>{
  checks.push('单独读取标题时交替编辑两块仅各补测一次');
  assert(fence_stats.accurate&&fence_stats.wrapped&&fence_stats.folded&&fence_stats.renamed&&fence_stats.removed,'height changes, folding, heading edits and navigation remain synchronous');
  checks.push('代码换行、总高不变的高度交换、折叠和混合标题改动立即生效');
+ // Native CodeMirror rebuilds its syntax tokens during every sash resize.
+ // Count both element reads and which live text the anchor actually touches.
+ const resize_stats=await read(`(async()=>{
+   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+   const settle=async()=>{await next();await next();};
+   const article=Array.from({length:1000},(_,i)=>'<pre class="md-fences" style="margin:0;height:48px"><div class="CodeMirror">code '+i+'</div></pre>').join('');
+   const token=i=>root.children[i].firstElementChild;
+   scroller.style.overflowAnchor='none';
+   scroller.style.height='480px';
+   root.style.width='100%';
+   root.innerHTML=article;
+   scroller.scrollTop=610*48-150;
+   await settle();binding.capture();
+   const measure=Range.prototype.getBoundingClientRect;
+   let latest;
+   Range.prototype.getBoundingClientRect=function(){latest=this.startContainer;return measure.call(this);};
+   try{
+     bounds=0;
+     let hits=0;
+     for(let i=0;i<20;i++){
+       token(610).textContent='new token '+i;
+       scroller.style.width=(650+i)+'px';
+       await next();
+       if(latest===token(610).firstChild)hits++;
+     }
+     const reads=bounds;
+     scroller.scrollTop=750*48-150;
+     await settle();
+     token(750).textContent='after scroll';
+     scroller.style.width='670px';await settle();
+     const moved=latest===token(750).firstChild,before=scroller.scrollTop;
+     root.children[750].hidden=true;
+     scroller.style.width='671px';await settle();
+     const hidden=latest===token(751).firstChild&&Math.abs(scroller.scrollTop-before)<2;
+     root.innerHTML=article;
+     scroller.style.width='672px';await settle();
+     const replaced=latest===token(750).firstChild;
+     root.children[0].style.transform='translateY('+(750*48)+'px)';
+     token(750).textContent='overlap';
+     scroller.style.width='673px';await settle();
+     const overlap=latest===token(0).firstChild;
+     token(0).textContent='first';
+     bounds=0;
+     scroller.style.width='674px';await settle();
+     return {hits,reads,moved,hidden,replaced,overlap,unordered:latest===token(0).firstChild&&bounds>=1000};
+   }finally{
+     Range.prototype.getBoundingClientRect=measure;
+     scroller.style.removeProperty('overflow-anchor');
+     scroller.style.removeProperty('width');
+   }
+ })()`);
+ console.log(JSON.stringify({resize_stats}));
+ assert(resize_stats.hits===20&&resize_stats.reads<20*20,'each width uses fresh token geometry without rescanning a thousand fences');
+ assert(resize_stats.moved&&resize_stats.hidden&&resize_stats.replaced&&resize_stats.overlap&&resize_stats.unordered,'scroll, hiding, replacement and non-monotonic geometry invalidate the old fence');
+ checks.push('千块连续拖动时重取当前代码字符，滚动、隐藏、换文和非单调块保留准确回退');
  await read(`style.textContent='#write p{padding:7px}';root.style.width='800px';scroller.style.height='500px';`);
  await read(`window.calls=0;window.stop1=qa.observe_markdown_theme(()=>{calls++;qa.markdown_theme_rules()});window.stop2=qa.observe_markdown_theme(()=>{calls++;qa.markdown_theme_rules()});void 0;`);await pause(60);
  await check(`qa.markdown_theme_rules().includes('padding: 7px')`,'多个主题消费者读当前样式');

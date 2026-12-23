@@ -25,6 +25,7 @@ app.whenReady().then(async()=>{
     for(const name of ['文件','搜索','大纲','源代码管理','跳转预览']){const button=document.createElement('button');button.textContent=name;button.dataset.panel=name;button.onclick=()=>{if(active_panel===name&&sidebar.isShown)sidebar.hide();else{active_panel=name;panel.textContent=name;sidebar.show()}panel_changes.push(name)};document.querySelector('.typ-ribbon').append(button)}
     document.querySelector('#typora-sidebar-resizer').addEventListener('mousedown',()=>native_mouse++);window.addEventListener('resize',()=>resize_count++);
     window.sash_events=[];for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','blur'])window.addEventListener(type,event=>sash_events.push({type,x:event.clientX,target:event.target.id,pointer:event.pointerId}),true);
+    document.addEventListener('typora-code:layout-resize',event=>{window.gesture=event.detail});
     window.binding=sash_qa.install_workspace_sidebar_sash({sidebar,save_width:width=>saved.push(width)});
     window.state=()=>({visible:sidebar.isShown,width:document.querySelector('#typora-sidebar').getBoundingClientRect().width,committed:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sidebar-width')),editor:document.querySelector('.typ-workspace-root').getBoundingClientRect().width,ribbon:document.querySelector('.typ-ribbon').getBoundingClientRect().width,viewport:document.documentElement.clientWidth,dragging:document.body.hasAttribute('data-workspace-sidebar-dragging'),sash:document.querySelector('#typora-sidebar-resizer').getBoundingClientRect().left});
   })()`);
@@ -41,11 +42,15 @@ app.whenReady().then(async()=>{
   const click_panel=async(name)=>{const point=await evaluate(`(()=>{const r=document.querySelector('[data-panel="${name}"]').getBoundingClientRect();return{x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()`);await input('mouseMove',point);await input('mouseDown',point);await input('mouseUp',point);await delay(350)};
   let drag=await start_drag();await move_drag(drag,210);assert.equal((await evaluate('state()')).width,210,'live drag updates before release');assert.equal(await evaluate('saved.length'),0);
   const live=await evaluate('state()');
+  assert.equal(await evaluate('gesture.aborted'),false);
   assert(live.dragging);assert.equal(live.committed,initial.width);
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('#sidebar-content')).getPropertyValue('--sidebar-width')"),'300px','dragging does not propagate width changes through outline rows');
   assert(Math.abs(live.editor-(live.viewport-live.ribbon-210))<1,'the editor follows the live width');
   await move_drag(drag,160);assert.equal((await evaluate('state()')).width,170);await move_drag(drag,85);assert((await evaluate('state()')).visible);await move_drag(drag,84);assert(!(await evaluate('state()')).visible);assert.equal((await evaluate('state()')).ribbon,48);assert.equal((await evaluate('state()')).sash,45);
   assert(await evaluate('binding.element.hasPointerCapture(1)'),'captured pointer survives sidebar collapse');
   await move_drag(drag,85);assert((await evaluate('state()')).visible);assert.equal((await evaluate('state()')).width,170);await move_drag(drag,250);await end_drag(drag,250);assert.equal((await evaluate('state()')).width,250);assert.deepEqual(await evaluate('saved'),[250]);
+  assert.equal(await evaluate("document.querySelector('#typora-sidebar').style.width"),'','release removes the temporary box width');
+  assert.equal(await evaluate('gesture.aborted'),true);
   assert.equal((await evaluate('state()')).committed,250);
   assert(await evaluate(`['#typora-sidebar','.typ-workspace-root','#top-titlebar'].every(selector=>!document.querySelector(selector).style.getPropertyValue('--sidebar-width'))`));assert.equal(await evaluate('native_mouse'),0,'native drag-shadow handlers do not run in parallel');
   drag=await start_drag();await move_drag(drag,170);await move_drag(drag,84);await end_drag(drag,84);assert(!(await evaluate('state()')).visible);assert.equal((await evaluate('state()')).width,250,'collapsed drag retains its original visible width');
@@ -59,6 +64,10 @@ app.whenReady().then(async()=>{
   await evaluate('document.body.style.setProperty("--typ-sidedock-width","0px")');await delay(350);await key('Home');await key('Right',['shift']);assert.equal((await evaluate('state()')).width,220);
   test_window.setContentSize(400,700);await wait('!sidebar.isShown');await delay(350);assert.equal((await evaluate('state()')).ribbon,48);assert((await evaluate('state()')).editor>=220);test_window.setContentSize(1280,800);await delay(200);assert(!(await evaluate('state()')).visible);await click_panel('跳转预览');assert.equal((await evaluate('state()')).width,220,'window size clamp does not overwrite last user width');
   fs.writeFileSync(path.join(evidence,'sidebar_narrow.png'),(await test_window.webContents.capturePage()).toPNG());
+  await evaluate("document.querySelector('#typora-sidebar').style.setProperty('width','var(--sidebar-width)','important')");
+  drag=await start_drag();await move_drag(drag,265);assert.equal((await evaluate('state()')).width,265);
+  await move_drag(drag,220);await end_drag(drag,220);
+  assert.deepEqual(await evaluate("(()=>{const style=document.querySelector('#typora-sidebar').style;return [style.width,style.getPropertyPriority('width')]})()"),['var(--sidebar-width)','important'],'restore original declaration');
   const events_before=await evaluate('resize_count');await delay(350);assert.equal(await evaluate('resize_count'),events_before,'resize observer has no self-sustaining event loop');
   assert.equal(await evaluate('binding.element.getAttribute("aria-valuenow")'),'220');assert.equal(await evaluate('binding.element.getAttribute("aria-hidden")'),null);
   assert.equal(await evaluate('binding.element.getBoundingClientRect().top'),35,'drag, collapse, panel changes and resize retain the same 35px boundary');

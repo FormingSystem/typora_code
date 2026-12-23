@@ -103,10 +103,21 @@ export function performance_samples(fixture, data) {
       require_sample(data.trusted === 20, 'explorer trusted clicks');
       return fields(data.samples, ['opened_ms','next_frame_ms'], 20);
     case 'sidebar_resize_native.js': {
-      const loads = ['short','paragraphs','fences_20','fences_100','fences_1000'];
+      const loads = ['short','paragraphs','fences_20','fences_100','fences_1000','split_1000','activity_down','activity_up'];
       const rows = data.samples.filter(row => loads.includes(row.name));
       require_sample(new Set(rows.map(row => row.name)).size === loads.length, 'sidebar loads');
-      return drag_timings(series(rows, 'sidebar cases', loads.length));
+      const timings = drag_timings(series(rows, 'sidebar cases', loads.length));
+      return timings.map((summary,index) => {
+        const row = rows[index], activity = row.name.startsWith('activity_');
+        const legs = series(row.legs, 'drag paths', activity ? 1 : 2);
+        require_sample(legs.every(leg => leg.responses > 0 && leg.responses <= leg.inputs), 'continuous motion');
+        require_sample(legs.reduce((total,leg) => total + leg.inputs, 0) === row.inputs &&
+          legs.reduce((total,leg) => total + leg.responses, 0) === row.latencies.length, 'path counts');
+        if (activity) require_sample(legs[0].cleared && legs[0].markers?.length, 'activity feedback');
+        return {...summary, update_gap_ms:timing_ms(row.updates, 'visible movement'),
+          refreshes:count(row.refresh, 'editor refreshes', 0), bounds:count(row.rects, 'bounds', 0),
+          slot_reads:count(row.slot_reads, 'icon bounds', activity ? 1 : 0)};
+      });
     }
     case 'preview_resize_native.js': {
       const rows = drag_timings(series(data.samples, 'preview loads', 12));
