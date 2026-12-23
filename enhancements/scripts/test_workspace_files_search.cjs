@@ -24,7 +24,10 @@ const documents={
   'script':'#!/usr/bin/env python3\nprint("hello")\n',
   'src/space name [draft] #100%.test.ts':'export const exact_path = 1;\n',
   'src/reading notes #1 [draft].md':'# Complex path\n',
-  'long.c':Array.from({length:700},(_,index)=>'int value_'+index+' = '+index+';').join('\n'),
+  'long.c':Array.from({length:700},(_,index)=>{
+    const marker=[285,450].includes(index+1)?' // '+ 'X'.repeat(30):'';
+    return 'int value_'+index+' = '+index+';'+marker;
+  }).join('\n'),
 };
 for(const [name,text]of Object.entries(documents))fs.writeFileSync(path.join(workspace,name),text);
 // Distinguish clean files, workspace changes, and untracked files; verify that the search scope does not treat status tags as decorations.
@@ -154,7 +157,26 @@ app.whenReady().then(async()=>{
   assert(await evaluate('active_editor().hasTextFocus()'),'applying file format returns keyboard focus to the active source editor');
   await evaluate('window.status_save_calls=0;window.status_save_view=core.app.workspace.activeLeaf.view;window.status_original_save=status_save_view.save;status_save_view.save=async()=>{status_save_calls++;return true};status_save_view.encoding_button.focus();void 0');
   for(const type of ['keyDown','keyUp'])test_window.webContents.sendInputEvent({type,keyCode:'s',modifiers:['control']});await wait('status_save_calls===1');await evaluate('status_save_view.save=status_original_save;active_editor().focus();void 0');
-  await wait('!!document.querySelector(".workspace-file-body .minimap canvas")');const before=await evaluate('active_editor().getScrollTop()');await click('.workspace-file-body .minimap','left',.8);const after=await evaluate('active_editor().getScrollTop()');assert(after>before+5000);assert(await evaluate('active_editor().getVisibleRanges().some(range=>range.startLineNumber>400)'));
+  await wait('!!document.querySelector(".workspace-file-body .minimap canvas")');
+  const before=await evaluate('active_editor().getScrollTop()');
+  // The second landmark enters the proportional minimap only after the first jump at 1x.
+  await evaluate(`window.source_landmark=last=>{
+    const editor=active_editor(),canvas=editor.getDomNode().querySelector('.minimap canvas');
+    const x=40*editor.getLayoutInfo().minimap.minimapScale;
+    const pixels=new Uint32Array(canvas.getContext('2d').getImageData(x,0,1,canvas.height).data.buffer);
+    const painted=color=>color!==pixels[0];
+    const row=last?pixels.findLastIndex(painted):pixels.findIndex(painted);
+    return (row+.5)/canvas.height;
+  };void 0`);
+  for(const line of [285,450]){
+    const fraction=await evaluate('source_landmark('+(line===450)+')');
+    assert(fraction>0 && fraction<1,'missing source landmark '+line);
+    await click('.workspace-file-body .minimap','left',fraction);
+    await wait(`active_editor().getVisibleRanges().some(range=>range.startLineNumber<=${line} && range.endLineNumber>=${line})`);
+  }
+  const after=await evaluate('active_editor().getScrollTop()');
+  assert(after>before+5000);
+  assert(await evaluate('active_editor().getVisibleRanges().some(range=>range.startLineNumber>400)'));
   await evaluate(`files.open_file(${JSON.stringify(path.join(workspace,'data.tar.gz'))})`);await wait('document.querySelector(".workspace-file-notice")?.textContent.includes("二进制")');assert.equal(await evaluate('shell_calls.length'),0,'binary preview does not automatically launch external apps');
   await click('[data-id="core.search"]');assert.equal(await evaluate('extra_ribbon.length'),0,'search reuses existing activity button');
   const layout=await evaluate('(()=>{const panel=document.querySelector(".linux-note-workspace-search"),parent=panel.parentElement,query=panel.querySelector("textarea"),box=query.parentElement,style=getComputedStyle(query);return{native:getComputedStyle(document.querySelector("#file-library-search")).display,offset:panel.getBoundingClientRect().top-parent.getBoundingClientRect().top,heading_buttons:panel.querySelectorAll(".workspace-search-heading button").length,replace_hidden:panel.querySelector(".workspace-search-replace").hidden,query_height:box.getBoundingClientRect().height,outline:style.outlineWidth,shadow:style.boxShadow,toggle_boxes:[...panel.querySelectorAll(".workspace-search-query-box button")].every(button=>{const r=button.getBoundingClientRect(),b=button.parentElement.closest(".workspace-search-query-box").getBoundingClientRect();return r.width===0||(r.top>=b.top&&r.bottom<=b.bottom&&r.left>=b.left&&r.right<=b.right)})}})()');
@@ -315,6 +337,6 @@ app.whenReady().then(async()=>{
   await delay(240);await evaluate(`hash_files.dispose();dispose_hash_navigation();hash_content.remove();void 0`);
 
 
-  console.log(JSON.stringify({status:'PASS',checks:['workspace file routing binds idempotently without wrapper nesting','complex file paths survive application and native-library routing','dispose restores original open functions and supports a clean rebind','Markdown dispatches to the native host instead of creating a source editor','unknown file opens one full-width editable source editor','all mapped languages registered in real Monaco','compound suffix, Dockerfile prefix and shebang reach correct model language','real minimap click jumps into long source document','binary file stays visible with explanation and no external execution','search reuses native activity entry','native shared search hides only while custom panel is attached','search header includes view options and replacement starts collapsed','scope and matching controls stay inside 26px input frames','native orange focus outlines cannot create a second input border','changed-file scope includes real modifications and staged additions but excludes clean files','changed-file and open-editor scopes are mutually exclusive','groups show real Git status and standard file icons','hover replaces count with functional remove action','results open in a full editor while preserving the sidebar','pattern details can collapse and expand','results group files with path, accessible line number and highlighted literal text','single click previews the exact Markdown or source location in the editor; double click keeps it open','case sensitive, whole word and regex toggles change results','regex matching runs in real isolated Worker','new invalid query immediately invalidates old replacement results without writing files','invalid regex reports Chinese error','include and exclude globs change file scope','replacement preview renders before and after without modifying files','explicit confirmation applies only previewed file','removing a result file excludes it from preview and actual replacement','limited results cannot be bulk-replaced through visible IDs','cancelled search cannot be bulk-replaced','other files byte-identical'],geometry,layout,initial,selection,visible_plan,minimap:{before,after},evidence:root},null,2));
+  console.log(JSON.stringify({status:'PASS',checks:['workspace file routing binds idempotently without wrapper nesting','complex file paths survive application and native-library routing','dispose restores original open functions and supports a clean rebind','Markdown dispatches to the native host instead of creating a source editor','unknown file opens one full-width editable source editor','all mapped languages registered in real Monaco','compound suffix, Dockerfile prefix and shebang reach correct model language','successive minimap clicks reveal the painted markers at lines 285 and 450','binary file stays visible with explanation and no external execution','search reuses native activity entry','native shared search hides only while custom panel is attached','search header includes view options and replacement starts collapsed','scope and matching controls stay inside 26px input frames','native orange focus outlines cannot create a second input border','changed-file scope includes real modifications and staged additions but excludes clean files','changed-file and open-editor scopes are mutually exclusive','groups show real Git status and standard file icons','hover replaces count with functional remove action','results open in a full editor while preserving the sidebar','pattern details can collapse and expand','results group files with path, accessible line number and highlighted literal text','single click previews the exact Markdown or source location in the editor; double click keeps it open','case sensitive, whole word and regex toggles change results','regex matching runs in real isolated Worker','new invalid query immediately invalidates old replacement results without writing files','invalid regex reports Chinese error','include and exclude globs change file scope','replacement preview renders before and after without modifying files','explicit confirmation applies only previewed file','removing a result file excludes it from preview and actual replacement','limited results cannot be bulk-replaced through visible IDs','cancelled search cannot be bulk-replaced','other files byte-identical'],geometry,layout,initial,selection,visible_plan,minimap:{before,after},evidence:root},null,2));
   test_window.destroy();app.exit(0);
 }).catch(error=>{console.error(error);test_window?.destroy();app.exit(1)});

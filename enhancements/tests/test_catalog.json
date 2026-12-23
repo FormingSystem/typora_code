@@ -2765,7 +2765,8 @@
       "requirements": [
         "R023",
         "R058.4",
-        "R088"
+        "R088",
+        "R083.1"
       ],
       "design": "docs/search_performance.md#search-match-editor-preview",
       "implementation": [
@@ -2789,9 +2790,11 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
+        "Open a source file and click two painted landmarks in succession as the minimap scrolls.",
         "Click search hits in Markdown and source files and then locate a match that exists only in an unsaved source buffer."
       ],
       "expected": [
+        "Both lines are visible after their respective clicks and the second jump reaches past line 400.",
         "The editor reveals the correct range while preserving the model, its edit history and disk bytes.",
         "A zero-width result inside CRLF opens at the valid end of line in Monaco; the underlying file remains byte-identical."
       ],
