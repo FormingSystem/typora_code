@@ -1,0 +1,671 @@
+{
+  "requirement": "R071.9",
+  "date": "2026-12-23",
+  "reference": "4f66958 / 2026.12.23.2",
+  "candidate": "ffcbae7 / 2026.12.23.3",
+  "asset_manifest_sha256": "7061b3eb3a814113eeed490c435317eefcd04e3cd29eeaf18f4a60a75cacbc6f",
+  "case": "TC-fence-response-native-001",
+  "fixture_sha256": "5bcdc75788ea08bbfcf471b3cdaa381e2d8509b5b80a306c7d712c7276c738dc",
+  "environment": "Windows private desktop, Typora 1.14.18, 1960 x 1150 requested window, software rendering. The same host, theme and fixture ran with the two verified asset sets. The regression suite also ran in the background. Physical input latency, screen presentation timing, power and memory were outside this measurement.",
+  "method": [
+    "Use 43,010-character synthetic documents varying the C++ fence count, a 1000-line single block (tall), and two local chapter copies. Chapter 1 has about 12,500 word and Han units. No chapter contents are shipped. SHA-256 matches were checked against both originals.",
+    "One full run per build plus two more per chapter. Run order was candidate, reference, reference, candidate, candidate, reference. Open the middle C++ fence, send an HWND click, 24 characters paced at 24 ms and two opposing bursts of 12 wheel messages paced at 32 ms. Check trusted events, native model, visible characters and undo. Count observed events, including coalescing. Check the tall block for last-line search, re-expansion and all 1000 identifiers in order in HTML and print HTML.",
+    "Per-run arrays give open to first frame with a fence, reveal to TextMate mode (ready), mouse down to next frame, mouse down to observed focusin, longest frame gap in the focus phase, and scoped DOM counts. Focus includes the work after the first click frame. Initial lazy editor creation is separate.",
+    "Input and wheel arrays are [observations, median, nearest-rank p95, maximum] in ms. Input starts at the trusted DOM event timestamp. model = CodeMirror change, frame = next animation frame callback, model_frame = first frame callback requested by the model change. Wheel move uses the first observed scroll event with a different offset. Tail is last scroll minus last wheel event, floored at zero, measured through 500 ms after each burst.",
+    "Phase arrays are [worst frame gap ms, total gaps over 50 ms, mean document fence queries, mean element bounds reads, mean computed style reads, mean code scroller and sizer scrollHeight reads, mean copy hidden mutations, mean editor refreshes]. Bounds exclude Range. Phase counts include host and extension. Idle is 800 ms. Work counters and timing are distinct.",
+    "The initial candidates identified an extra problem on a 1000-line single block. In separate instrumentation, the old font listener consumed 302.9 and 528.7 ms during chapter focus. In a tall block with only the margin bounded, the native highlight callback still ran for 101.7 ms. Reducing the collapsed editor slice to 6 ms reduced that trace to 7.4 ms maximum.",
+    "First reveal can remain slower even with fewer long frames. The single short fence input p95 increased by 0.2 ms, and some burst tails increased. The tall block took longer to show its first frame but shortened the worst opening pause. The mixed chapter still has substantial style reads. Timings vary across runs. Fully expanded or exported code still lays out all lines."
+  ],
+  "pairs_reference_candidate": [
+    ["157149ca867d48c79d634614bdc14bf2", "966d68d52b5948ff8a45dfc66acdd390"],
+    ["031e8ee4d10b4745a14228b6a9dc20c8", "116d9eb019d0423396808cec033f487d"],
+    ["0a65a2e7b8fe42d48746a51d33c11749", "47252db6c5964076a8451c25f1f1973d"]
+  ],
+  "instrumentation": {
+    "font": "864979baf9874f69aa58d019b0c87c53",
+    "highlight_before": "d6b54c6ddbe742ba99e60ca40b94f64e",
+    "highlight_after": "d2b15633a3104d35be38f4399f3bc7e7"
+  },
+  "extra_reveal_runs_before_the_outline_fix": {
+    "settle_ms": 5500,
+    "columns": ["case", "chapter1_ms", "chapter2_ms"],
+    "reference_candidate": [["8e7735d091f74ff4aff9dbfeb6e2363e", 145.6, 1208.6], ["5d57f2e485764e70a4854935a7850cc2", 156.2, 1215.5]]
+  },
+  "native_timer_before_outline_fix_ms": {
+    "case": "3f214fe29e7243d8be90ed464bf09978",
+    "chapter": 2,
+    "queued": 25.4,
+    "delay": 1000,
+    "started": 1036.9,
+    "finished": 1049.1
+  },
+  "split_recovery": {
+    "before": "c6d0fcb346db4ad49519dbedb8b46c05",
+    "after": "bc6046af405e4b02b93f7953276466ea",
+    "unchanged_fixture": "e6a35ee5857341138e5e5e8d60bac29f",
+    "swaps_per_run": 100,
+    "before_ms_to_restore_overriding_jump": 47,
+    "after_target_inset_px": 11.96
+  },
+  "results": {
+    "tall": {
+      "runs": 1,
+      "reference": {
+        "open_frame_ms": [697.2],
+        "ready_ms": [0.5],
+        "click_ms": [1948.7],
+        "live_lines": [1000],
+        "fence_nodes": [13025],
+        "focus_transition_ms": [1541.1],
+        "focus_max_gap_ms": [1953.5],
+        "input_model_ms": [24, 0.4, 0.5, 2.8],
+        "input_frame_ms": [24, 9.9, 13.3, 15.2],
+        "input_model_frame_ms": [24, 10.9, 15.3, 17],
+        "wheel_frame_ms": [13, 5, 696.5, 696.5],
+        "wheel_move_ms": [11, 18.9, 91.4, 91.4],
+        "wheel_tail_ms": [2, 367.6, 691.1, 691.1],
+        "open": [2259.6, 4, 4, 3692, 165, 4, 2, 1],
+        "reveal": [417.2, 1, 6, 26255, 68372, 8, 1, 1],
+        "focus": [1953.5, 3, 4, 7911, 17508, 5, 0, 1],
+        "edit": [100.4, 1, 22, 53596, 78175, 22, 0, 0],
+        "scroll": [853.5, 8, 20, 12708, 29613, 21, 24, 1],
+        "idle": [16.4, 0, 4, 17596, 48045, 4, 0, 0]
+      },
+      "candidate": {
+        "open_frame_ms": [1023.1],
+        "ready_ms": [0.2],
+        "click_ms": [69.1],
+        "live_lines": [25],
+        "fence_nodes": [350],
+        "focus_transition_ms": [48.9],
+        "focus_max_gap_ms": [70.5],
+        "input_model_ms": [24, 0.3, 0.4, 2.3],
+        "input_frame_ms": [24, 4.8, 7.4, 7.5],
+        "input_model_frame_ms": [24, 5.2, 7.9, 9.1],
+        "wheel_frame_ms": [24, 2.4, 7.3, 15],
+        "wheel_move_ms": [24, 16.7, 62.8, 64.4],
+        "wheel_tail_ms": [2, 15.9, 16.9, 16.9],
+        "open": [463.7, 2, 1, 1483, 577, 7, 0, 2],
+        "reveal": [16.3, 0, 0, 159, 553, 2, 1, 1],
+        "focus": [70.5, 1, 0, 349, 553, 0, 0, 0],
+        "edit": [14.7, 0, 0, 1460, 1033, 0, 0, 0],
+        "scroll": [21.2, 0, 0, 1056, 316, 0, 2, 0],
+        "idle": [8, 0, 0, 8, 7, 0, 0, 0]
+      }
+    },
+    "1": {
+      "runs": 1,
+      "reference": {
+        "open_frame_ms": [2128.6],
+        "ready_ms": [123.8],
+        "click_ms": [10.3],
+        "live_lines": [1],
+        "fence_nodes": [31],
+        "focus_transition_ms": [4.5],
+        "focus_max_gap_ms": [16.7],
+        "input_model_ms": [24, 0.4, 0.5, 1],
+        "input_frame_ms": [24, 4.6, 6.3, 7.3],
+        "input_model_frame_ms": [24, 4.9, 6.7, 7.7],
+        "wheel_frame_ms": [24, 2.4, 5.6, 6.1],
+        "wheel_move_ms": [24, 18.4, 62.1, 63],
+        "wheel_tail_ms": [2, 17.5, 18.3, 18.3],
+        "open": [1161.5, 3, 8, 2093, 394, 1, 1, 1],
+        "reveal": [11.8, 0, 4, 349, 347, 6, 1, 2],
+        "focus": [16.7, 0, 4, 708, 419, 5, 0, 1],
+        "edit": [11.7, 0, 20, 1519, 1109, 20, 0, 0],
+        "scroll": [15.3, 0, 30, 1549, 799, 31, 37, 1],
+        "idle": [8.4, 0, 4, 30, 28, 4, 0, 0]
+      },
+      "candidate": {
+        "open_frame_ms": [186.5],
+        "ready_ms": [0.1],
+        "click_ms": [10.6],
+        "live_lines": [1],
+        "fence_nodes": [31],
+        "focus_transition_ms": [4.5],
+        "focus_max_gap_ms": [14.7],
+        "input_model_ms": [24, 0.3, 0.5, 1.1],
+        "input_frame_ms": [24, 3.7, 5.9, 7],
+        "input_model_frame_ms": [24, 4.7, 6.9, 7.4],
+        "wheel_frame_ms": [24, 3.3, 6, 6.3],
+        "wheel_move_ms": [23, 18.5, 62.7, 64.9],
+        "wheel_tail_ms": [2, 9.8, 19.1, 19.1],
+        "open": [31, 0, 1, 516, 336, 6, 1, 2],
+        "reveal": [8.4, 0, 0, 83, 272, 1, 1, 1],
+        "focus": [14.7, 0, 0, 334, 304, 0, 0, 0],
+        "edit": [11.4, 0, 0, 908, 770, 0, 0, 0],
+        "scroll": [15.9, 0, 0, 809, 233, 0, 2, 0],
+        "idle": [8.2, 0, 0, 22, 20, 0, 0, 0]
+      }
+    },
+    "20": {
+      "runs": 1,
+      "reference": {
+        "open_frame_ms": [216.4],
+        "ready_ms": [102.6],
+        "click_ms": [11],
+        "live_lines": [1],
+        "fence_nodes": [31],
+        "focus_transition_ms": [4.7],
+        "focus_max_gap_ms": [32.3],
+        "input_model_ms": [24, 0.4, 0.5, 1],
+        "input_frame_ms": [24, 4.8, 6.7, 6.9],
+        "input_model_frame_ms": [24, 5.8, 8.2, 9.1],
+        "wheel_frame_ms": [24, 2.7, 6.4, 7.4],
+        "wheel_move_ms": [24, 18.9, 62.2, 64.3],
+        "wheel_tail_ms": [2, 17.7, 20.5, 20.5],
+        "open": [44.2, 0, 8, 1269, 1037, 58, 38, 10],
+        "reveal": [10.2, 0, 6, 826, 1090, 56, 57, 2],
+        "focus": [32.3, 0, 4, 808, 1022, 37, 40, 1],
+        "edit": [13.6, 0, 20, 4396, 4356, 180, 416, 0],
+        "scroll": [15.6, 0, 30, 4828, 4975, 295, 462, 3],
+        "idle": [8.3, 0, 4, 156, 154, 40, 18, 0]
+      },
+      "candidate": {
+        "open_frame_ms": [198.9],
+        "ready_ms": [123],
+        "click_ms": [10.8],
+        "live_lines": [1],
+        "fence_nodes": [31],
+        "focus_transition_ms": [5.4],
+        "focus_max_gap_ms": [14.3],
+        "input_model_ms": [24, 0.3, 0.4, 1.3],
+        "input_frame_ms": [24, 3.4, 6.4, 7.2],
+        "input_model_frame_ms": [24, 4.5, 7.5, 7.6],
+        "wheel_frame_ms": [24, 2.7, 6.2, 7.7],
+        "wheel_move_ms": [23, 17.6, 63.7, 67.2],
+        "wheel_tail_ms": [2, 9.0, 17.6, 17.6],
+        "open": [82.5, 1, 1, 436, 329, 41, 2, 9],
+        "reveal": [13.5, 0, 1, 162, 285, 22, 2, 2],
+        "focus": [14.3, 0, 0, 211, 273, 0, 0, 0],
+        "edit": [11.2, 0, 0, 924, 746, 0, 0, 0],
+        "scroll": [15.3, 0, 1, 965, 653, 24, 6, 2],
+        "idle": [8.5, 0, 0, 22, 20, 0, 0, 0]
+      }
+    },
+    "100": {
+      "runs": 1,
+      "reference": {
+        "open_frame_ms": [242.7],
+        "ready_ms": [85.1],
+        "click_ms": [13.4],
+        "live_lines": [1],
+        "fence_nodes": [31],
+        "focus_transition_ms": [5.9],
+        "focus_max_gap_ms": [48.7],
+        "input_model_ms": [24, 0.4, 0.5, 1.1],
+        "input_frame_ms": [24, 4.8, 6.8, 7.7],
+        "input_model_frame_ms": [24, 6.1, 8.8, 9.4],
+        "wheel_frame_ms": [24, 3.7, 9.1, 17.2],
+        "wheel_move_ms": [24, 18.0, 62, 62.7],
+        "wheel_tail_ms": [2, 15.4, 16.7, 16.7],
+        "open": [51.7, 1, 10, 2323, 1462, 59, 99, 11],
+        "reveal": [22.3, 0, 6, 1456, 1512, 72, 65, 6],
+        "focus": [48.7, 0, 4, 1901, 1609, 47, 70, 3],
+        "edit": [12.2, 0, 20, 5636, 5438, 220, 520, 0],
+        "scroll": [15.3, 0, 34, 11981, 9460, 493, 850, 13],
+        "idle": [8, 0, 4, 226, 224, 60, 28, 0]
+      },
+      "candidate": {
+        "open_frame_ms": [219.3],
+        "ready_ms": [137.5],
+        "click_ms": [11.4],
+        "live_lines": [1],
+        "fence_nodes": [31],
+        "focus_transition_ms": [5.5],
+        "focus_max_gap_ms": [14.9],
+        "input_model_ms": [24, 0.3, 0.4, 1.6],
+        "input_frame_ms": [24, 3.8, 6.3, 7.4],
+        "input_model_frame_ms": [24, 5.0, 7.3, 9.5],
+        "wheel_frame_ms": [24, 3.1, 7.5, 7.9],
+        "wheel_move_ms": [23, 17.5, 61.9, 62.9],
+        "wheel_tail_ms": [2, 9.2, 17.3, 17.3],
+        "open": [62.6, 1, 1, 777, 592, 42, 3, 10],
+        "reveal": [18.9, 0, 1, 241, 599, 34, 3, 6],
+        "focus": [14.9, 0, 0, 582, 603, 0, 0, 0],
+        "edit": [9.9, 0, 0, 1246, 1549, 0, 0, 0],
+        "scroll": [15.4, 0, 4, 2923, 1678, 124, 18, 8],
+        "idle": [8.3, 0, 0, 48, 57, 0, 0, 0]
+      }
+    },
+    "1000": {
+      "runs": 1,
+      "reference": {
+        "open_frame_ms": [696.1],
+        "ready_ms": [142.8],
+        "click_ms": [22],
+        "live_lines": [1],
+        "fence_nodes": [31],
+        "focus_transition_ms": [9.9],
+        "focus_max_gap_ms": [214.9],
+        "input_model_ms": [24, 0.5, 0.6, 1.7],
+        "input_frame_ms": [24, 7.3, 11.4, 11.4],
+        "input_model_frame_ms": [24, 9.7, 14.8, 15.2],
+        "wheel_frame_ms": [24, 13.0, 29, 31.7],
+        "wheel_move_ms": [23, 48.9, 65, 66.9],
+        "wheel_tail_ms": [2, 14.6, 17.6, 17.6],
+        "open": [276.5, 5, 12, 13699, 4381, 80, 95, 16],
+        "reveal": [49.7, 0, 6, 7125, 4500, 88, 69, 10],
+        "focus": [214.9, 1, 4, 10853, 4336, 57, 40, 5],
+        "edit": [17.9, 0, 20, 11894, 9077, 260, 424, 0],
+        "scroll": [40.6, 0, 30, 66639, 19648, 713, 1202, 33],
+        "idle": [8.2, 0, 4, 352, 350, 96, 38, 0]
+      },
+      "candidate": {
+        "open_frame_ms": [365.6],
+        "ready_ms": [137.5],
+        "click_ms": [17.4],
+        "live_lines": [1],
+        "fence_nodes": [31],
+        "focus_transition_ms": [8.8],
+        "focus_max_gap_ms": [23.8],
+        "input_model_ms": [24, 0.3, 0.5, 1.8],
+        "input_frame_ms": [24, 5.2, 6.4, 7.8],
+        "input_model_frame_ms": [24, 6.3, 8.7, 9.8],
+        "wheel_frame_ms": [24, 4.2, 25, 33.3],
+        "wheel_move_ms": [23, 40, 75.8, 86.5],
+        "wheel_tail_ms": [2, 17.6, 21, 21],
+        "open": [149.1, 3, 1, 4690, 3426, 45, 5, 13],
+        "reveal": [44.4, 0, 1, 377, 3421, 46, 9, 10],
+        "focus": [23.8, 0, 0, 4209, 3387, 0, 0, 0],
+        "edit": [15.5, 0, 0, 1572, 4811, 0, 0, 0],
+        "scroll": [39.6, 0, 4, 28734, 5854, 206, 44, 22],
+        "idle": [8.1, 0, 0, 46, 60, 0, 0, 0]
+      }
+    },
+    "chapter1": {
+      "runs": 3,
+      "reference": {
+        "open_frame_ms": [1784.9, 1704.6, 1774.3],
+        "ready_ms": [151.5, 149, 155.3],
+        "click_ms": [23, 25.1, 27],
+        "live_lines": [2, 2, 2],
+        "fence_nodes": [41, 41, 41],
+        "focus_transition_ms": [8.3, 9.4, 10.6],
+        "focus_max_gap_ms": [361.4, 346.2, 324.5],
+        "input_model_ms": [72, 0.4, 0.6, 3],
+        "input_frame_ms": [72, 6.4, 8.1, 8.9],
+        "input_model_frame_ms": [72, 9.2, 11.7, 13.5],
+        "wheel_frame_ms": [72, 4.8, 23.6, 31.5],
+        "wheel_move_ms": [68, 20.2, 65.6, 74.6],
+        "wheel_tail_ms": [6, 14.6, 17.8, 17.8],
+        "open": [802.6, 15, 9.3, 13104, 9148.3, 63, 61.7, 9.7],
+        "reveal": [52.4, 2, 6, 8478, 9665, 72, 64.3, 6],
+        "focus": [361.4, 3, 4, 9230, 7537.7, 47, 50.7, 3],
+        "edit": [14.4, 0, 22, 20622.7, 15590.3, 242, 408, 0],
+        "scroll": [35.2, 0, 27.3, 33465.3, 24163.7, 363, 671.3, 9],
+        "idle": [10.2, 0, 4.7, 227, 224.7, 60.7, 23.3, 0]
+      },
+      "candidate": {
+        "open_frame_ms": [1035, 1173.5, 1180],
+        "ready_ms": [150.3, 169.1, 159],
+        "click_ms": [21.3, 24.8, 27.9],
+        "live_lines": [2, 2, 2],
+        "fence_nodes": [41, 41, 41],
+        "focus_transition_ms": [8.9, 10.8, 12.6],
+        "focus_max_gap_ms": [21.2, 28.4, 34.7],
+        "input_model_ms": [72, 0.3, 0.5, 3],
+        "input_frame_ms": [72, 5.2, 7.4, 8.3],
+        "input_model_frame_ms": [72, 6.2, 8.7, 9.5],
+        "wheel_frame_ms": [72, 3.2, 20.4, 23.6],
+        "wheel_move_ms": [70, 18.9, 64.3, 66],
+        "wheel_tail_ms": [6, 17.4, 19.3, 19.3],
+        "open": [759.6, 9, 1, 3919, 5114.3, 40, 1.7, 8],
+        "reveal": [45.3, 0, 1, 1540, 5160, 34, 3, 6],
+        "focus": [34.7, 0, 0, 2733.7, 4870.7, 0, 0, 0],
+        "edit": [14, 0, 0, 1277.7, 6389, 0, 0, 0],
+        "scroll": [29.8, 0, 1, 7927.7, 6036.3, 34, 14, 4],
+        "idle": [8.4, 0, 0, 25.3, 30.3, 0, 0, 0]
+      }
+    },
+    "chapter2": {
+      "runs": 3,
+      "reference": {
+        "open_frame_ms": [3204.4, 2742.4, 2251.2],
+        "ready_ms": [1246.4, 296.7, 326.7],
+        "click_ms": [52.3, 39.7, 45.8],
+        "live_lines": [9, 9, 9],
+        "fence_nodes": [126, 126, 126],
+        "focus_transition_ms": [23, 11.7, 18.1],
+        "focus_max_gap_ms": [653.2, 586, 613.9],
+        "input_model_ms": [72, 0.3, 0.5, 3.5],
+        "input_frame_ms": [72, 17.7, 25.2, 30.9],
+        "input_model_frame_ms": [72, 18.8, 26.5, 30.9],
+        "wheel_frame_ms": [72, 4.6, 17.8, 29],
+        "wheel_move_ms": [69, 19.8, 65.3, 66.3],
+        "wheel_tail_ms": [6, 17.5, 19.1, 19.1],
+        "open": [616.5, 36, 14, 18339.3, 8045.3, 3, 66, 3],
+        "reveal": [208.6, 9, 9.3, 7557.3, 10801.7, 8, 1, 2],
+        "focus": [653.2, 4, 4, 9302, 7848.7, 5, 0, 1],
+        "edit": [45.3, 0, 12, 28981.3, 35842, 12, 0, 0],
+        "scroll": [29.5, 0, 30, 28766.7, 32483.7, 31, 45.3, 1],
+        "idle": [15.2, 0, 4, 533.3, 1032, 4, 0, 0]
+      },
+      "candidate": {
+        "open_frame_ms": [908.3, 1058.5, 1151.8],
+        "ready_ms": [1221.4, 1206.3, 1240],
+        "click_ms": [36.7, 35.6, 33.9],
+        "live_lines": [9, 9, 9],
+        "fence_nodes": [126, 126, 126],
+        "focus_transition_ms": [13.1, 12.6, 12],
+        "focus_max_gap_ms": [33.6, 34.4, 34.1],
+        "input_model_ms": [72, 0.3, 0.6, 2.7],
+        "input_frame_ms": [72, 6.7, 8, 12.2],
+        "input_model_frame_ms": [72, 11.4, 13.5, 20.4],
+        "wheel_frame_ms": [72, 3.2, 7.6, 14.6],
+        "wheel_move_ms": [70, 18.9, 64.2, 65.4],
+        "wheel_tail_ms": [6, 16.1, 19.3, 19.3],
+        "open": [476, 33, 7, 12392, 9744, 0, 3, 0],
+        "reveal": [65.6, 3, 1, 4971.3, 22904.3, 6, 1, 2],
+        "focus": [34.4, 0, 0, 4850, 6010.7, 0, 0, 0],
+        "edit": [24.8, 0, 0, 8513.3, 37977, 0, 0, 0],
+        "scroll": [23.1, 0, 0, 14601.7, 16688.3, 0, 2, 0],
+        "idle": [8.8, 0, 0, 290, 716, 0, 0, 0]
+      }
+    }
+  },
+  "regression": {
+    "run": "20261223T091102Z_3b54d53649",
+    "core": "passed",
+    "ui": "passed",
+    "ui_scripts": {
+      "passed": 115
+    },
+    "additional": {
+      "passed": 32,
+      "not_run": 1
+    },
+    "manual_followup": ["TC-reading-009"],
+    "base": "5346667",
+    "status": "needs_review",
+    "build": "passed",
+    "candidate_unchanged": true,
+    "fence_assertions": 88,
+    "fence_case_ids": ["9bbe470fd08d4e30bd9206fe1278cc48"],
+    "split_case_ids": ["2e99989f72e74b4285ca1dd51c877d94"]
+  },
+  "reading_navigation": {
+    "id": "TC-reading-009",
+    "method": "The runner requires an isolated host and excludes the legacy two-phase test. Ran its original fixture on a private desktop with the same source and target documents across a window restart.",
+    "case": "7c606a23b3c74d68b0b33d5781d146ff",
+    "fixture_sha256": "e7407aa45fbcd2612f3192005e0a4060e541b1008fd856024d0910a7678a6f1a",
+    "result": "passed",
+    "assertions_by_phase": [18, 3]
+  },
+  "extended": {
+    "run": "2026-12-23T09-13-41-660Z_5a373bd2",
+    "method": "Select all remaining additional cases from base 4f66958 that are not in the final regression from 5346667. The two selections cover 83 unique cases. All final receipts use the same asset manifest.",
+    "first_pass": {
+      "passed": 45,
+      "failed": 1,
+      "not_run": 4
+    },
+    "not_run_by_runner": {
+      "TC-terminal-scrollbar-win10-native": "Requires Windows 10 build 19045. The test system was Windows 11 build 26300.",
+      "TC-remote-terminal-native": "No SSH fixture configured.",
+      "TC-remote-workspace-native": "No SSH fixture configured.",
+      "TC-reading-performance-native-001": "Requires an instrumented native comparison. See the separate pair below."
+    },
+    "terminal_scrollback": {
+      "first": "01336b7b45d74bcc8dd43e22b476def1",
+      "reason": "Git Bash shell readiness timed out. The same case passed alone on the same assets.",
+      "retry": "5f64acdef0374e97bdb6f38d716f0b57",
+      "result": "passed"
+    },
+    "combined_after_separate_runs": {
+      "passed": 80,
+      "not_run": 3
+    },
+    "earlier_stages": "Excluded discovery runs in which the candidate changed. A selection-search UI timing check failed once during discovery. Three focused retries and both later full UI runs passed."
+  },
+  "background_comparison": {
+    "case": "TC-reading-performance-native-001",
+    "method": "Isolated Windows Typora 1.14.10, two background Markdown comparisons and a source comparison. Use the same early instrumentation for 20, 100 and 1000 sections with a pinned preview. Each moving phase checks 50 effective scroll steps in each direction. The host-state phase changes body classes 100 times. Callback totals sum instrumented work and may include nested calls. Programmatic scrolling is separate from the trusted wheel measurements.",
+    "limitations": "The reference timed out waiting for the preview during exploratory runs. Only the complete pair is reported here.",
+    "pair": [
+      {
+        "revision": "4f66958",
+        "case": "411bf6233abc4df29ca51945ab651dc7",
+        "status": "passed",
+        "samples": [
+          {
+            "sections": 20,
+            "phase": "main",
+            "movement": {
+              "down": 50,
+              "up": 50,
+              "start": 404,
+              "end": 404
+            },
+            "bounds": 1563,
+            "callback_ms": 105.5
+          },
+          {
+            "sections": 20,
+            "phase": "preview",
+            "movement": {
+              "down": 50,
+              "up": 50,
+              "start": 0,
+              "end": 0
+            },
+            "bounds": 1030,
+            "callback_ms": 82.7
+          },
+          {
+            "sections": 20,
+            "phase": "idle",
+            "movement": null,
+            "bounds": 16,
+            "callback_ms": 5.9
+          },
+          {
+            "sections": 100,
+            "phase": "main",
+            "movement": {
+              "down": 50,
+              "up": 50,
+              "start": 13522.857421875,
+              "end": 13522.857421875
+            },
+            "bounds": 1531,
+            "callback_ms": 116.2
+          },
+          {
+            "sections": 100,
+            "phase": "preview",
+            "movement": {
+              "down": 50,
+              "up": 50,
+              "start": 0,
+              "end": 0
+            },
+            "bounds": 1029,
+            "callback_ms": 75.6
+          },
+          {
+            "sections": 100,
+            "phase": "idle",
+            "movement": null,
+            "bounds": 16,
+            "callback_ms": 4.3
+          },
+          {
+            "sections": 1000,
+            "phase": "main",
+            "movement": {
+              "down": 50,
+              "up": 50,
+              "start": 161114.859375,
+              "end": 161114.859375
+            },
+            "bounds": 1531,
+            "callback_ms": 159.6
+          },
+          {
+            "sections": 1000,
+            "phase": "preview",
+            "movement": {
+              "down": 50,
+              "up": 50,
+              "start": 0,
+              "end": 0
+            },
+            "bounds": 1030,
+            "callback_ms": 90.1
+          },
+          {
+            "sections": 1000,
+            "phase": "idle",
+            "movement": null,
+            "bounds": 16,
+            "callback_ms": 6.7
+          },
+          {
+            "sections": 1000,
+            "phase": "host-state",
+            "movement": null,
+            "bounds": 201415,
+            "callback_ms": 17213.8
+          }
+        ],
+        "fixture": "e71b42994ebca39013e713c06284ff09cdf8c3a3a6e68460f66335fe0a011523",
+        "early": "8cd63a4ebf8c6f4615acc9d87c418868c50a12655de67a729367be9e73ad5f50"
+      },
+      {
+        "revision": "ffcbae7",
+        "case": "16550612b78a48f8a86577133c5fbfae",
+        "status": "passed",
+        "samples": [
+          {
+            "sections": 20,
+            "phase": "main",
+            "movement": {
+              "down": 50,
+              "up": 50,
+              "start": 404,
+              "end": 404
+            },
+            "bounds": 1544,
+            "callback_ms": 103.9
+          },
+          {
+            "sections": 20,
+            "phase": "preview",
+            "movement": {
+              "down": 50,
+              "up": 50,
+              "start": 0,
+              "end": 0
+            },
+            "bounds": 1011,
+            "callback_ms": 72.6
+          },
+          {
+            "sections": 20,
+            "phase": "idle",
+            "movement": null,
+            "bounds": 14,
+            "callback_ms": 4.2
+          },
+          {
+            "sections": 100,
+            "phase": "main",
+            "movement": {
+              "down": 50,
+              "up": 50,
+              "start": 13522.857421875,
+              "end": 13522.857421875
+            },
+            "bounds": 1512,
+            "callback_ms": 100.0
+          },
+          {
+            "sections": 100,
+            "phase": "preview",
+            "movement": {
+              "down": 50,
+              "up": 50,
+              "start": 0,
+              "end": 0
+            },
+            "bounds": 1012,
+            "callback_ms": 73.1
+          },
+          {
+            "sections": 100,
+            "phase": "idle",
+            "movement": null,
+            "bounds": 14,
+            "callback_ms": 4.7
+          },
+          {
+            "sections": 1000,
+            "phase": "main",
+            "movement": {
+              "down": 50,
+              "up": 50,
+              "start": 161114.859375,
+              "end": 161114.859375
+            },
+            "bounds": 1512,
+            "callback_ms": 155.0
+          },
+          {
+            "sections": 1000,
+            "phase": "preview",
+            "movement": {
+              "down": 50,
+              "up": 50,
+              "start": 0,
+              "end": 0
+            },
+            "bounds": 1011,
+            "callback_ms": 85.1
+          },
+          {
+            "sections": 1000,
+            "phase": "idle",
+            "movement": null,
+            "bounds": 14,
+            "callback_ms": 4.8
+          },
+          {
+            "sections": 1000,
+            "phase": "host-state",
+            "movement": null,
+            "bounds": 2178,
+            "callback_ms": 390.3
+          }
+        ],
+        "fixture": "e71b42994ebca39013e713c06284ff09cdf8c3a3a6e68460f66335fe0a011523",
+        "early": "8cd63a4ebf8c6f4615acc9d87c418868c50a12655de67a729367be9e73ad5f50"
+      }
+    ]
+  },
+  "delivery": {
+    "isolated_windows": {
+      "cases": {
+        "lifecycle": "d289ac28a6804ea08d0460fb69981629",
+        "uninstall": "72d71b7c925c476bac9cfa251d818f5e",
+        "parent": "434599fb951146be8f20148cf8657b0e"
+      },
+      "status": "passed",
+      "coverage": "Public install, check, uninstall with backup restore, reinstall and check, detach without a compatible backup, reinstall and check. Retained documents, settings, storage and backups. 65 uninstall assertions including cancellation, failure and rollback. Test payloads cleaned."
+    },
+    "local_windows": {
+      "host": "1.14.18",
+      "before": "2026.12.23.2",
+      "after": "2026.12.23.3",
+      "preflight_before_and_after": "passed, read only",
+      "install_and_check": "passed",
+      "workbench_files": 215,
+      "terminal_files": 24,
+      "theme_files": 5,
+      "matching_startup_entries": 1,
+      "protected_hashes_unchanged": 9,
+      "activation": "Existing windows were not closed. Save work, quit Typora and reopen to load the new assets."
+    },
+    "limits": "No physical keyboard, mouse or display timings, printer or PDF verification. HTML and print HTML were checked for all 1000 identifiers in order. No change to the native delayed creation of a newly revealed editor."
+  }
+}
