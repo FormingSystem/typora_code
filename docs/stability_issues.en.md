@@ -6,6 +6,13 @@
 - BUG-reading-resize. Width changes refreshed visible editors, discarded anchor text and repeatedly measured the entire document. Measure effective width updates for both sidebar and split.
 - BUG-workspace-activity-drag. Repeated hit testing and global styles added work. Duplicate click suppression and moving hit targets could block an independent click after release.
 
+<a id="r07111-verification"></a>
+### R071.11 Initial observations and retries on 2026-12-23
+
+- BUG-reading-resize. One outward drag on the 1000-block document received 90 moves without a width update. The return drag collapsed the sidebar. A reference run also missed an outward drag on long paragraphs. Two retries passed on identical candidate sources and thresholds. Press target and capture loss remain unconfirmed. On recurrence, record the press target, capture state and both rectangles per move.
+- BUG-reading-fence-latency. On input 52 after a theme change the message was posted, but the trusted input count stayed at 51 and the model was unchanged. Two full retries each passed 100 cycles and 902 checks. Keep delivery, trusted input and model updates distinct. Intermittent loss remains a risk.
+- R071.2. The 100,000-file Git test recorded a 531.8 ms maximum and 12.5 ms p95. The retry recorded 351 and 13 ms under the original 500 ms limit. Three reference background runs also timed out before the preview became scrollable. With a trusted click after link selection both builds completed ten scenarios. The [measurement record](../enhancements/tests/evidence/reading_interactions_20261223.json) distinguishes attempts and retries.
+
 2026-12-23 R071.10 [Cross-module response tests](stability_testing.en.md#r07110-performance) identified four gaps.
 
 - BUG-quality-motion. Monaco moves its view lines without scrolling the preview wrapper. Observing the wrapper reported missing motion as zero latency. Sample visible content and reject missing frames, null tails and incomplete workloads.

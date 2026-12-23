@@ -1,0 +1,1497 @@
+{
+  "requirement": "R071.11",
+  "date": "2026-12-23",
+  "builds": {
+    "before": "52d50dbb407f87c05e4166aba2485c53719730ef",
+    "after": "0caaecb43599796b59ebc2b0b10044fd9a80ef96"
+  },
+  "manifests": {
+    "before": "97f90f2354228325d379d44adcb661359cfdf0f289fb9514b7f8e6365f95e9de",
+    "after": "0a71fd82b5a75d2a31d29a1404fbb5a85ba6ef1e9e90ebf805f3861c8bf798f3"
+  },
+  "method": [
+    "Windows 11, isolated Typora host copies, software rendering. Before and after used the same instrumented fixtures. One observed pair per version. Timings vary with load and are not physical display measurements.",
+    "The two local chapter copies were byte-checked against the original files after testing. No content or local paths are published.",
+    "Open frame starts at open_file. Editor and highlight start separately at a programmatic reveal of the middle C++ block after open. Mounted means an attached CodeMirror instance with a line box. Highlight means TextMate mode is set. Timing uses a 20 ms polling interval.",
+    "Trusted HWND inputs measure focus, 24 characters per document, model changes through the next frame, wheel motion and tail in both directions. All eight documents restored the original model through undo.",
+    "Each divider path requests 100 moves at 8 ms spacing in each direction. Each activity path requests 60. Actual OS pacing and event coalescing vary. Sample input timestamps through a width change or observed preview transform. Exclude idle time between paths. Tail includes release, last observed movement and editor refreshes.",
+    "The first 1.14.10 measurement predates the additional first-run dialog suppression in the test profile. 1.14.18 uses the updated profile for both builds."
+  ],
+  "code": {
+    "columns": [
+      "characters",
+      "fences",
+      "initial_editors",
+      "editors_after_reveal",
+      "open_frame_ms",
+      "mounted_ms",
+      "highlight_ms",
+      "input_p95_ms",
+      "wheel_p95_ms",
+      "longest_wheel_tail_ms"
+    ],
+    "before": {
+      "host": "1.14.18",
+      "case": "3d6137d1d5264ce48f65f04ac3c7a98f",
+      "fixture_sha256": "0eae7260ce8cbf6f6a5c308da4a934e823a7052c8ec799cdcb02a555fd5a6257",
+      "checks": 147,
+      "checks_sha256": "529ec26de2d180e796e6995add840264b86f95ef854b4b4f874fd269becdf194",
+      "measurements": {
+        "tall": [
+          45139,
+          1,
+          1,
+          1,
+          1020.6,
+          0.2,
+          0.2,
+          15.8,
+          26.6,
+          45.9
+        ],
+        "1": [
+          43010,
+          1,
+          1,
+          1,
+          183.6,
+          0.2,
+          0.2,
+          16.2,
+          14.2,
+          37.2
+        ],
+        "20": [
+          43010,
+          20,
+          8,
+          9,
+          176,
+          20.5,
+          122.4,
+          15.2,
+          11.3,
+          44.8
+        ],
+        "100": [
+          43010,
+          100,
+          8,
+          11,
+          194,
+          28.6,
+          132.3,
+          15.7,
+          15.5,
+          8.6
+        ],
+        "1000": [
+          43010,
+          1000,
+          8,
+          13,
+          321.1,
+          50.2,
+          151.7,
+          15.6,
+          28.3,
+          22.9
+        ],
+        "deep": [
+          91190,
+          110,
+          1,
+          2,
+          363.3,
+          1034.7,
+          1139,
+          16.3,
+          21.1,
+          5.4
+        ],
+        "chapter1": [
+          43560,
+          163,
+          0,
+          3,
+          498.1,
+          1045.3,
+          1243.4,
+          15.7,
+          13.3,
+          9.4
+        ],
+        "chapter2": [
+          82257,
+          107,
+          5,
+          6,
+          853.9,
+          1061.1,
+          1255.1,
+          15.4,
+          19.5,
+          45.1
+        ]
+      }
+    },
+    "after": {
+      "host": "1.14.18",
+      "case": "2a4ba5d0cf024aaaa8812f6acb01193d",
+      "fixture_sha256": "0eae7260ce8cbf6f6a5c308da4a934e823a7052c8ec799cdcb02a555fd5a6257",
+      "checks": 216,
+      "checks_sha256": "1d8926369eeb678bd2fd592609b2754292c8843411bf8044ccad0dff4c8297b4",
+      "measurements": {
+        "tall": [
+          45139,
+          1,
+          1,
+          1,
+          1008.4,
+          0.1,
+          0.2,
+          16.9,
+          14,
+          7.8
+        ],
+        "1": [
+          43010,
+          1,
+          1,
+          1,
+          253.3,
+          0.1,
+          0.1,
+          15.8,
+          12,
+          7.4
+        ],
+        "20": [
+          43010,
+          20,
+          8,
+          9,
+          179,
+          23,
+          126.6,
+          15.8,
+          12,
+          42.9
+        ],
+        "100": [
+          43010,
+          100,
+          8,
+          11,
+          202.5,
+          34.2,
+          137.9,
+          15.7,
+          33,
+          11.2
+        ],
+        "1000": [
+          43010,
+          1000,
+          8,
+          13,
+          338.1,
+          49.1,
+          142.4,
+          15.3,
+          27,
+          5.5
+        ],
+        "deep": [
+          91190,
+          110,
+          1,
+          2,
+          360.1,
+          90.4,
+          194.5,
+          15,
+          12.5,
+          40
+        ],
+        "chapter1": [
+          43560,
+          163,
+          0,
+          3,
+          470.4,
+          83,
+          303.3,
+          15,
+          11.6,
+          34.9
+        ],
+        "chapter2": [
+          82257,
+          107,
+          5,
+          6,
+          889.5,
+          106,
+          312,
+          15.8,
+          14.3,
+          31.9
+        ]
+      }
+    }
+  },
+  "drags": {
+    "distribution": [
+      "count",
+      "median",
+      "p95",
+      "max"
+    ],
+    "1.14.10": {
+      "before": {
+        "host": "1.14.10",
+        "case": "205fe9e0ae844f1fac1e980c467dd8ed",
+        "fixture_sha256": "5eb0403ffa407821eaea9ede5632ed98bdd2eb22b1127d0a1a5aa4097149cf0a",
+        "checks": 47,
+        "checks_sha256": "17af7f6efbefc054f3cb308786eac4a56dcd24b8786746f3fe1c849cc51d2d94",
+        "measurements": {
+          "short": {
+            "inputs": 186,
+            "input_to_position_ms": [
+              182,
+              12.4,
+              19.8,
+              37.2
+            ],
+            "position_gap_ms": [
+              184,
+              16.7,
+              17.9,
+              36.7
+            ],
+            "frame_gap_ms": [
+              188,
+              16.7,
+              17.7,
+              23.3
+            ],
+            "tail_ms": 25,
+            "cm_refreshes": 0,
+            "icon_rectangles": 0
+          },
+          "paragraphs": {
+            "inputs": 184,
+            "input_to_position_ms": [
+              178,
+              12.0,
+              22.9,
+              36
+            ],
+            "position_gap_ms": [
+              182,
+              16.6,
+              20,
+              36.3
+            ],
+            "frame_gap_ms": [
+              190,
+              16.6,
+              19.3,
+              23.7
+            ],
+            "tail_ms": 25.2,
+            "cm_refreshes": 0,
+            "icon_rectangles": 0
+          },
+          "fences_20": {
+            "inputs": 166,
+            "input_to_position_ms": [
+              163,
+              22.9,
+              31.1,
+              44.8
+            ],
+            "position_gap_ms": [
+              164,
+              18.6,
+              23.5,
+              49.2
+            ],
+            "frame_gap_ms": [
+              168,
+              18.5,
+              23.3,
+              31.5
+            ],
+            "tail_ms": 49.8,
+            "cm_refreshes": 616,
+            "icon_rectangles": 0
+          },
+          "fences_100": {
+            "inputs": 136,
+            "input_to_position_ms": [
+              132,
+              26.8,
+              35.5,
+              50.4
+            ],
+            "position_gap_ms": [
+              134,
+              23.3,
+              29,
+              41
+            ],
+            "frame_gap_ms": [
+              138,
+              23.1,
+              28.5,
+              47.6
+            ],
+            "tail_ms": 67,
+            "cm_refreshes": 492,
+            "icon_rectangles": 0
+          },
+          "fences_1000": {
+            "inputs": 43,
+            "input_to_position_ms": [
+              41,
+              67.6,
+              162,
+              188.8
+            ],
+            "position_gap_ms": [
+              41,
+              77.9,
+              98.3,
+              152.6
+            ],
+            "frame_gap_ms": [
+              41,
+              75.9,
+              122.6,
+              189.1
+            ],
+            "tail_ms": 236,
+            "cm_refreshes": 136,
+            "icon_rectangles": 0
+          },
+          "split_1000": {
+            "inputs": 85,
+            "input_to_position_ms": [
+              83,
+              31,
+              41.2,
+              53.9
+            ],
+            "position_gap_ms": [
+              83,
+              38.1,
+              43.6,
+              52.9
+            ],
+            "frame_gap_ms": [
+              85,
+              38.2,
+              43.7,
+              52.4
+            ],
+            "tail_ms": 94.8,
+            "cm_refreshes": 340,
+            "icon_rectangles": 0
+          },
+          "activity_down": {
+            "inputs": 47,
+            "input_to_position_ms": [
+              45,
+              9.1,
+              15.6,
+              122.2
+            ],
+            "position_gap_ms": [
+              44,
+              16.8,
+              29.8,
+              33.6
+            ],
+            "frame_gap_ms": [
+              49,
+              16.8,
+              29.8,
+              87.9
+            ],
+            "tail_ms": 104.7,
+            "cm_refreshes": 8,
+            "icon_rectangles": 150
+          },
+          "activity_up": {
+            "inputs": 49,
+            "input_to_position_ms": [
+              45,
+              7.9,
+              15.1,
+              155
+            ],
+            "position_gap_ms": [
+              44,
+              16.8,
+              23.7,
+              32.6
+            ],
+            "frame_gap_ms": [
+              50,
+              16.8,
+              27.1,
+              86.3
+            ],
+            "tail_ms": 99.1,
+            "cm_refreshes": 8,
+            "icon_rectangles": 162
+          }
+        }
+      },
+      "after": {
+        "host": "1.14.10",
+        "case": "f302e4580eee41c9a5b0a5d76b4fd1a7",
+        "fixture_sha256": "5eb0403ffa407821eaea9ede5632ed98bdd2eb22b1127d0a1a5aa4097149cf0a",
+        "checks": 67,
+        "checks_sha256": "9eeabbb2fdf3e98472aad48df484cc8f863831269f50b3b21c9071ae7accef14",
+        "measurements": {
+          "short": {
+            "inputs": 186,
+            "input_to_position_ms": [
+              179,
+              12.4,
+              21.7,
+              36.2
+            ],
+            "position_gap_ms": [
+              184,
+              16.6,
+              17.8,
+              37.4
+            ],
+            "frame_gap_ms": [
+              194,
+              16.7,
+              17.6,
+              22.1
+            ],
+            "tail_ms": 24.2,
+            "cm_refreshes": 0,
+            "icon_rectangles": 0
+          },
+          "paragraphs": {
+            "inputs": 185,
+            "input_to_position_ms": [
+              178,
+              13.2,
+              24.2,
+              34.8
+            ],
+            "position_gap_ms": [
+              183,
+              16.7,
+              21.6,
+              36.9
+            ],
+            "frame_gap_ms": [
+              193,
+              16.7,
+              19,
+              25
+            ],
+            "tail_ms": 27.1,
+            "cm_refreshes": 0,
+            "icon_rectangles": 0
+          },
+          "fences_20": {
+            "inputs": 185,
+            "input_to_position_ms": [
+              181,
+              13.1,
+              20.3,
+              33.4
+            ],
+            "position_gap_ms": [
+              183,
+              16.7,
+              17.8,
+              36.8
+            ],
+            "frame_gap_ms": [
+              188,
+              16.7,
+              17.5,
+              27.7
+            ],
+            "tail_ms": 47.6,
+            "cm_refreshes": 8,
+            "icon_rectangles": 0
+          },
+          "fences_100": {
+            "inputs": 187,
+            "input_to_position_ms": [
+              182,
+              14.3,
+              21.6,
+              37.4
+            ],
+            "position_gap_ms": [
+              185,
+              16.7,
+              18,
+              37.7
+            ],
+            "frame_gap_ms": [
+              190,
+              16.7,
+              17.5,
+              34.9
+            ],
+            "tail_ms": 55.6,
+            "cm_refreshes": 8,
+            "icon_rectangles": 0
+          },
+          "fences_1000": {
+            "inputs": 108,
+            "input_to_position_ms": [
+              106,
+              20.5,
+              29.1,
+              130.9
+            ],
+            "position_gap_ms": [
+              106,
+              27.7,
+              33.2,
+              127.4
+            ],
+            "frame_gap_ms": [
+              106,
+              27.7,
+              33.7,
+              136.9
+            ],
+            "tail_ms": 182.5,
+            "cm_refreshes": 8,
+            "icon_rectangles": 0
+          },
+          "split_1000": {
+            "inputs": 167,
+            "input_to_position_ms": [
+              164,
+              11.0,
+              18,
+              30.5
+            ],
+            "position_gap_ms": [
+              165,
+              18.1,
+              23.3,
+              34.3
+            ],
+            "frame_gap_ms": [
+              168,
+              18.1,
+              22.4,
+              26.5
+            ],
+            "tail_ms": 64.6,
+            "cm_refreshes": 8,
+            "icon_rectangles": 0
+          },
+          "activity_down": {
+            "inputs": 52,
+            "input_to_position_ms": [
+              50,
+              7.6,
+              14.6,
+              48.6
+            ],
+            "position_gap_ms": [
+              49,
+              16.7,
+              30.2,
+              33.2
+            ],
+            "frame_gap_ms": [
+              54,
+              16.6,
+              17.7,
+              20.9
+            ],
+            "tail_ms": 5.3,
+            "cm_refreshes": 0,
+            "icon_rectangles": 20
+          },
+          "activity_up": {
+            "inputs": 55,
+            "input_to_position_ms": [
+              51,
+              7.8,
+              15.6,
+              77.5
+            ],
+            "position_gap_ms": [
+              50,
+              16.6,
+              17.6,
+              34.3
+            ],
+            "frame_gap_ms": [
+              57,
+              16.4,
+              17.6,
+              18.4
+            ],
+            "tail_ms": 16.1,
+            "cm_refreshes": 0,
+            "icon_rectangles": 20
+          }
+        }
+      }
+    },
+    "1.14.18": {
+      "before": {
+        "host": "1.14.18",
+        "case": "65f3ee8e7f784c28b7b32d24c7456cd7",
+        "fixture_sha256": "5eb0403ffa407821eaea9ede5632ed98bdd2eb22b1127d0a1a5aa4097149cf0a",
+        "checks": 47,
+        "checks_sha256": "d9b3446838d88df1524b08d28ae6b29237cfad5e881d4137e2117f53ef4ece7e",
+        "measurements": {
+          "short": {
+            "inputs": 186,
+            "input_to_position_ms": [
+              179,
+              12.9,
+              20.2,
+              36.4
+            ],
+            "position_gap_ms": [
+              184,
+              16.7,
+              17.9,
+              37
+            ],
+            "frame_gap_ms": [
+              192,
+              16.7,
+              17.7,
+              21.5
+            ],
+            "tail_ms": 28.1,
+            "cm_refreshes": 0,
+            "icon_rectangles": 0
+          },
+          "paragraphs": {
+            "inputs": 185,
+            "input_to_position_ms": [
+              178,
+              12.4,
+              21.3,
+              40.7
+            ],
+            "position_gap_ms": [
+              183,
+              16.8,
+              19.8,
+              38.9
+            ],
+            "frame_gap_ms": [
+              190,
+              16.7,
+              18.2,
+              22.9
+            ],
+            "tail_ms": 32,
+            "cm_refreshes": 0,
+            "icon_rectangles": 0
+          },
+          "fences_20": {
+            "inputs": 150,
+            "input_to_position_ms": [
+              145,
+              24,
+              32.6,
+              49.5
+            ],
+            "position_gap_ms": [
+              148,
+              20.6,
+              27.7,
+              49.7
+            ],
+            "frame_gap_ms": [
+              152,
+              20.6,
+              26.3,
+              35.2
+            ],
+            "tail_ms": 58.7,
+            "cm_refreshes": 665,
+            "icon_rectangles": 0
+          },
+          "fences_100": {
+            "inputs": 128,
+            "input_to_position_ms": [
+              126,
+              28.3,
+              38.2,
+              56.6
+            ],
+            "position_gap_ms": [
+              126,
+              25.6,
+              32.2,
+              39.5
+            ],
+            "frame_gap_ms": [
+              128,
+              25.5,
+              31.9,
+              47.9
+            ],
+            "tail_ms": 75.2,
+            "cm_refreshes": 550,
+            "icon_rectangles": 0
+          },
+          "fences_1000": {
+            "inputs": 42,
+            "input_to_position_ms": [
+              40,
+              74.6,
+              159.2,
+              190.5
+            ],
+            "position_gap_ms": [
+              40,
+              83.2,
+              129.2,
+              155.2
+            ],
+            "frame_gap_ms": [
+              40,
+              82.8,
+              104.8,
+              186.5
+            ],
+            "tail_ms": 235.8,
+            "cm_refreshes": 165,
+            "icon_rectangles": 0
+          },
+          "split_1000": {
+            "inputs": 77,
+            "input_to_position_ms": [
+              75,
+              35.5,
+              46.2,
+              54.1
+            ],
+            "position_gap_ms": [
+              75,
+              42,
+              48.7,
+              50.1
+            ],
+            "frame_gap_ms": [
+              76,
+              41.9,
+              48.1,
+              51.1
+            ],
+            "tail_ms": 81.8,
+            "cm_refreshes": 385,
+            "icon_rectangles": 0
+          },
+          "activity_down": {
+            "inputs": 47,
+            "input_to_position_ms": [
+              44,
+              8.5,
+              15.4,
+              131.9
+            ],
+            "position_gap_ms": [
+              43,
+              16.9,
+              31.6,
+              32.9
+            ],
+            "frame_gap_ms": [
+              49,
+              16.6,
+              32.2,
+              85.5
+            ],
+            "tail_ms": 105.3,
+            "cm_refreshes": 10,
+            "icon_rectangles": 147
+          },
+          "activity_up": {
+            "inputs": 49,
+            "input_to_position_ms": [
+              46,
+              7.7,
+              16,
+              117.5
+            ],
+            "position_gap_ms": [
+              45,
+              16.7,
+              33,
+              38.3
+            ],
+            "frame_gap_ms": [
+              51,
+              16.6,
+              27.2,
+              81.7
+            ],
+            "tail_ms": 104.7,
+            "cm_refreshes": 10,
+            "icon_rectangles": 165
+          }
+        }
+      },
+      "after": {
+        "host": "1.14.18",
+        "case": "1715fb7b83b5454e82ea59224b0e3ef7",
+        "fixture_sha256": "5eb0403ffa407821eaea9ede5632ed98bdd2eb22b1127d0a1a5aa4097149cf0a",
+        "checks": 67,
+        "checks_sha256": "6dfba0de2fa1b844e8521017713abc7c34345243f79e86401bca81e6bc31159d",
+        "measurements": {
+          "short": {
+            "inputs": 185,
+            "input_to_position_ms": [
+              179,
+              12.1,
+              21.1,
+              35.7
+            ],
+            "position_gap_ms": [
+              183,
+              16.7,
+              17.8,
+              36.6
+            ],
+            "frame_gap_ms": [
+              191,
+              16.7,
+              17.7,
+              22.8
+            ],
+            "tail_ms": 30.3,
+            "cm_refreshes": 0,
+            "icon_rectangles": 0
+          },
+          "paragraphs": {
+            "inputs": 180,
+            "input_to_position_ms": [
+              172,
+              13.9,
+              28.8,
+              34.7
+            ],
+            "position_gap_ms": [
+              178,
+              16.7,
+              30.4,
+              37.9
+            ],
+            "frame_gap_ms": [
+              189,
+              16.7,
+              20,
+              30.1
+            ],
+            "tail_ms": 25.7,
+            "cm_refreshes": 0,
+            "icon_rectangles": 0
+          },
+          "fences_20": {
+            "inputs": 184,
+            "input_to_position_ms": [
+              178,
+              13.0,
+              21.6,
+              35.4
+            ],
+            "position_gap_ms": [
+              182,
+              16.7,
+              19.3,
+              37.5
+            ],
+            "frame_gap_ms": [
+              187,
+              16.6,
+              18.1,
+              25.8
+            ],
+            "tail_ms": 60.6,
+            "cm_refreshes": 10,
+            "icon_rectangles": 0
+          },
+          "fences_100": {
+            "inputs": 186,
+            "input_to_position_ms": [
+              181,
+              13.3,
+              21.6,
+              42.2
+            ],
+            "position_gap_ms": [
+              184,
+              16.6,
+              18.5,
+              50.8
+            ],
+            "frame_gap_ms": [
+              191,
+              16.7,
+              17.5,
+              33
+            ],
+            "tail_ms": 69.5,
+            "cm_refreshes": 15,
+            "icon_rectangles": 0
+          },
+          "fences_1000": {
+            "inputs": 107,
+            "input_to_position_ms": [
+              105,
+              20.2,
+              29.9,
+              124.4
+            ],
+            "position_gap_ms": [
+              105,
+              28.1,
+              35.1,
+              130.8
+            ],
+            "frame_gap_ms": [
+              105,
+              28.2,
+              34.6,
+              139.8
+            ],
+            "tail_ms": 190.6,
+            "cm_refreshes": 10,
+            "icon_rectangles": 0
+          },
+          "split_1000": {
+            "inputs": 166,
+            "input_to_position_ms": [
+              162,
+              11.4,
+              19.1,
+              35.7
+            ],
+            "position_gap_ms": [
+              164,
+              18.2,
+              23.9,
+              35.6
+            ],
+            "frame_gap_ms": [
+              168,
+              18.1,
+              22.9,
+              28.9
+            ],
+            "tail_ms": 77.2,
+            "cm_refreshes": 10,
+            "icon_rectangles": 0
+          },
+          "activity_down": {
+            "inputs": 52,
+            "input_to_position_ms": [
+              50,
+              8.0,
+              14.6,
+              46.2
+            ],
+            "position_gap_ms": [
+              49,
+              16.7,
+              18.5,
+              32.5
+            ],
+            "frame_gap_ms": [
+              53,
+              16.7,
+              17.6,
+              18.5
+            ],
+            "tail_ms": 9.2,
+            "cm_refreshes": 0,
+            "icon_rectangles": 20
+          },
+          "activity_up": {
+            "inputs": 54,
+            "input_to_position_ms": [
+              51,
+              8.1,
+              15.9,
+              65
+            ],
+            "position_gap_ms": [
+              50,
+              16.7,
+              17.6,
+              33.4
+            ],
+            "frame_gap_ms": [
+              56,
+              16.7,
+              17.6,
+              18.8
+            ],
+            "tail_ms": 17.5,
+            "cm_refreshes": 0,
+            "icon_rectangles": 20
+          }
+        }
+      }
+    }
+  },
+  "activity_probe": {
+    "method": "Isolated Electron source probe on a dense page. Counters before release cover hit tests, activity rectangles including test positioning, root style writes, effect writes and transforms. The next independent click was sent after 215 ms. The UI regression also tests a click after 25 ms.",
+    "before": {
+      "moves": 93,
+      "points": 93,
+      "rects": 308,
+      "root": 4,
+      "effects": 90,
+      "preview": 90,
+      "next_click_count": 0
+    },
+    "after": {
+      "moves": 93,
+      "points": 0,
+      "rects": 20,
+      "root": 0,
+      "effects": 3,
+      "preview": 90,
+      "next_click_count": 1
+    }
+  },
+  "limitations": [
+    "The full document open still includes parsing and initial layout. A jump to unloaded code improves independently of cold file open.",
+    "Publishing the final root width preference still triggers one inherited style recalculation. Release and steady-state pointer timing are separate. The tested path does not eliminate every long frame."
+  ],
+  "file_tree": {
+    "method": "Separate private 1.14.18 Explorer probe. Open a generated 3002-line C++ model via the file tree with 200 sibling files. Compare 180 px drags and returns over code, short Markdown, 100 and 1000 fences, and the split. Check model identity, source text, width change and restore. Measure distinct ResizeObserver width changes in each direction.",
+    "before": {
+      "case": "ad2d2fdf68644db3aec8226f6c650e12",
+      "fixture_sha256": "8c1716373d045c09d093cfd97f3a3eb2effba4ae5ecf1dc043b3706d0d85858c",
+      "measurements": [
+        {
+          "view": "cpp",
+          "dx": 180,
+          "moves": 89,
+          "gap_ms": [
+            88,
+            17.0,
+            22.1,
+            45.7
+          ]
+        },
+        {
+          "view": "cpp",
+          "dx": -180,
+          "moves": 90,
+          "gap_ms": [
+            89,
+            17.3,
+            22.7,
+            38.4
+          ]
+        },
+        {
+          "view": "md0",
+          "dx": 180,
+          "moves": 94,
+          "gap_ms": [
+            93,
+            16.7,
+            19.5,
+            41
+          ]
+        },
+        {
+          "view": "md0",
+          "dx": -180,
+          "moves": 90,
+          "gap_ms": [
+            89,
+            16.7,
+            18.8,
+            41.6
+          ]
+        },
+        {
+          "view": "md100",
+          "dx": 180,
+          "moves": 67,
+          "gap_ms": [
+            66,
+            23.0,
+            27.7,
+            40.8
+          ]
+        },
+        {
+          "view": "md100",
+          "dx": -180,
+          "moves": 70,
+          "gap_ms": [
+            69,
+            22.6,
+            25,
+            42.1
+          ]
+        },
+        {
+          "view": "md1000",
+          "dx": 180,
+          "moves": 36,
+          "gap_ms": [
+            35,
+            43.5,
+            62.9,
+            115.7
+          ]
+        },
+        {
+          "view": "md1000",
+          "dx": -180,
+          "moves": 38,
+          "gap_ms": [
+            37,
+            42.8,
+            51.9,
+            112.6
+          ]
+        },
+        {
+          "view": "split",
+          "dx": 180,
+          "moves": 42,
+          "gap_ms": [
+            41,
+            38.7,
+            43.5,
+            55.2
+          ]
+        },
+        {
+          "view": "split",
+          "dx": -180,
+          "moves": 43,
+          "gap_ms": [
+            42,
+            38.0,
+            44.9,
+            52.9
+          ]
+        }
+      ]
+    },
+    "after": {
+      "case": "ff665a8c96e44b928a619e73f635a4a4",
+      "fixture_sha256": "8c1716373d045c09d093cfd97f3a3eb2effba4ae5ecf1dc043b3706d0d85858c",
+      "measurements": [
+        {
+          "view": "cpp",
+          "dx": 180,
+          "moves": 94,
+          "gap_ms": [
+            93,
+            16.9,
+            20.3,
+            31.1
+          ]
+        },
+        {
+          "view": "cpp",
+          "dx": -180,
+          "moves": 93,
+          "gap_ms": [
+            92,
+            16.9,
+            22.3,
+            32.5
+          ]
+        },
+        {
+          "view": "md0",
+          "dx": 180,
+          "moves": 93,
+          "gap_ms": [
+            92,
+            16.7,
+            17.7,
+            35.5
+          ]
+        },
+        {
+          "view": "md0",
+          "dx": -180,
+          "moves": 91,
+          "gap_ms": [
+            90,
+            16.7,
+            17.7,
+            37.6
+          ]
+        },
+        {
+          "view": "md100",
+          "dx": 180,
+          "moves": 92,
+          "gap_ms": [
+            91,
+            16.7,
+            17.8,
+            37.6
+          ]
+        },
+        {
+          "view": "md100",
+          "dx": -180,
+          "moves": 93,
+          "gap_ms": [
+            92,
+            16.6,
+            20.7,
+            53.5
+          ]
+        },
+        {
+          "view": "md1000",
+          "dx": 180,
+          "moves": 69,
+          "gap_ms": [
+            68,
+            22.8,
+            29,
+            95
+          ]
+        },
+        {
+          "view": "md1000",
+          "dx": -180,
+          "moves": 67,
+          "gap_ms": [
+            66,
+            22.6,
+            29.2,
+            106.4
+          ]
+        },
+        {
+          "view": "split",
+          "dx": 180,
+          "moves": 74,
+          "gap_ms": [
+            73,
+            20.8,
+            25.7,
+            30.5
+          ]
+        },
+        {
+          "view": "split",
+          "dx": -180,
+          "moves": 76,
+          "gap_ms": [
+            75,
+            20.5,
+            26.4,
+            28.6
+          ]
+        }
+      ]
+    }
+  },
+  "background": {
+    "method": "TC-reading-performance-native-001. Background Git reviews, selected link, pinned preview, 20/100/1000 sections, main, preview, idle and host-state paths. Both runs sent a trusted click after the document appeared and enforced the layout budget. Three earlier baseline attempts timed out waiting for a scrollable preview before collecting any samples. Candidate also passed with selection alone. The unsuccessful attempts do not establish a latency difference.",
+    "before": {
+      "case": "338a39cae1ea45fa9daf195ad79abe34",
+      "checks_sha256": "cae7cb40c1d414a8d3d4af51d263706faa5fb046430d2607a03659b2dd0398d6",
+      "scenarios": 10,
+      "visible_geometry_reads": [
+        1512,
+        1004,
+        1512,
+        997,
+        1512,
+        976
+      ]
+    },
+    "after": {
+      "case": "a5515654d82d426495fd661734e79ed9",
+      "checks_sha256": "cae8d04997cdaf1ac0796ffbb2a150e31d303c409bbe262209cf9f488427edea",
+      "scenarios": 10,
+      "visible_geometry_reads": [
+        1648,
+        990,
+        1512,
+        997,
+        1512,
+        1011
+      ]
+    }
+  },
+  "regression": {
+    "run": "regression_20261223T124129Z_4e4d3e550a",
+    "status": "needs_review",
+    "candidate_unchanged": true,
+    "planned": 237,
+    "build": "passed",
+    "core": "passed",
+    "ui_passed": 115,
+    "additional_runs": [
+      {
+        "run_id": "2026-12-23T13-08-32-822Z_55c053ff",
+        "status": "incomplete",
+        "results": {
+          "passed": 48,
+          "not_run": 4,
+          "failed": 3
+        },
+        "validated_profiles": [
+          "TC-git-responsive-native-071",
+          "TC-code-wheel-native",
+          "TC-fence-response-native-001",
+          "TC-search-preview-native-001",
+          "TC-explorer-stable-native",
+          "TC-reading-math-stability-native"
+        ]
+      },
+      {
+        "run_id": "2026-12-23T13-22-06-179Z_1b779c77",
+        "status": "passed",
+        "results": {
+          "passed": 2
+        },
+        "validated_profiles": [
+          "TC-sidebar-resize-native-001",
+          "TC-code-edit-stability-native-001"
+        ],
+        "retries": {
+          "TC-sidebar-resize-native-001": {
+            "case": "6b5fdb3909e744a0be460a1a2519a045",
+            "status": "passed",
+            "checks": 67,
+            "fences_1000": {
+              "inputs": 99,
+              "p95_ms": 44.9,
+              "max_gap_ms": 143.7,
+              "tail_ms": 202.7
+            },
+            "split_1000": {
+              "inputs": 151,
+              "p95_ms": 19.4,
+              "max_gap_ms": 31.8,
+              "tail_ms": 86.6
+            }
+          },
+          "TC-code-edit-stability-native-001": {
+            "case": "1a344c0389b0479196458658169e962d",
+            "status": "passed",
+            "checks": 902,
+            "cycles": 100,
+            "trusted_inputs": 100,
+            "trusted_saves": 50
+          }
+        }
+      },
+      {
+        "run_id": "2026-12-23T13-24-39-078Z_e3ce561b",
+        "status": "passed",
+        "results": {
+          "passed": 3
+        },
+        "validated_profiles": [
+          "TC-git-scale-native-001",
+          "TC-sidebar-resize-native-001",
+          "TC-code-edit-stability-native-001"
+        ],
+        "retries": {
+          "TC-git-scale-native-001": {
+            "case": "7038ee32140648a485459d57f6da7b7b",
+            "status": "passed",
+            "checks": 73,
+            "p95_ms": 13,
+            "max_ms": 351
+          },
+          "TC-sidebar-resize-native-001": {
+            "case": "28be6b3496394ab9810415c50c83154a",
+            "status": "passed",
+            "checks": 67,
+            "fences_1000": {
+              "inputs": 103,
+              "p95_ms": 42,
+              "max_gap_ms": 145.6,
+              "tail_ms": 205.1
+            },
+            "split_1000": {
+              "inputs": 167,
+              "p95_ms": 19.7,
+              "max_gap_ms": 26.5,
+              "tail_ms": 77.1
+            }
+          },
+          "TC-code-edit-stability-native-001": {
+            "case": "7f98c06ce56240859b6094e5cd9499de",
+            "status": "passed",
+            "checks": 902,
+            "cycles": 100,
+            "trusted_inputs": 100,
+            "trusted_saves": 50
+          }
+        }
+      }
+    ],
+    "observations": [
+      "Initial core verification caught two outdated workspace core source hashes. Only the local manifest entries were corrected. The complete run above started from a new build with the same distribution digest.",
+      "Git scale on 100,000 untracked files had an isolated 531.8 ms peak against the 500 ms limit. P95 was 12.5 ms. Serial retry passed. This does not establish a cause or remove the existing peak risk.",
+      "In the first full run, the outward divider leg received 90 moves without a content width update. At zero-based edit cycle 51 the input count remained 51. Both tests passed twice on unchanged sources. The cause of these intermittent results is unresolved.",
+      "The reading performance comparison required a separate instrumented pair, under background. Windows 10 build 19045 and a dedicated SSH target were unavailable."
+    ],
+    "not_exercised": [
+      "TC-terminal-scrollbar-win10-native",
+      "TC-remote-terminal-native",
+      "TC-remote-workspace-native"
+    ]
+  },
+  "delivery": {
+    "isolated_windows": {
+      "cases": {
+        "lifecycle": "483f422400c041cab01e11c820767c2a",
+        "uninstall": "45d7890f611c47c39270502ee0039182",
+        "parent": "0dbebdcd5585493eb23cf90602d6dd77"
+      },
+      "status": "passed",
+      "coverage": "Public install, check, uninstall with backup restore, reinstall and check, detach without a compatible backup, reinstall and check. Retained documents, settings, storage and backups. 65 uninstall assertions including cancellation, failure and rollback. Test payloads cleaned."
+    },
+    "local_windows": {
+      "host": "1.14.18",
+      "before": "2026.12.23.4",
+      "after": "2026.12.23.5",
+      "preflight_before_and_after": "passed, read only",
+      "install_and_check": "passed",
+      "workbench_files": 215,
+      "terminal_files": 24,
+      "theme_files": 5,
+      "matching_startup_entries": 1,
+      "protected_hashes_unchanged": 9,
+      "activation": "Existing windows were not closed. Save work, quit Typora and reopen to load the new assets."
+    },
+    "limits": "No physical keyboard, mouse or display timings, printer or PDF verification. HTML and print HTML retained all 1000 identifiers in order. Manual restart is required."
+  }
+}
