@@ -1,4 +1,5 @@
 import {observe_content_zoom} from './workspace_content_zoom';
+import {observe_workspace_theme} from './workspace_theme';
 export function reading_vector_font(element:Element){const style=getComputedStyle(element);return parseFloat(style.getPropertyValue('--reading-diagram-font-size'))||parseFloat(style.fontSize)||16;}
 
 /** Measure rendered labels, including SVG transforms and Mermaid HTML labels. */
@@ -20,18 +21,51 @@ export function readable_svg_width(svg:SVGSVGElement,font:number):number|undefin
 /** Only derived diagram nodes are changed; authored Markdown and host renderer stay owned. */
 export function bind_reading_vector_size(root:HTMLElement){
  let frame=0,disposed=false;
- const update=()=>{frame=0;if(disposed)return;const font=reading_vector_font(root);
-  for(const svg of root.querySelectorAll<SVGSVGElement>('.md-diagram-panel-preview svg,.lookup-diagram svg,:scope.lookup-diagram > svg')){
-   if(svg.ownerSVGElement)continue;const width=readable_svg_width(svg,font);if(!width)continue;
-   const value=width.toFixed(3)+'px';if(svg.style.width!==value)svg.style.width=value;
-   svg.style.maxWidth='100%';svg.style.height='auto';
+ const selector='.md-diagram-panel-preview svg,.lookup-diagram svg,:scope.lookup-diagram > svg';
+ let diagrams:SVGSVGElement[]|undefined;
+ const update=()=>{
+  frame=0;if(disposed)return;
+  // Observe changes within rendered diagrams, excluding the sizing writes below.
+  labels.disconnect();
+  diagrams??=[...root.querySelectorAll<SVGSVGElement>(selector)].filter(svg=>!svg.ownerSVGElement);
+  if(!diagrams.length)return;
+  const font=reading_vector_font(root);
+  for(const svg of diagrams){
+   if(!root.contains(svg))continue;
+   const width=readable_svg_width(svg,font);
+   if(width){
+    const value=width.toFixed(3)+'px';if(svg.style.width!==value)svg.style.width=value;
+    if(svg.style.maxWidth!=='100%')svg.style.maxWidth='100%';
+    if(svg.style.height!=='auto')svg.style.height='auto';
+   }
+   labels.observe(svg,{subtree:true,childList:true,characterData:true,attributes:true,
+    attributeFilter:['class','style','font-size','transform','width','height','viewBox','display','visibility']});
   }
  };
  const schedule=()=>{if(!disposed&&!frame)frame=requestAnimationFrame(update);};
- const release=observe_content_zoom(schedule);
- const observer=new MutationObserver(schedule);observer.observe(root,{childList:true,subtree:true});
- const resize=new ResizeObserver(schedule);resize.observe(root);schedule();
- return {update:schedule,dispose(){disposed=true;release();cancelAnimationFrame(frame);observer.disconnect();resize.disconnect();}};
+ const release=observe_content_zoom(schedule),theme=observe_workspace_theme(schedule);
+ const labels=new MutationObserver(schedule);
+ // Keep discovery separate from measurement: ordinary edits can change the
+ // document's height without changing the set of rendered diagrams.
+ const observer=new MutationObserver(records=>{
+  if(!diagrams||disposed)return;
+  for(const record of records){
+   if(record.type==='attributes'&&record.target instanceof Element){
+    const previous=record.oldValue?.split(/\s+/u),current=record.target.classList;
+    if(['md-diagram-panel-preview','lookup-diagram'].some(name=>!!previous?.includes(name)!==current.contains(name))){
+     diagrams=undefined;schedule();return;
+    }
+   }
+   for(const nodes of [record.addedNodes,record.removedNodes])for(const node of nodes){
+    if(node instanceof Element&&(node instanceof SVGSVGElement||(node.childElementCount&&node.querySelector('svg')))){
+     diagrams=undefined;schedule();return;
+    }
+   }
+  }
+ });
+ observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
+ const resize=new ResizeObserver(()=>{if(diagrams?.length)schedule();});resize.observe(root);schedule();
+ return {update:schedule,dispose(){disposed=true;diagrams=undefined;release();theme();cancelAnimationFrame(frame);observer.disconnect();labels.disconnect();resize.disconnect();}};
 }
 
 /** Decode local vector metadata without executing author code or loading external resources. */

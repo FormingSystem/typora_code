@@ -6,7 +6,7 @@ let win;const pause=ms=>new Promise(r=>setTimeout(r,ms)),read=s=>win.webContents
 app.whenReady().then(async()=>{
  win=new BrowserWindow({show:false,width:1000,height:800,webPreferences:{contextIsolation:false,offscreen:true,backgroundThrottling:false}});
  const html=path.join(evidence,'fixture.html');fs.writeFileSync(html,'<!doctype html><meta charset="utf-8"><style>body{margin:0}content{display:block;height:500px;overflow:auto}#write{font:18px/1.5 sans-serif;width:800px;margin:0}p{margin:12px 0}</style><content><article id="write"></article></content>');await win.loadFile(html);
- const bundle=await build({stdin:{contents:'export * from "./src/workspace_theme";export * from "./src/reading_blocks";export * from "./src/reading_reflow";export * from "./src/reading_positions";export * from "./src/workspace_markdown_theme";',resolveDir:path.join(__dirname,'..')},bundle:true,format:'iife',globalName:'qa',write:false});await read(bundle.outputFiles[0].text);
+ const bundle=await build({stdin:{contents:'export * from "./src/workspace_theme";export * from "./src/reading_blocks";export * from "./src/reading_reflow";export * from "./src/reading_positions";export * from "./src/workspace_markdown_theme";export * from "./src/reading_font_zoom";export * from "./src/workspace_content_zoom";',resolveDir:path.join(__dirname,'..')},bundle:true,format:'iife',globalName:'qa',write:false});await read(bundle.outputFiles[0].text);
  await read(`window.root=document.querySelector('#write');window.scroller=document.querySelector('content');window.binding=qa.bind_reading_reflow(scroller,root);window.bounds=0;window.original=Element.prototype.getBoundingClientRect;Element.prototype.getBoundingClientRect=function(){bounds++;return original.call(this)};window.reference=()=>{const top=original.call(scroller).top,blocks=[...root.children].filter(n=>original.call(n).height>0&&!n.matches('script,style,button'));return blocks.find(n=>original.call(n).bottom>top+16)||blocks.at(-1)};void 0;`);
  for(const count of [20,100,1000]){
   await read(`root.innerHTML=Array.from({length:${count}},(_,i)=>'<p id="p'+i+'">Paragraph '+i+' '+('long 中文 paragraph '.repeat(20))+'</p>').join('');scroller.scrollTop=scroller.scrollHeight-1600`);await pause(80);
@@ -117,5 +117,120 @@ app.whenReady().then(async()=>{
  await check('settled.length===2','releasing the last owner cancels pending layout work');
  await read('stop1();stop2();window.before=calls;document.body.classList.toggle("irrelevant");scroller.scrollTop=50');await pause(80);
  await check('calls===before','销毁不保留主题回调');
+ const delivery=await read(`(async()=>{
+   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve)),events=[];
+   let cancel,late;
+   const close=qa.observe_workspace_theme(()=>events.push('reader'));
+   const palette=qa.observe_workspace_theme(()=>{
+     events.push('palette');
+     if(cancel){cancel();late=qa.observe_workspace_theme(()=>events.push('late'));}
+   },'palette');
+   await next();
+   cancel=qa.observe_workspace_theme(()=>events.push('cancelled'));
+   const preview=qa.observe_workspace_theme(()=>events.push('preview'));
+   document.body.classList.toggle('changed-theme');
+   await next();const batch=events.slice();await next();
+   close();palette();preview();late();
+   return {batch,events};
+ })()`);
+ assert.deepEqual(delivery.batch,['palette','reader','palette','reader','preview']);
+ assert.deepEqual(delivery.events,[...delivery.batch,'late']);
+ checks.push('theme changes deliver palette first and honor cancellation and nested registration');
+ const edits=await read(`(async()=>{
+   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+   root.innerHTML=Array.from({length:1000},(_,i)=>'<h2>Heading '+i+'</h2><pre class="md-fences"><div class="CodeMirror"><span>code</span></div></pre>').join('');
+   window.readers=qa.bind_workspace_reading_reflow();
+   await next();await next();await next();
+   const editor=root.querySelector('.CodeMirror');
+   const query=document.querySelectorAll,select=root.querySelectorAll,style=window.getComputedStyle;
+   let scans=0,vectors=0,styles=0;
+   document.querySelectorAll=function(s){if(s.includes('#write')||s.includes('typora-source'))scans++;return query.call(this,s);};
+   root.querySelectorAll=function(s){if(s.includes('svg'))vectors++;return select.call(this,s);};
+   window.getComputedStyle=function(e,p){if(e===scroller)styles++;return style(e,p);};
+   try{
+     for(let i=0;i<24;i++){
+       const token=editor.firstChild.cloneNode();
+       token.textContent='code '+i;
+       editor.replaceChildren(token);await next();
+     }
+     await next();await next();
+     return {scans,vectors,styles};
+   }finally{
+     delete document.querySelectorAll;delete root.querySelectorAll;window.getComputedStyle=style;
+   }
+ })()`);
+ console.log(JSON.stringify({edits}));
+ assert.deepEqual(edits,{scans:0,vectors:0,styles:0});
+ checks.push('24 token replacements in 1000 fences avoid root and vector discovery and scroll parent measurements');
+ const owners=await read(`(async()=>{
+   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve)),events=[];
+   const pane=document.createElement('section'),other=pane.cloneNode(),wrap=document.createElement('div');
+   const reader=document.createElement('article'),active=node=>!!qa.reading_base_font(node);
+   for(const [i,host] of [pane,other].entries()){
+     host.style.cssText='height:100px;overflow:auto';
+     document.body.append(host);
+     for(const op of ['addEventListener','removeEventListener']){
+       host[op]=function(type,...args){
+         if(type==='scroll')events.push(op+':'+i);
+         return EventTarget.prototype[op].call(this,type,...args);
+       };
+     }
+   }
+   pane.append(wrap);wrap.append(reader);await next();await next();
+   reader.className='typ-markdown-preview';await next();await next();
+   const attached=active(reader);
+   other.append(wrap);await next();await next();
+   const moved=active(reader);
+   wrap.className='workspace-lookup-preview';await next();await next();
+   const excluded=!active(reader);
+   wrap.className='';await next();await next();
+   const restored=active(reader);
+   other.remove();pane.remove();await next();await next();
+   return {attached,moved,excluded,restored,detached:!active(reader),events};
+ })()`);
+ assert.deepEqual(owners,{attached:true,moved:true,excluded:true,restored:true,detached:true,events:[
+   'addEventListener:0','removeEventListener:0','addEventListener:1','removeEventListener:1','addEventListener:1','removeEventListener:1']});
+ checks.push('late preview identity, scroll parent replacement, exclusion and removal release each owner once');
+ const source=await read(`(async()=>{
+   const settle=async()=>{for(let i=0;i<3;i++)await new Promise(resolve=>requestAnimationFrame(resolve));};
+   const pane=document.createElement('div'),wrapper=document.createElement('div'),events=[];
+   pane.id='typora-source';pane.hidden=true;wrapper.className='CodeMirror';
+   pane.append(wrapper);document.body.append(pane);await settle();
+   wrapper.CodeMirror={on:name=>events.push('on '+name),off:name=>events.push('off '+name),refresh(){}};
+   wrapper.append(document.createElement('div'));await settle();
+   wrapper.firstChild.textContent='code';await settle();
+   pane.id='retired';await settle();
+   pane.remove();return events;
+ })()`);
+ assert.deepEqual(source,['on scroll','on changes','off scroll','off changes']);
+ checks.push('a late source editor attaches once and changing source mode releases its handlers');
+ const diagrams=await read(`(async()=>{
+   const settle=async()=>{for(let i=0;i<4;i++)await new Promise(resolve=>requestAnimationFrame(resolve));};
+   const panel=document.createElement('div');
+   panel.className='md-diagram-panel-preview';
+   panel.innerHTML='<svg viewBox="0 0 100 30"><g font-size="10"><text y="15"> </text></g></svg>';
+   root.replaceChildren(panel);await settle();
+   const svg=panel.firstChild,measure=node=>Math.round(parseFloat(node.style.width));
+   svg.querySelector('text').firstChild.data='label';await settle();
+   const text=measure(svg);
+   svg.querySelector('g').setAttribute('font-size','20');await settle();
+   const changed=measure(svg);
+   svg.querySelector('g').setAttribute('transform','scale(0.5)');await settle();
+   const transformed=measure(svg);
+   svg.innerHTML='<text font-size="12">new</text>';await settle();
+   const nested=measure(svg);
+   const replacement=svg.cloneNode(true);replacement.removeAttribute('style');
+   svg.replaceWith(replacement);await settle();
+   const replaced=measure(replacement);
+   style.textContent='#write{font-size:24px}';await settle();
+   const themed=measure(replacement);
+   qa.change_content_font('editor',3);await settle();
+   const zoomed=measure(replacement);
+   qa.reset_content_font('editor');await settle();
+   replacement.firstChild.setAttribute('font-size','30');readers.dispose();await settle();
+   return {text,changed,transformed,nested,replaced,themed,zoomed,disposed:measure(replacement),detached:measure(svg)};
+ })()`);
+ assert.deepEqual(diagrams,{text:180,changed:90,transformed:180,nested:150,replaced:150,themed:200,zoomed:225,disposed:200,detached:150});
+ checks.push('diagram labels, transforms, replacement, theme and zoom follow the live owner and stop at disposal');
  fs.writeFileSync(path.join(evidence,'checks.json'),JSON.stringify({status:'PASS',checks},null,2));console.log(JSON.stringify({status:'PASS',checks:checks.length,evidence}));win.destroy();app.exit(0);
 }).catch(error=>{console.error(error);fs.writeFileSync(path.join(evidence,'checks.json'),JSON.stringify({status:'FAIL',checks,error:String(error.stack)},null,2));console.error(evidence);win?.destroy();app.exit(1)});

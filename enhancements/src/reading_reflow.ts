@@ -69,22 +69,66 @@ export function bind_reading_reflow(scroller:HTMLElement,root:HTMLElement){
 
 /** Native document content and non-active group's Markdown are both retained with their own scroll owners. */
 export function bind_workspace_reading_reflow(){
+  const readers='#write,.typ-markdown-preview',source='#typora-source .CodeMirror';
+  const targets=readers+','+source,excluded='.workspace-link-preview,.workspace-lookup-preview';
   const sources=new Map<HTMLElement,{dispose():void}>();
+  const initializing=new Set<HTMLElement>();
   const bindings=new Map<HTMLElement,{scroller:HTMLElement;binding:ReturnType<typeof bind_reading_reflow>;font:ReturnType<typeof bind_reading_font_zoom>}>();
   let frame=0,disposed=false;
+  const release=(root:HTMLElement)=>{
+    const old=bindings.get(root);if(!old)return;
+    old.font.dispose();old.binding.dispose();bindings.delete(root);
+  };
   const refresh=()=>{
     frame=0;if(disposed)return;
-    for(const [root,binding]of sources)if(!root.isConnected){binding.dispose();sources.delete(root);}
-    for(const root of document.querySelectorAll<HTMLElement>('#typora-source .CodeMirror'))if(!sources.has(root)){const binding=bind_native_source_font_zoom(root);if(binding)sources.set(root,binding);}
-    for(const [root,entry]of bindings)if(!root.isConnected||!root.matches('#write,.typ-markdown-preview')){entry.font.dispose();entry.binding.dispose();bindings.delete(root);}
-    for(const root of document.querySelectorAll<HTMLElement>('#write,.typ-markdown-preview')){
-      if(root.closest('.workspace-link-preview,.workspace-lookup-preview'))continue;
-      let scroller=root.parentElement;
+    for(const [root,binding]of sources)if(!root.isConnected||!root.matches(source)){binding.dispose();sources.delete(root);}
+    initializing.clear();
+    for(const root of document.querySelectorAll<HTMLElement>(source))if(!sources.has(root)){
+      const binding=bind_native_source_font_zoom(root);
+      if(binding)sources.set(root,binding);else initializing.add(root);
+    }
+    for(const root of bindings.keys())if(!root.isConnected||!root.matches(readers))release(root);
+    for(const root of document.querySelectorAll<HTMLElement>(readers)){
+      let scroller=root.closest(excluded)?null:root.parentElement;
       while(scroller&&scroller!==document.body&&!/auto|scroll/.test(getComputedStyle(scroller).overflowY))scroller=scroller.parentElement;
-      if(!scroller||scroller===document.body)continue;
-      const old=bindings.get(root);if(old?.scroller===scroller)continue;old?.font.dispose();old?.binding.dispose();bindings.set(root,{scroller,binding:bind_reading_reflow(scroller,root),font:bind_reading_font_zoom(scroller,root)});
+      if(bindings.get(root)?.scroller===scroller)continue;
+      release(root);
+      if(scroller&&scroller!==document.body)bindings.set(root,{scroller,binding:bind_reading_reflow(scroller,root),font:bind_reading_font_zoom(scroller,root)});
     }
   };
-  const observer=new MutationObserver(()=>{if(!frame&&!disposed)frame=requestAnimationFrame(refresh);});observer.observe(document.body,{childList:true,subtree:true});refresh();
-  return {dispose(){disposed=true;observer.disconnect();cancelAnimationFrame(frame);for(const {binding,font}of bindings.values()){font.dispose();binding.dispose();}bindings.clear();for(const binding of sources.values())binding.dispose();sources.clear();}};
+  const ownership_changed=(record:MutationRecord)=>{
+    const target=record.target;
+    if(!(target instanceof Element))return false;
+    if(record.type==='attributes'){
+      if(record.attributeName==='id')return [record.oldValue,target.id].some(id=>id==='write'||id==='typora-source');
+      const previous=record.oldValue?.split(/\s+/u);
+      const toggled=(name:string)=>!!previous?.includes(name)!==target.classList.contains(name);
+      return toggled('typ-markdown-preview')||toggled('workspace-link-preview')||toggled('workspace-lookup-preview')
+        ||(toggled('CodeMirror')&&!!target.closest('#typora-source'));
+    }
+    // Some hosts attach the editor instance after inserting its wrapper.
+    for(const wrapper of initializing)if(wrapper.contains(target))return true;
+    // A detached source editor no longer matches its ancestor selector. Check
+    // the current owners on removal and the inserted subtree on attachment.
+    for(const node of record.removedNodes)if(node instanceof Element){
+      for(const root of initializing)if(node.contains(root))return true;
+      for(const root of sources.keys())if(node.contains(root))return true;
+      for(const root of bindings.keys())if(node.contains(root))return true;
+    }
+    for(const node of record.addedNodes){
+      if(node instanceof Element&&(node.matches(targets)||(node.childElementCount&&node.querySelector(targets))))return true;
+    }
+    return false;
+  };
+  const observer=new MutationObserver(records=>{
+    if(!frame&&!disposed&&records.some(ownership_changed))frame=requestAnimationFrame(refresh);
+  });
+  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','id'],attributeOldValue:true});
+  refresh();
+  return {dispose(){
+    disposed=true;observer.disconnect();cancelAnimationFrame(frame);
+    for(const root of bindings.keys())release(root);
+    for(const binding of sources.values())binding.dispose();
+    sources.clear();initializing.clear();
+  }};
 }

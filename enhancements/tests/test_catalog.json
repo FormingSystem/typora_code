@@ -6946,7 +6946,8 @@
         "R014.1",
         "R069.8",
         "R014.2",
-        "R071.9"
+        "R071.9",
+        "R071.10"
       ],
       "design": "docs/workspace_zoom.md",
       "implementation": [
@@ -6961,7 +6962,8 @@
         "enhancements/src/reading_reflow.ts",
         "enhancements/src/workspace_content_zoom.ts",
         "enhancements/src/reading_font_zoom.ts",
-        "enhancements/src/native_source_font_zoom.ts"
+        "enhancements/src/native_source_font_zoom.ts",
+        "enhancements/src/workspace_theme.ts"
       ],
       "related_modules": [
         "menu",
@@ -6977,7 +6979,8 @@
         "R069.8：Shadow内部composed滚轮与全局缩放同时绑定；多实例/主正文隔离，真实鼠标命中及三种预览链接动作。"
       ],
       "expected": [
-        "命中终端改变字号、正文调用唯一窗口命令；定位保持且排除区域不抢占"
+        "命中终端改变字号、正文调用唯一窗口命令；定位保持且排除区域不抢占",
+        "Check pending theme subscriptions and disposal without refreshing unchanged readers."
       ],
       "timeout_ms": 240000
     },
@@ -7365,7 +7368,8 @@
       "requirements": [
         "R071.3",
         "R071.6",
-        "R071.9"
+        "R071.9",
+        "R071.10"
       ],
       "design": "docs/workspace_responsiveness.md",
       "implementation": [
@@ -7373,7 +7377,9 @@
         "enhancements/src/reading_reflow.ts",
         "enhancements/src/workspace_markdown_theme.ts",
         "enhancements/src/reading_workspace.ts",
-        "enhancements/src/workspace_breadcrumbs.ts"
+        "enhancements/src/workspace_breadcrumbs.ts",
+        "enhancements/src/reading_vector_size.ts",
+        "enhancements/src/workspace_theme.ts"
       ],
       "related_modules": [
         "reading",
@@ -7388,7 +7394,8 @@
       ],
       "expected": [
         "离屏块几何读取有界；正文变化后的块身份与独立线性参考相同；缩放保留字符，主题失效及销毁准确",
-        "连续变宽时按所有者合并辅助任务，稳定后仅执行末次请求，销毁取消待执行任务"
+        "连续变宽时按所有者合并辅助任务，稳定后仅执行末次请求，销毁取消待执行任务",
+        "Check editor mount and detach, ignored token churn and SVG label changes without repeated whole-document scans."
       ],
       "timeout_ms": 240000,
       "runner": "enhancements/scripts/test_ui.mjs",
@@ -9569,7 +9576,9 @@
         "enhancements/src/reading_font_zoom.ts",
         "enhancements/src/workspace_theme.ts",
         "enhancements/src/reading_minimap.ts",
-        "enhancements/src/workspace_breadcrumbs.ts"
+        "enhancements/src/workspace_breadcrumbs.ts",
+        "enhancements/src/reading_reflow.ts",
+        "enhancements/src/reading_vector_size.ts"
       ],
       "related_modules": [
         "code",
@@ -9587,7 +9596,8 @@
         "Click, type 24 paced characters, undo and scroll in both directions with 12 wheel pulses each. Record work by phase and idle time."
       ],
       "expected": [
-        "Verify native focus, trusted input, visible edits, model and undo integrity, lazy highlighting and scrolling. Reject global scans during steady typing. Record event-to-model, next-frame and tail latency separately."
+        "Verify native focus, trusted input, visible edits, model and undo integrity, lazy highlighting and scrolling. Reject global scans during steady typing. Record event-to-model, next-frame and tail latency separately.",
+        "Check focus and editing frame windows and bound full reader and SVG queries."
       ],
       "timeout_ms": 240000,
       "platform": "win32",

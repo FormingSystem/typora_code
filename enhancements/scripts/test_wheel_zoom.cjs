@@ -11,7 +11,7 @@ app.whenReady().then(async()=>{
  win.webContents.on('console-message',event=>console.log(event.message));
  const html=path.join(evidence,'fixture.html');fs.writeFileSync(html,'<!doctype html><meta charset="utf-8"><style>body{margin:0}#reading{height:350px;overflow:auto}#write{width:750px;margin:0 30px;font:18px/1.6 sans-serif}#terminal{height:350px;width:700px}.linux-note-terminal,.linux-note-terminal-viewport{height:100%}[hidden]{display:none!important}</style><section id="reading"><article id="write"></article></section><section id="terminal"></section>');await win.loadFile(html);
  await win.webContents.insertCSS(fs.readFileSync(path.join(__dirname,'../node_modules/@xterm/xterm/css/xterm.css'),'utf8'));
- const bundle=await build({stdin:{contents:'export * from "./src/workspace_zoom";export * from "./src/reading_font_zoom";export * from "./src/workspace_content_zoom";export * from "./src/reading_reflow";export * from "./src/terminal_surface";export * from "./src/terminal_settings";',resolveDir:path.join(__dirname,'..')},bundle:true,loader:{'.css':'text'},format:'iife',globalName:'qa',write:false});await read(bundle.outputFiles[0].text);
+ const bundle=await build({stdin:{contents:'export * from "./src/workspace_zoom";export * from "./src/reading_font_zoom";export * from "./src/workspace_content_zoom";export * from "./src/reading_reflow";export * from "./src/workspace_theme";export * from "./src/terminal_surface";export * from "./src/terminal_settings";',resolveDir:path.join(__dirname,'..')},bundle:true,loader:{'.css':'text'},format:'iife',globalName:'qa',write:false});await read(bundle.outputFiles[0].text);
  await read(`window.frame=require('electron').webFrame;window.commands=new Map();window.zoom_calls=0;window.inputs=[];window.resizes=[];window.errors=[];window.configs=[];
  window.latency=[];window.measure_wheel=role=>window.addEventListener('wheel',e=>{const start=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>latency.push({role,trusted:e.isTrusted,next_frame_ms:performance.now()-start})));},{capture:true,once:true});
  window.runtime={reqnode:require,ClientCommand:{setZoomLevel(level){frame.setZoomLevel(level)},resetZoom(){frame.setZoomLevel(0)},zoomIn(){zoom_calls++;frame.setZoomLevel(frame.getZoomLevel()+1)},zoomOut(){zoom_calls++;frame.setZoomLevel(frame.getZoomLevel()-1)}}};
@@ -49,6 +49,24 @@ app.whenReady().then(async()=>{
  await check(`!root.style.fontSize&&!root.style.lineHeight&&getComputedStyle(root).lineHeight==='25px'&&original_inline()&&style_writes()===0`,'theme updates preserve native and inline styles with zero writes on 100 unchanged refreshes');
  await read(`qa.change_content_font('editor',2)`);
  await check(`getComputedStyle(root).fontSize==='22px'&&getComputedStyle(inline_reader).fontSize==='22px'&&inline_reader.style.getPropertyPriority('line-height')==='important'`,'content adjustment overrides both native and inline reader typography');
+ const subscriptions=await read(`(async()=>{
+   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+   let added=0,existing=0,cancelled=0,writes=0;
+   const stop=qa.observe_workspace_theme(()=>existing++);
+   await next();await next();existing=0;
+   const observer=new MutationObserver(records=>writes+=records.length);
+   for(const node of [root,inline_reader])observer.observe(node,{attributes:true,attributeFilter:['style']});
+   for(let i=0;i<20;i++){
+     const close=qa.observe_workspace_theme(()=>added++);
+     qa.observe_workspace_theme(()=>cancelled++)();
+     await next();close();
+   }
+   await next();observer.disconnect();stop();
+   return {added,existing,cancelled,writes};
+ })()`);
+ console.log(JSON.stringify({subscriptions}));
+ assert.deepEqual(subscriptions,{added:20,existing:0,cancelled:0,writes:0});
+ checks.push('20 new theme consumers leave adjusted readers untouched and cancelled subscriptions silent');
  await read(`theme_sheet.textContent='#write{font-size:19px;line-height:1.5}'`);
  await until(`qa.reading_base_font(root).font===19&&root.style.getPropertyValue('--reading-diagram-font-size')==='21px'`);
  await check(`getComputedStyle(root).fontSize==='21px'&&getComputedStyle(root).lineHeight==='31.5px'`,'an adjusted reader follows the new theme baseline');
