@@ -39,7 +39,30 @@ app.whenReady().then(async()=>{
  await check('theme_calls===theme_before','1000 local widths do not refresh theme consumers');
  await read(`document.documentElement.style.setProperty('--test-theme-color','red');`);await pause(80);
  await check('theme_calls>theme_before','real style changes still reach theme consumers');await read('theme_stop();');
- await read('stop1();stop2();binding.dispose();window.before=calls;document.body.classList.toggle("irrelevant");scroller.scrollTop=50');await pause(80);
+ // A burst of width changes retains a single latest request per consumer.
+ await read(`(async()=>{
+   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+   const lease=qa.acquire_reading_blocks(root);
+   const first={},second={};
+   window.settled=[];await next();
+   for(let i=0;i<20;i++){
+     root.style.width=(700+i)+'px';await next();
+     for(let j=0;j<50;j++)if(!qa.defer_reading_projection(root,first,()=>settled.push(i*50+j)))throw Error('projection not deferred');
+     qa.defer_reading_projection(root,second,()=>settled.push('other'));
+   }
+   await next();await next();
+   lease.dispose();
+ })()`);
+ await check("settled.join(',')==='999,other' && !qa.defer_reading_projection(root,root,()=>{})",'latest secondary measurements run once per owner after the final layout');
+ await read(`(async()=>{
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+   root.style.width='800px';
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+   if(!qa.defer_reading_projection(root,root,()=>settled.push('stale')))throw Error('missing pending work');
+   binding.dispose();
+ })()`);await pause(80);
+ await check('settled.length===2','releasing the last owner cancels pending layout work');
+ await read('stop1();stop2();window.before=calls;document.body.classList.toggle("irrelevant");scroller.scrollTop=50');await pause(80);
  await check('calls===before','销毁不保留主题回调');
  fs.writeFileSync(path.join(evidence,'checks.json'),JSON.stringify({status:'PASS',checks},null,2));console.log(JSON.stringify({status:'PASS',checks:checks.length,evidence}));win.destroy();app.exit(0);
 }).catch(error=>{console.error(error);fs.writeFileSync(path.join(evidence,'checks.json'),JSON.stringify({status:'FAIL',checks,error:String(error.stack)},null,2));console.error(evidence);win?.destroy();app.exit(1)});

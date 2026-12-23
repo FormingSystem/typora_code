@@ -1,4 +1,5 @@
 import { apply_position, capture_position, create_position_store, type reading_position } from "./reading_positions";
+import { defer_reading_projection } from "./reading_blocks";
 import { file_key } from "./workspace_file_uri";
 import { get_workspace_app, type workspace_leaf, type workspace_view } from "./workspace_bootstrap";
 
@@ -210,10 +211,19 @@ export function create_reading_workspace(native_path: () => string, is_busy: () 
   document.addEventListener("scroll", (event) => {
     const target=event.target;
     if(!(target instanceof HTMLElement)||!(target.matches('content')||target.querySelector(':scope > .typ-markdown-preview')))return;
-    const context = all().find((candidate) => elements(candidate)?.scroller === event.target);
-    if (!context || restoring.has(context.view_id) || held_paths.has(file_key(context.file_path))) return;
-    const position = capture(context);
-    if (position) remember(context, position);
+    for (const context of all()) {
+      const nodes = elements(context);
+      if (nodes?.scroller !== target) continue;
+      const path = context.file_path;
+      if (restoring.has(context.view_id) || held_paths.has(file_key(path))) return;
+      const delayed = defer_reading_projection(nodes.root, controller, () => {
+        if (disposed || context.file_path !== path || restoring.has(context.view_id) || held_paths.has(file_key(path))) return;
+        const current = elements(context);
+        if (current?.root === nodes.root && current.scroller === target) remember(context, capture_position(target, current.root));
+      });
+      if (!delayed) remember(context, capture_position(target, nodes.root));
+      return;
+    }
   }, { capture: true, signal: controller.signal });
   for (const name of ["wheel", "touchstart", "pointerdown", "keydown"]) {
     window.addEventListener(name, (event) => {

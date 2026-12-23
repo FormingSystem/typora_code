@@ -9,7 +9,28 @@ function create_block_index(root:HTMLElement){
   const invalidate=()=>{dirty=true;};
   const content_changed=()=>{content_revision={};invalidate();};
   const mutation=new MutationObserver(content_changed);mutation.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','hidden']});
-  const resize=new ResizeObserver(invalidate);resize.observe(root);
+  // Only secondary projections may wait for a quiet layout frame. Character
+  // anchors and explicit navigation still read the current geometry immediately.
+  const pending = new Map<object, () => void>();
+  let observed_width: number | undefined, settle_frame = 0;
+  const settle = () => {
+    settle_frame = 0;
+    const jobs = Array.from(pending.values());
+    pending.clear();
+    for (const job of jobs) job();
+  };
+  const resize = new ResizeObserver(([entry]) => {
+    invalidate();
+    const next = entry.contentRect.width;
+    if (observed_width !== undefined && observed_width !== next) {
+      cancelAnimationFrame(settle_frame);
+      // A frame callback runs before ResizeObserver. Allow that frame to report
+      // another width change before consuming the last request.
+      settle_frame = requestAnimationFrame(() => { settle_frame = requestAnimationFrame(settle); });
+    }
+    observed_width = next;
+  });
+  resize.observe(root);
   // StyleSheet replacement/font loading does not necessarily modify document nodes.
   const styles=new MutationObserver(invalidate);styles.observe(document.head,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['href','media','disabled']});
   // Themes can be changed by an ancestor class/style; even if the height of two blocks is swapped and the total height remains unchanged, re-measurement is required.
@@ -17,6 +38,11 @@ function create_block_index(root:HTMLElement){
   document.fonts?.addEventListener('loadingdone',invalidate);
   document.head.addEventListener('load',invalidate,true);
   return {
+    defer(owner: object, run: () => void) {
+      if (!settle_frame) return false;
+      pending.set(owner, run);
+      return true;
+    },
     revision(){if(mutation.takeRecords().length)content_changed();return content_revision;},
     read(selector=''){
       if(mutation.takeRecords().length)content_changed();
@@ -41,13 +67,16 @@ function create_block_index(root:HTMLElement){
       return {...projection,top:box.top};
     },
     invalidate,
-    dispose(){mutation.disconnect();resize.disconnect();styles.disconnect();document.fonts?.removeEventListener('loadingdone',invalidate);document.head.removeEventListener('load',invalidate,true);projections.clear();}
+    dispose(){cancelAnimationFrame(settle_frame);pending.clear();mutation.disconnect();resize.disconnect();styles.disconnect();document.fonts?.removeEventListener('loadingdone',invalidate);document.head.removeEventListener('load',invalidate,true);projections.clear();}
   };
 }
 export function acquire_reading_blocks(root:HTMLElement){
   let entry=indexes.get(root);if(!entry){entry={index:create_block_index(root),users:0};indexes.set(root,entry);}entry.users++;
   let disposed=false;
   return {invalidate:entry.index.invalidate,dispose(){if(disposed)return;disposed=true;if(!--entry.users){entry.index.dispose();indexes.delete(root);}}};
+}
+export function defer_reading_projection(root: HTMLElement, owner: object, run: () => void): boolean {
+  return indexes.get(root)?.index.defer(owner, run) ?? false;
 }
 export function reading_block_at(root:HTMLElement,target:number){
   const owned=indexes.get(root)?.index,temporary=owned?undefined:create_block_index(root),index=owned||temporary!;
