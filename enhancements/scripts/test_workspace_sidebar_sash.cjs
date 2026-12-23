@@ -26,7 +26,7 @@ app.whenReady().then(async()=>{
     document.querySelector('#typora-sidebar-resizer').addEventListener('mousedown',()=>native_mouse++);window.addEventListener('resize',()=>resize_count++);
     window.sash_events=[];for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','blur'])window.addEventListener(type,event=>sash_events.push({type,x:event.clientX,target:event.target.id,pointer:event.pointerId}),true);
     window.binding=sash_qa.install_workspace_sidebar_sash({sidebar,save_width:width=>saved.push(width)});
-    window.state=()=>({visible:sidebar.isShown,width:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sidebar-width')),editor:document.querySelector('.typ-workspace-root').getBoundingClientRect().width,ribbon:document.querySelector('.typ-ribbon').getBoundingClientRect().width,viewport:document.documentElement.clientWidth,dragging:document.body.classList.contains('linux-note-sidebar-dragging'),sash:document.querySelector('#typora-sidebar-resizer').getBoundingClientRect().left});
+    window.state=()=>({visible:sidebar.isShown,width:document.querySelector('#typora-sidebar').getBoundingClientRect().width,committed:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sidebar-width')),editor:document.querySelector('.typ-workspace-root').getBoundingClientRect().width,ribbon:document.querySelector('.typ-ribbon').getBoundingClientRect().width,viewport:document.documentElement.clientWidth,dragging:document.body.hasAttribute('data-workspace-sidebar-dragging'),sash:document.querySelector('#typora-sidebar-resizer').getBoundingClientRect().left});
   })()`);
   await delay(100);const initial=await evaluate('state()');assert.equal(initial.width,300);assert.equal(initial.ribbon,48);
   assert.equal(await evaluate('binding.element.getBoundingClientRect().top'),0,'native mode retains sash top 0');
@@ -40,9 +40,14 @@ app.whenReady().then(async()=>{
   const end_drag=async(start,width)=>{await input('mouseUp',{x:start.x+width-start.width,y:start.y});await delay(70)};
   const click_panel=async(name)=>{const point=await evaluate(`(()=>{const r=document.querySelector('[data-panel="${name}"]').getBoundingClientRect();return{x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()`);await input('mouseMove',point);await input('mouseDown',point);await input('mouseUp',point);await delay(350)};
   let drag=await start_drag();await move_drag(drag,210);assert.equal((await evaluate('state()')).width,210,'live drag updates before release');assert.equal(await evaluate('saved.length'),0);
+  const live=await evaluate('state()');
+  assert(live.dragging);assert.equal(live.committed,initial.width);
+  assert(Math.abs(live.editor-(live.viewport-live.ribbon-210))<1,'the editor follows the live width');
   await move_drag(drag,160);assert.equal((await evaluate('state()')).width,170);await move_drag(drag,85);assert((await evaluate('state()')).visible);await move_drag(drag,84);assert(!(await evaluate('state()')).visible);assert.equal((await evaluate('state()')).ribbon,48);assert.equal((await evaluate('state()')).sash,45);
   assert(await evaluate('binding.element.hasPointerCapture(1)'),'captured pointer survives sidebar collapse');
-  await move_drag(drag,85);assert((await evaluate('state()')).visible);assert.equal((await evaluate('state()')).width,170);await move_drag(drag,250);await end_drag(drag,250);assert.equal((await evaluate('state()')).width,250);assert.deepEqual(await evaluate('saved'),[250]);assert.equal(await evaluate('native_mouse'),0,'native drag-shadow handlers do not run in parallel');
+  await move_drag(drag,85);assert((await evaluate('state()')).visible);assert.equal((await evaluate('state()')).width,170);await move_drag(drag,250);await end_drag(drag,250);assert.equal((await evaluate('state()')).width,250);assert.deepEqual(await evaluate('saved'),[250]);
+  assert.equal((await evaluate('state()')).committed,250);
+  assert(await evaluate(`['#typora-sidebar','.typ-workspace-root','#top-titlebar'].every(selector=>!document.querySelector(selector).style.getPropertyValue('--sidebar-width'))`));assert.equal(await evaluate('native_mouse'),0,'native drag-shadow handlers do not run in parallel');
   drag=await start_drag();await move_drag(drag,170);await move_drag(drag,84);await end_drag(drag,84);assert(!(await evaluate('state()')).visible);assert.equal((await evaluate('state()')).width,250,'collapsed drag retains its original visible width');
   fs.writeFileSync(path.join(evidence,'sidebar_collapsed.png'),(await test_window.webContents.capturePage()).toPNG());
   for(const name of ['文件','搜索','大纲','源代码管理','跳转预览']){await click_panel(name);assert((await evaluate('state()')).visible);assert.equal((await evaluate('state()')).width,250);assert.equal(await evaluate('document.querySelector(".panel").textContent'),name);await click_panel(name);assert(!(await evaluate('state()')).visible)}

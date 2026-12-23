@@ -72,7 +72,7 @@ export class git_diff_editor {
   labels = el("div", "git-diff-labels");
   body = el("div", "git-monaco-body"); status = el("span", "git-diff-count", text("diff.calculating"));
   editor: monaco.editor.IStandaloneDiffEditor | monaco.editor.IStandaloneCodeEditor;
-  models: monaco.editor.ITextModel[] = []; observer: ResizeObserver; subscriptions: monaco.IDisposable[] = [];
+  models: monaco.editor.ITextModel[] = []; observer?: ResizeObserver; subscriptions: monaco.IDisposable[] = [];
   side_by_side = true; wrapped = true; collapsed = false; ignore_whitespace = true;
   show_moves = false; inline_when_narrow = true;
   toolbar_observer?:MutationObserver;
@@ -165,19 +165,23 @@ export class git_diff_editor {
       if(anchor)this.restore_content_anchor(anchor);
     },()=>{font_anchor=this.capture_content_anchor();})});
     const diff_root=this.body.querySelector(".monaco-diff-editor");
-    // Capture the viewport before Monaco moves scroll positions while reconfiguring its two panes.
-    this.observer = new ResizeObserver(() => {
-      if (!diff_root || this.rendered_markdown || !this.body.clientWidth) {
-        this.editor.layout();
-        return;
-      }
-      const was_split = diff_root.classList.contains("side-by-side");
-      const anchor = this.capture_content_anchor();
-      this.editor.layout({width:this.body.clientWidth, height:this.body.clientHeight});
-      if (anchor && was_split !== diff_root.classList.contains("side-by-side")) this.restore_visible_source(anchor);
-    });
-    this.observer.observe(this.body);
-    if(diff_root){this.mode_observer=new MutationObserver(()=>this.refresh_labels());this.mode_observer.observe(diff_root,{attributes:true,attributeFilter:["class"]});this.refresh_labels();}
+    // Standalone editors already observe their container through Monaco automaticLayout.
+    if (diff_root) {
+      this.observer = new ResizeObserver(() => {
+        if (this.rendered_markdown || !this.body.clientWidth) {
+          this.editor.layout();
+          return;
+        }
+        const was_split = diff_root.classList.contains("side-by-side");
+        const anchor = this.capture_content_anchor();
+        this.editor.layout({width:this.body.clientWidth, height:this.body.clientHeight});
+        if (anchor && was_split !== diff_root.classList.contains("side-by-side")) this.restore_visible_source(anchor);
+      });
+      this.observer.observe(this.body);
+      this.mode_observer=new MutationObserver(()=>this.refresh_labels());
+      this.mode_observer.observe(diff_root,{attributes:true,attributeFilter:["class"]});
+      this.refresh_labels();
+    }
     this.container.oncontextmenu = event => this.context_menu(event);
     for(const name of ['copy','cut','paste'])this.container.addEventListener(name,event=>{
       // Preserve the default editing of Chromium input box, prevent event bubbling to Typora document content clipboard handler.
@@ -478,5 +482,5 @@ export class git_diff_editor {
     if(navigation.length)entries[0].separator=true;
     this.close_menu?.();this.close_menu=workspace_menu(event,[...navigation,...entries,...remaining]);
   }
-  dispose(): void { if(this.disposed)return;this.disposed=true;this.cancel_source_anchor?.();this.markdown_epoch++;this.markdown_preview?.dispose();this.range_action=undefined;this.range_available=()=>false;this.title_entries=()=>[];this.close_menu?.();this.release_settings?.();this.release_presentation?.();this.detach_toolbar();this.mode_observer?.disconnect();this.observer.disconnect(); this.subscriptions.forEach(item => item.dispose()); this.editor.dispose(); this.models.forEach(model => { const count = (model_users.get(model) || 1) - 1; if (count) model_users.set(model, count); else { model_users.delete(model); model.dispose(); } }); this.container.remove(); }
+  dispose(): void { if(this.disposed)return;this.disposed=true;this.cancel_source_anchor?.();this.markdown_epoch++;this.markdown_preview?.dispose();this.range_action=undefined;this.range_available=()=>false;this.title_entries=()=>[];this.close_menu?.();this.release_settings?.();this.release_presentation?.();this.detach_toolbar();this.mode_observer?.disconnect();this.observer?.disconnect(); this.subscriptions.forEach(item => item.dispose()); this.editor.dispose(); this.models.forEach(model => { const count = (model_users.get(model) || 1) - 1; if (count) model_users.set(model, count); else { model_users.delete(model); model.dispose(); } }); this.container.remove(); }
 }

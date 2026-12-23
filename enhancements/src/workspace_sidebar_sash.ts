@@ -34,11 +34,20 @@ export function install_workspace_sidebar_sash(options: sidebar_sash_options): s
   let disposed = false, frame = 0;
   let pending_x: number | undefined;
   let current_width = preferred_width;
-  let drag: { pointer_id: number; start_x: number; start_width: number; saved_width: number } | undefined;
+  // Publish the inherited value only at rest. During a gesture the native content
+  // gets its rectangle from the editor group, so its entire subtree can stay out.
+  const width_property = "--sidebar-width";
+  const width_targets = () => Array.from(document.querySelectorAll<HTMLElement>(
+    "#typora-sidebar,.typ-workspace-root,#top-titlebar,titlebar,footer.ty-footer,#md-searchpanel,.md-notification-container,content:not(.typ-workspace-binding)"
+  ), ({style}) => ({style, value:style.getPropertyValue(width_property), priority:style.getPropertyPriority(width_property)}));
+  let drag: {
+    pointer_id: number; start_x: number; start_width: number; saved_width: number;
+    targets: ReturnType<typeof width_targets>; activity: number; available: number;
+  } | undefined;
   const activity_width = () => ribbon.getBoundingClientRect().width;
-  const available_width = () => Math.max(0, root.clientWidth - activity_width() - (Number.parseFloat(getComputedStyle(document.body).getPropertyValue("--typ-sidedock-width")) || 0) - EDITOR_MIN_WIDTH);
+  const available_width = (activity = activity_width()) => Math.max(0, root.clientWidth - activity - (Number.parseFloat(getComputedStyle(document.body).getPropertyValue("--typ-sidedock-width")) || 0) - EDITOR_MIN_WIDTH);
   const clamp_width = (width: number, available = available_width()) => Math.round(Math.max(SIDEBAR_MIN_WIDTH, Math.min(available, width)));
-  const sync_sash = (activity = activity_width(), available = available_width()) => {
+  const sync_sash = (activity = activity_width(), available = available_width(activity)) => {
     const width = options.sidebar.isShown ? current_width : 0;
     const left = `${activity + width}px`;
     if (sash.style.getPropertyValue("--linux-note-sidebar-sash-left") !== left) sash.style.setProperty("--linux-note-sidebar-sash-left", left);
@@ -49,8 +58,13 @@ export function install_workspace_sidebar_sash(options: sidebar_sash_options): s
   const apply_width = (width: number) => {
     current_width = Math.round(width);
     const value = `${current_width}px`;
-    // Container observers own editor layout. A pane resize is not a window resize.
-    if (root.style.getPropertyValue("--sidebar-width") !== value) root.style.setProperty("--sidebar-width", value);
+    if (drag) {
+      for (const {style} of drag.targets) {
+        if (style.getPropertyValue(width_property) !== value) style.setProperty(width_property, value);
+      }
+    } else if (root.style.getPropertyValue(width_property) !== value) {
+      root.style.setProperty(width_property, value);
+    }
   };
   const set_visible = (visible: boolean) => {
     if (options.sidebar.isShown === visible) return;
@@ -62,7 +76,8 @@ export function install_workspace_sidebar_sash(options: sidebar_sash_options): s
   const persist = () => { try { options.save_width(preferred_width); } catch (error) { console.warn(workspace_text("sidebar_sash_failed_to_save_sidebar_width"), error); } };
   const refresh = () => {
     if (disposed) return;
-    const activity = activity_width(), available = available_width();
+    const activity = activity_width(), available = available_width(activity);
+    if (drag) { drag.activity = activity; drag.available = available; }
     if (options.sidebar.isShown) {
       if (available < SIDEBAR_MIN_WIDTH) { set_visible(false); apply_width(preferred_width); }
       else if (!drag) apply_width(clamp_width(preferred_width, available));
@@ -73,9 +88,14 @@ export function install_workspace_sidebar_sash(options: sidebar_sash_options): s
     if (!drag) return;
     flush_drag();
     const previous = drag; drag = undefined;
-    if (options.sidebar.isShown) { preferred_width = current_width; persist(); }
-    else { preferred_width = previous.saved_width; apply_width(preferred_width); }
-    document.body.classList.remove("linux-note-sidebar-dragging");
+    preferred_width = options.sidebar.isShown ? current_width : previous.saved_width;
+    apply_width(preferred_width);
+    for (const {style, value, priority} of previous.targets) {
+      if (value) style.setProperty(width_property, value, priority);
+      else style.removeProperty(width_property);
+    }
+    if (options.sidebar.isShown) persist();
+    delete document.body.dataset.workspaceSidebarDragging;
     if (sash.hasPointerCapture(previous.pointer_id)) sash.releasePointerCapture(previous.pointer_id);
     sync_sash();
   };
@@ -83,8 +103,11 @@ export function install_workspace_sidebar_sash(options: sidebar_sash_options): s
     if (event.button !== 0 || drag) return;
     event.preventDefault(); event.stopImmediatePropagation();
     sash.focus({ preventScroll: true });
-    drag = { pointer_id: event.pointerId, start_x: event.clientX, start_width: options.sidebar.isShown ? read_width() : 0, saved_width: preferred_width };
-    sash.setPointerCapture(event.pointerId); document.body.classList.add("linux-note-sidebar-dragging");
+    const activity = activity_width();
+    drag = { pointer_id: event.pointerId, start_x: event.clientX, start_width: options.sidebar.isShown ? read_width() : 0,
+      saved_width: preferred_width, targets: width_targets(), activity, available: available_width(activity) };
+    try { sash.setPointerCapture(event.pointerId); } catch { /* Document listeners remain active. */ }
+    document.body.dataset.workspaceSidebarDragging = "";
   };
   const pointer_move = (event: PointerEvent) => {
     if (!drag || drag.pointer_id !== event.pointerId) return;
@@ -95,13 +118,18 @@ export function install_workspace_sidebar_sash(options: sidebar_sash_options): s
   const flush_drag = () => {
     cancelAnimationFrame(frame); frame = 0;
     if (!drag || pending_x === undefined) return;
-    const activity = activity_width(), available = available_width();
+    const {activity, available} = drag;
     const width = drag.start_width + pending_x - drag.start_x; pending_x = undefined;
     if (width < SIDEBAR_SNAP_WIDTH || available < SIDEBAR_MIN_WIDTH) { set_visible(false); apply_width(drag.saved_width); }
     else { apply_width(clamp_width(width, available)); set_visible(true); }
     sync_sash(activity, available);
   };
-  const pointer_finish = (event: PointerEvent) => { if (drag?.pointer_id === event.pointerId) { event.preventDefault(); event.stopImmediatePropagation(); finish(); } };
+  const pointer_finish = (event: PointerEvent) => {
+    if (drag?.pointer_id !== event.pointerId) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (event.type === "pointerup") pending_x = event.clientX;
+    finish();
+  };
   const suppress_native_mouse = (event: MouseEvent) => { event.preventDefault(); event.stopImmediatePropagation(); };
   const keydown = (event: KeyboardEvent) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End", "Enter"].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;

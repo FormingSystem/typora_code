@@ -66,6 +66,24 @@ app.whenReady().then(async()=>{
   }
   await evaluate(`document.body.classList.remove('native-window','unibody-window','typ-ribbon--enable','typora-node');document.querySelector('#sidebar-content').classList.remove('sidebar-content');fixture_editor.remove();void 0`);
   await test_window.webContents.removeInsertedCSS(activity_css);await test_window.webContents.removeInsertedCSS(inset_css);
+  const width_only=await evaluate(`(async()=>{
+    const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await settle();
+    const tree=document.querySelector('.workspace-explorer-tree'),initial=tree.getBoundingClientRect();
+    let writes=0;
+    const observer=new MutationObserver(records=>{writes+=records.filter(r=>r.target.closest('.workspace-explorer-row')).length;});
+    observer.observe(tree,{subtree:true,attributes:true});
+    const previous=tree.style.width;
+    tree.style.width=(initial.width-40)+'px';
+    await settle();
+    const changed=tree.getBoundingClientRect();
+    observer.disconnect();
+    tree.style.width=previous;
+    await settle();
+    return {delta:initial.width-changed.width,same_height:initial.height===changed.height,writes};
+  })()`);
+  assert(width_only.delta>20&&width_only.same_height,'only the tree width changed');
+  assert.equal(width_only.writes,0,'horizontal resizing leaves existing virtual rows untouched');
   const row_geometry=await evaluate(`(()=>{const rows=[...document.querySelectorAll('.workspace-explorer-row')];return rows.map(row=>({top:row.getBoundingClientRect().top,height:row.getBoundingClientRect().height}))})()`);
   assert(row_geometry.every((row,index)=>row.height===26 && (!index || row.top-row_geometry[index-1].top===26)), 'virtual row positions and CSS height share 26px without gaps or overlaps');
   for(const native_window of [false,true]){

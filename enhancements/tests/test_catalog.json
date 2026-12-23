@@ -2308,13 +2308,16 @@
       "requirements": [
         "R005",
         "H011",
-        "R005.1"
+        "R005.1",
+        "R071.6"
       ],
       "design": "docs/drag_and_windows.md",
       "implementation": [
         "enhancements/vendor/workspace_core/src/ui/layout/tabs/draggable.ts",
         "enhancements/vendor/workspace_core/src/ui/layout/split/index.ts",
-        "enhancements/vendor/workspace_core/src/ui/layout/workspace_leaf_actions.ts"
+        "enhancements/vendor/workspace_core/src/ui/layout/workspace_leaf_actions.ts",
+        "enhancements/vendor/workspace_core/src/ui/layout/sidedock/index.ts",
+        "enhancements/vendor/workspace_core/src/ui/layout/workspace-node.ts"
       ],
       "related_modules": [
         "menu",
@@ -2329,7 +2332,8 @@
         "执行原功能场景及20/100/1000分层压力，保存每轮耗时、资源计数与文档身份断言"
       ],
       "expected": [
-        "原拖放断言及20/100/1000次真实core布局压力通过；空闲rAF归零，1000次活动排序无额外open/close；分栏权重、DOM顺序、叶子/视图及夹具草稿身份保持一致"
+        "原拖放断言及20/100/1000次真实core布局压力通过；空闲rAF归零，1000次活动排序无额外open/close；分栏权重、DOM顺序、叶子/视图及夹具草稿身份保持一致",
+        "分栏连续移动只写相邻两项，松手、失焦及拆组清理待执行帧与监听器"
       ],
       "timeout_ms": 240000,
       "workload_mode": "fixed"
@@ -2456,7 +2460,8 @@
         "R002.2",
         "R028.3",
         "R088",
-        "R037.2"
+        "R037.2",
+        "R071.6"
       ],
       "design": "docs/file_operations.md",
       "implementation": [
@@ -2498,7 +2503,8 @@
         "取消不写入；回收成功后刷新；配置关闭时无确认框；无重复监听或过期结果",
         "Sticky parents remain actionable, collapse preserves the editor, root changes and disposal clear old rows.",
         "R041：未决调用保留互斥及阶段反馈，错误不被定位/刷新清除，取消不启动后续项目；现场根因与替身边界分别记录",
-        "R041: recycle failure offers a separate permanent-delete confirmation; cancel and draft/stale/identity guards preserve files, explicit acceptance handles long paths and preserves linked targets."
+        "R041: recycle failure offers a separate permanent-delete confirmation; cancel and draft/stale/identity guards preserve files, explicit acceptance handles long paths and preserves linked targets.",
+        "仅改变文件树宽度时不改写可见行"
       ],
       "timeout_ms": 240000
     },
@@ -3435,7 +3441,8 @@
       ],
       "design": "docs/workspace_interaction.md",
       "implementation": [
-        "enhancements/src/workspace_sidebar_sash.ts"
+        "enhancements/src/workspace_sidebar_sash.ts",
+        "enhancements/src/workspace_sidebar_sash.css"
       ],
       "related_modules": [
         "menu",
@@ -3450,7 +3457,8 @@
         "Drag the sidebar sash in native and single-row layouts and measure its active boundary."
       ],
       "expected": [
-        "The draggable strip starts at the correct vertical edge and controls the intended width."
+        "The draggable strip starts at the correct vertical edge and controls the intended width.",
+        "The live sidebar changes width without updating the root until release. Temporary declarations are restored."
       ],
       "timeout_ms": 240000
     },
@@ -7348,7 +7356,9 @@
       "implementation": [
         "enhancements/src/reading_blocks.ts",
         "enhancements/src/reading_reflow.ts",
-        "enhancements/src/workspace_markdown_theme.ts"
+        "enhancements/src/workspace_markdown_theme.ts",
+        "enhancements/src/reading_workspace.ts",
+        "enhancements/src/workspace_breadcrumbs.ts"
       ],
       "related_modules": [
         "reading",
@@ -7362,7 +7372,8 @@
         "20/100/1000节各1000次位置采样；内容/主题/宽度/分数缩放失效与字符锚点恢复；1000次主题通知及销毁"
       ],
       "expected": [
-        "离屏块几何读取有界；正文变化后的块身份与独立线性参考相同；缩放保留字符，主题失效及销毁准确"
+        "离屏块几何读取有界；正文变化后的块身份与独立线性参考相同；缩放保留字符，主题失效及销毁准确",
+        "连续变宽时按所有者合并辅助任务，稳定后仅执行末次请求，销毁取消待执行任务"
       ],
       "timeout_ms": 240000,
       "runner": "enhancements/scripts/test_ui.mjs",

@@ -50,7 +50,7 @@
 | R087.7 | SVG源文件引用编辑与PNG导出 | [设计](reading_code_blocks.md#r087-linked-svg) | 2026-11-14 |
 | R087.8 | 图内文字随正文字号适配 | [R087.8](reading_code_blocks.md#r087-readable-diagrams) | 2026-11-14 |
 | R071.5 | 被动原生布局覆盖阅读视口 | [阅读位置与取消](workspace_responsiveness.md#r0715-阅读视口被旧光标覆盖) | 已核对性能模式和源码同值配置边界；当次验证见证据 |
-| R071.6 | 有正文时拖动相邻区域卡顿 | [局部布局与正文重排](workspace_responsiveness.md#r0716-相邻区域拖动与正文重排) | 局部布局与源码几何统一；当次测量和平台边界见交付证据 |
+| R071.6 | 有正文时拖动相邻区域卡顿 | [局部布局与正文重排](workspace_responsiveness.md#r0716-相邻区域拖动与正文重排) | 2026-12-23 复查侧栏及编辑器分栏拖动、尺寸复用和释放 |
 | R083 | 编辑器呈现与共同工作台边界 | [共享编辑框架](editor_presentation.md) | 共同布局、内存/大纲/导航适配及取消清理设计 |
 | R083.1 | 源码缩略图显示与跳转 | [源码缩略图](editor_presentation.md#r0831-source-minimap) | 单文件按视图行定位，双版本保留差异概览 |
 | R084 | 图形安装与系统集成 | [设计](installation_design.md#r084-图形安装与系统集成2026-10-04) | 事务、所有权、取消与验证设计 |

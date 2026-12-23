@@ -53,7 +53,7 @@ On 2026-09-12, the current requirements ledger was mapped to the existing docume
 | R087.6 | Caching SVG fences while scrolling | [Design](reading_code_blocks.en.md#r087-svg-cache) | 2026-11-03 |
 | R087.7 | Linked SVG source editing and PNG export | [Design](reading_code_blocks.en.md#r087-linked-svg) | 2026-11-14 |
 | R087.8 | Readable diagram text | [R087.8](reading_code_blocks.en.md#r087-readable-diagrams) | 2026-11-14 |
-| R071.6 | Slow adjacent pane resizing with rendered text | [Container layout](workspace_responsiveness.en.md#r0716-adjacent-pane-dragging-and-document-layout) | Local layout and content/geometry ownership; current evidence reported separately |
+| R071.6 | Slow adjacent pane resizing with rendered text | [Container layout](workspace_responsiveness.en.md#r0716-adjacent-pane-dragging-and-document-layout) | 2026-12-23 follow-up on sidebar and split resizing, reuse and cleanup |
 | R071.5 | Passive native focus must preserve the reading viewport | [Response ownership](workspace_responsiveness.en.md#r0715-old-cursor-overrides-the-reading-viewport) | Verified native boundaries; platform validation reported separately |
 | R083 | Shared source/rendered frame, sidebar and visible position | [Editor presentation](editor_presentation.en.md) | Shared layout and native content adapters |
 | R083.1 | Source minimap rendering and navigation | [Source minimap](editor_presentation.en.md#r0831-source-minimap) | Single-file view lines and separate comparison overview |

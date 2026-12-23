@@ -666,7 +666,15 @@ export function create_workspace_file_tree(options: workspace_file_tree_options)
   detachers.push(register_workspace_context_guard(()=>operation_busy()||rename_state?.busy?workspace_text("file_tree_file_operations_are_in_progress_please_complete_them_before"):undefined));
   root_label.oncontextmenu=event=>{if(root)context_menu(event,root);};
   tree.oncontextmenu = event => { if (event.target instanceof Element && event.target.closest(".workspace-explorer-row")) return; if (root) context_menu(event, root); };
-  const resize_observer = new ResizeObserver(() => { if (rename_state) keep_row_visible(); render(); }); resize_observer.observe(tree);
+  // Rows have a fixed height. Horizontal resizing only changes CSS text clipping.
+  let viewport_height = -1;
+  const resize_observer = new ResizeObserver(([entry]) => {
+    if (entry.contentRect.height === viewport_height) return;
+    viewport_height = entry.contentRect.height;
+    if (rename_state) keep_row_visible();
+    render();
+  });
+  resize_observer.observe(tree);
   if(options.file_clipboard)detachers.push(options.file_clipboard.subscribe(()=>{if(!disposed)render();}));
   if(options.file_operations){
     detachers.push(options.file_operations.subscribe(state=>{
