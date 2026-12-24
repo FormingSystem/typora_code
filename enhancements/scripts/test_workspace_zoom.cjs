@@ -22,7 +22,7 @@ app.whenReady().then(async()=>{
  await test_window.loadFile(html);
  test_window.webContents.debugger.attach();await test_window.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:true});
  await test_window.webContents.insertCSS(fs.readFileSync(path.join(__dirname,'../node_modules/@xterm/xterm/css/xterm.css'),'utf8'));
- const bundle=await build({stdin:{contents:'export * from "./src/workspace_zoom";export * from "./src/workspace_zoom_status";export * from "./src/workspace_shortcuts";export * from "./src/workspace_titlebar_entries";export {terminal_surface} from "./src/terminal_surface";export {terminal_defaults} from "./src/terminal_settings";export {acquire_workspace_file_icons} from "./src/workspace_file_icons";',resolveDir:path.join(__dirname,'..')},plugins:require('./editor_bundle.cjs').editor_plugins(),bundle:true,loader:{'.css':'text'},format:'iife',globalName:'zoom_qa',write:false});
+ const bundle=await build({stdin:{contents:'export * from "./src/workspace_zoom";export * from "./src/reading_reflow";export * from "./src/reading_font_zoom";export * from "./src/workspace_zoom_status";export * from "./src/workspace_shortcuts";export * from "./src/workspace_titlebar_entries";export {terminal_surface} from "./src/terminal_surface";export {terminal_defaults} from "./src/terminal_settings";export {acquire_workspace_file_icons} from "./src/workspace_file_icons";',resolveDir:path.join(__dirname,'..')},plugins:require('./editor_bundle.cjs').editor_plugins(),bundle:true,loader:{'.css':'text'},format:'iife',globalName:'zoom_qa',write:false});
  await evaluate(bundle.outputFiles[0].text);
  await evaluate(`(()=>{
   window.frame=require('electron').webFrame;window.commands=new Map();window.calls=[];window.terminal_input=[];window.keyup_leaks=0;
@@ -161,7 +161,66 @@ app.whenReady().then(async()=>{
  await evaluate(`status_binding=zoom_qa.bind_workspace_zoom_status(host,runtime);void 0`);await until(status_visible);
  await check(`document.querySelectorAll('.workspace-zoom-status').length===1`,'status reinstallation creates one new owner after disposal');
  await evaluate('status_binding.dispose();theme_binding.remove();native_zoom_hint.remove()');
- await evaluate('binding.dispose();zoom_binding.dispose();view.dispose();frame.setZoomLevel(0)');
+ // A rapid sequence must not force a full read of the document per key.
+ await evaluate(`commands.get("linux_note:zoom_reset").callback();view.dispose();void 0`);
+ await delay(100);
+ await evaluate(`(()=>{
+   const owner=document.createElement("main"),article=document.createElement("article");
+   owner.style.cssText="position:fixed;inset:0;overflow:auto;overflow-anchor:none";
+   article.style.cssText="font:16px/1.5 sans-serif;max-width:850px;margin:auto";
+   article.contentEditable="true";
+   article.innerHTML=Array.from({length:1000},(_,i)=>"<p>"+i+" "+("Read this paragraph. ".repeat(10))+"</p>").join("");
+   owner.append(article);document.body.append(owner);
+   const layout=zoom_qa.bind_reading_reflow(owner,article),fonts=zoom_qa.bind_reading_font_zoom(owner,article);
+   const measure=Element.prototype.getBoundingClientRect;
+   const report={blocks:0,commits:0};
+   Element.prototype.getBoundingClientRect=function(){
+     if(this.parentElement===article)report.blocks++;
+     return measure.call(this);
+   };
+   const count=()=>report.commits++;
+   document.addEventListener("typora-code:window-zoom",count);
+   article.focus();owner.scrollTop=owner.scrollHeight*.45;
+   window.long_doc={owner,article,report,measure,layout,fonts,dispose(){
+     document.removeEventListener("typora-code:window-zoom",count);
+     Element.prototype.getBoundingClientRect=measure;fonts.dispose();layout.dispose();owner.remove();
+   }};
+ })()`);
+ await delay(150);
+ await check(`(()=>{
+   const {owner,article,layout,report,measure}=long_doc;
+   layout.capture();
+   const block=[...article.children].find(p=>measure.call(p).bottom>owner.clientHeight/3);
+   long_doc.position=()=>measure.call(block).top;
+   long_doc.top=long_doc.position();
+   calls.length=0;report.commits=report.blocks=0;
+   for(let i=0;i<20;i++){
+     const up=i%4<2;send(up?"Equal":"Minus",up?"=":"-",{repeat:i>0});
+     if(Math.abs(frame.getZoomLevel()-[1,2,1,0][i%4])>.001)return false;
+   }
+   return calls.length===20&&report.commits===0&&report.blocks<100;
+ })()`,'all 20 repeated shortcuts change the host immediately without intermediate document scans');
+ await delay(160);
+ await check(`long_doc.report.commits===1&&long_doc.report.blocks<100&&Math.abs(long_doc.position()-long_doc.top)<2`,'a reversing burst shares one layout and retains the reading character');
+ await check(`(()=>{
+   runtime.ClientCommand.setZoomLevel=level=>{calls.push("level");frame.setZoomLevel(level);};
+   calls.length=0;
+   send("Equal","=");send("Equal","=");send("Minus","-");
+   frame.setZoomLevel(0);
+   send("Minus","-");
+   return calls.join()==="in,in,out,level"&&frame.getZoomLevel()===0;
+ })()`,'an earlier viewport echo cannot turn the last minus in ++-- into an extra step');
+ await delay(150);
+ await check(`(()=>{frame.setZoomLevel(1);send("Equal","=");return frame.getZoomLevel()===2&&calls.at(-1)==="in";})()`,'an independent host change after a quiet frame is the new origin');
+ await evaluate('commands.get("linux_note:zoom_reset").callback();delete runtime.ClientCommand.setZoomLevel');
+ await delay(150);
+ await evaluate(`send("Equal","=");long_doc.owner.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}));long_doc.owner.scrollTop=1300;void 0`);
+ await delay(150);
+ await check(`Math.abs(long_doc.owner.scrollTop-1300)<2&&Math.abs(parseFloat(getComputedStyle(long_doc.article).fontSize)*frame.getZoomFactor()-16)<.05`,'new pointer scroll wins over an outstanding zoom without losing font compensation');
+ await evaluate(`send("Minus","-");long_doc.article.replaceChildren(document.createTextNode("replacement"));long_doc.dispose();void 0`);
+ await delay(100);
+ await check(`!long_doc.article.isConnected&&!long_doc.article.style.getPropertyValue("--reading-diagram-font-size")&&long_doc.article.textContent==="replacement"`,'pending zoom leaves a disposed replacement document alone');
+ await evaluate('binding.dispose();zoom_binding.dispose();frame.setZoomLevel(0)');
  fs.writeFileSync(path.join(evidence,'checks.json'),JSON.stringify({status:'PASS',checks},null,2),'utf8');
  console.log(JSON.stringify({status:'PASS',checks:checks.length,evidence}));test_window.destroy();app.exit(0);
 }).catch(async error=>{console.error(JSON.stringify({status:'FAIL',checks,error:String(error.stack||error),evidence}));if(test_window&&!test_window.isDestroyed()){fs.writeFileSync(path.join(evidence,'failure.png'),(await test_window.webContents.capturePage()).toPNG());fs.writeFileSync(path.join(evidence,'failure.html'),await evaluate('document.documentElement.outerHTML'),'utf8');test_window.destroy();}app.exit(1)});

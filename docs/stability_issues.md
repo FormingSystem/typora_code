@@ -1,5 +1,10 @@
 [English](stability_issues.en.md)
 
+2026-12-24 [R014.4 窗口缩放](workspace_zoom.md#zoom-responsiveness)
+
+- BUG-window-zoom-layout　窗口比例改变后再次采集字符，正文使用新字号和旧宽度重复排版。连按中临时折行及代码块重绘会改变定位目标。用同一未保存字符检查正反向缩放，记录每键实际步进、帧延迟、块矩形读取和滚动尾延迟。
+- BUG-window-zoom-step　连续反向时曾在第 15 键确认第 1 级后，第 16 键从旧的第 0 级减到了 −1。回归需验证同一轮旧值和下一轮独立修改。
+
 2026-12-24 [R085.5 与 R085.6](language_environment_plugins.md#r0855)
 
 - BUG-plugin-windows-network　只读环境代理且缺少系统受信任根时，企业下载可能超时或报 SELF_SIGNED_CERT_IN_CHAIN。逐项核对跳转目标、代理例外、证书验证、归档校验及包管理器环境。Windows 的 pip 可能在清空代理后回读注册表，直连明确指定绕过。

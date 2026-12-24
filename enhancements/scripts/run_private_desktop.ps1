@@ -239,7 +239,7 @@ try {
   $input_path=Join-Path $case_root 'native_input_request.json'
   if(Test-Path -LiteralPath $input_path) {
    try {$input_request=Get-Content -LiteralPath $input_path -Raw -Encoding utf8 | ConvertFrom-Json} catch {$input_request=$null}
-   if($input_request -and $input_request.id -ne $last_input_id -and $input_request.kind -in @('wheel','move','click','ctrl_click','drag','text','key','save_key','go_line_key','switch_application','inspect_window','move_window','focus_window','shift_restore_bounds') -and $input_request.width -gt 0 -and $input_request.height -gt 0) {
+   if($input_request -and $input_request.id -ne $last_input_id -and $input_request.kind -in @('wheel','move','click','ctrl_click','drag','text','key','save_key','go_line_key','zoom_keys','switch_application','inspect_window','move_window','focus_window','shift_restore_bounds') -and $input_request.width -gt 0 -and $input_request.height -gt 0) {
     $delivered=$false
     $window_details=$null
     $input_window=[isolated_desktop+enum_windows]{param($hwnd,$state)
@@ -253,7 +253,7 @@ try {
       $bounds.right+=$client_origin.x;$bounds.bottom+=$client_origin.y;$bounds.left=$client_origin.x;$bounds.top=$client_origin.y
       $x=[int]($bounds.left+$input_request.x*($bounds.right-$bounds.left)/$input_request.width)
       $y=[int]($bounds.top+$input_request.y*($bounds.bottom-$bounds.top)/$input_request.height)
-      if(($focus_keyboard -or $input_request.hwnd) -and $input_request.kind -in @('text','key','save_key','go_line_key') -and ![isolated_desktop]::focus_document($desktop,$hwnd)){return $true}
+      if(($focus_keyboard -or $input_request.hwnd) -and $input_request.kind -in @('text','key','save_key','go_line_key','zoom_keys') -and ![isolated_desktop]::focus_document($desktop,$hwnd)){return $true}
       if($input_request.kind -in @('inspect_window','move_window')) {
        $outer=New-Object isolated_desktop+rect
        [void][isolated_desktop]::GetWindowRect($hwnd,[ref]$outer)
@@ -278,6 +278,20 @@ try {
        $script:delivered=[isolated_desktop]::switch_application($desktop,$hwnd)
       } elseif($input_request.kind -in @('save_key','go_line_key')) {
        $script:delivered=[isolated_desktop]::send_control_key($desktop,$hwnd,$(if($input_request.kind -eq 'save_key'){0x53}else{0x47}),$(if($input_request.kind -eq 'save_key'){0x1F}else{0x22}))
+      } elseif($input_request.kind -eq 'zoom_keys') {
+       # Deliver only the two window zoom shortcuts to this verified test window.
+       $sequence=[string]$input_request.steps
+       if($sequence -cmatch '\A[+-]{1,20}\z'){
+        $spacing=[Math]::Min(120,[Math]::Max(16,[int]$input_request.spacing_ms))
+        $script:delivered=$true
+        for($step=0;$step -lt $sequence.Length;$step++){
+         if($step){[Threading.Thread]::Sleep($spacing)}
+         $plus=$sequence[$step] -eq '+'
+         $key=if($plus){0xBB}else{0xBD}
+         $scan=if($plus){0x0D}else{0x0C}
+         if(![isolated_desktop]::send_control_key($desktop,$hwnd,$key,$scan)){$script:delivered=$false;break}
+        }
+       }
       } elseif($input_request.kind -eq 'text') {
        # Bound text is delivered only to this test process's verified window.
        $script:delivered=$true

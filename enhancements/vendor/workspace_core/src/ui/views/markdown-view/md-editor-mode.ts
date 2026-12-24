@@ -73,7 +73,11 @@ export class MdEditorMode implements ModeController {
     this.contentEl.scrollTop = state.scrollTop
   }
 
+  // Pair the native editor rectangle with the new font before the reader measures its anchor.
+  private readonly sync_zoom = () => this.syncSize()
+
   private registerObserver() {
+    document.addEventListener('typora-code:window-zoom', this.sync_zoom)
     this._resizeObserver = new ResizeObserver(() => this.syncSize())
     if (this._parentTabs) {
       this._resizeObserver.observe(this._parentTabs.tabContentEl)
@@ -84,6 +88,7 @@ export class MdEditorMode implements ModeController {
   }
 
   private unregisterObserver() {
+    document.removeEventListener('typora-code:window-zoom', this.sync_zoom)
     this._resizeObserver?.disconnect()
     this._resizeObserver = null
     this.release_layout?.()

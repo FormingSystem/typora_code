@@ -1,6 +1,6 @@
 import {workspace_text} from "./workspace_i18n";
 import {is_composing_key} from "./workspace_keyboard";
-import {bind_content_zoom,change_content_font,prepare_content_zoom} from "./workspace_content_zoom";
+import {bind_content_zoom,change_content_font} from "./workspace_content_zoom";
 import { create_workspace_lifetime } from "./workspace_lifetime";
 import {reading_wheel_root,wheel_zoom_direction} from "./workspace_wheel_zoom";
 
@@ -52,7 +52,8 @@ export function bind_workspace_zoom_commands(
     for (const action of WORKSPACE_ZOOM_ACTIONS) {
       if (!workspace_zoom_available(runtime, action.id)) continue;
       lifetime.add(app.commands.register({id: action.id, title: workspace_text("zoom_view") + action.label, scope: "global", callback() {
-        if (!lifetime.disposed && workspace_zoom_available(runtime, action.id)) {prepare_content_zoom();runtime.ClientCommand![action.native_command]();content.sync();}
+        if (lifetime.disposed || !workspace_zoom_available(runtime, action.id)) return;
+        content.run(action.native_command);
       }}));
     }
   } catch (error) { lifetime.dispose(); throw error; }

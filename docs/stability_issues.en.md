@@ -1,5 +1,10 @@
 [Chinese](stability_issues.md)
 
+2026-12-24 [R014.4 Window zoom](workspace_zoom.en.md#zoom-responsiveness)
+
+- BUG-window-zoom-layout　Recapturing text after the host changes scale forces intermediate layout at the old width with the new font. Temporary wraps and code block redraws can change the target during rapid zoom. Track the original unsaved character across reversals and record actual steps, frame delays, block reads and final scrolling.
+- BUG-window-zoom-step　In a reversal, step 15 reached level 1 but step 16 read an old level 0 and ended at −1. Test an echoed value and an independent host change after the sequence ends.
+
 2026-12-24 [R085.5 and R085.6](language_environment_plugins.en.md#r0855)
 
 - BUG-plugin-windows-network. Ignoring Windows proxy settings and system roots caused timeouts or SELF_SIGNED_CERT_IN_CHAIN. Check redirects, bypass rules, certificate validation, archive digests and package command environments. Give pip an explicit bypass in direct mode to prevent registry fallback.

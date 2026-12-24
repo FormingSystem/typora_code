@@ -1,6 +1,6 @@
 import {bind_reading_vector_size} from './reading_vector_size';
 import {content_font_size,observe_content_zoom} from './workspace_content_zoom';
-import {change_reading_geometry,capture_reflow_anchor} from './reading_reflow';
+import {capture_reflow_anchor,change_reading_geometry,prepare_reading_anchor} from './reading_reflow';
 import {observe_workspace_theme} from './workspace_theme';
 const fonts=new WeakMap<HTMLElement,{font:number;line:string}>();
 export function reading_base_font(root:HTMLElement){return fonts.get(root);}
@@ -14,7 +14,7 @@ export function bind_reading_font_zoom(scroller:HTMLElement,root:HTMLElement){
   };
   const original_diagram=snapshot(diagram);
   const vectors=bind_reading_vector_size(root);
-  let base=16,line='normal',disposed=false,retained:ReturnType<typeof capture_reflow_anchor>;
+  let base=16,line='normal',disposed=false,retained:ReturnType<typeof prepare_reading_anchor>;
   let override:{original:ReturnType<typeof snapshot>[];size:number;line:string}|undefined;
   const write_font=(size:number,height:string)=>{
     root.style.setProperty('font-size',size+'px','important');
@@ -52,6 +52,10 @@ export function bind_reading_font_zoom(scroller:HTMLElement,root:HTMLElement){
     if(override)write_font(override.size,override.line);
     apply();
   };
-  const stop=observe_content_zoom(apply,()=>{retained=capture_reflow_anchor(scroller,root);}),theme=observe_workspace_theme(refresh);refresh();
+  const stop=observe_content_zoom(apply,role=>{
+    if(role==="terminal"){retained=undefined;return;}
+    retained=role==="window"?prepare_reading_anchor(scroller,root):capture_reflow_anchor(scroller,root);
+  }),theme=observe_workspace_theme(refresh);
+  refresh();
   return {refresh,dispose(){disposed=true;vectors.dispose();stop();theme();fonts.delete(root);override?.original.forEach(restore);restore(original_diagram);}};
 }

@@ -10,7 +10,7 @@ function character_rect(node:Text,offset:number){
   const range=document.createRange();range.setStart(node,Math.min(offset,node.length));range.setEnd(node,Math.min(offset+1,node.length));return range.getBoundingClientRect();
 }
 export function capture_reflow_anchor(scroller:HTMLElement,root:HTMLElement,retained_fence?:fence_anchor):text_anchor|undefined {
-  if(!root.isConnected||!scroller.clientHeight)return;
+  if(!root.isConnected||!scroller.clientHeight||!root.getClientRects().length)return;
   const viewport=scroller.getBoundingClientRect(),target=viewport.top+viewport.height/3;
   // First prune the off-screen subtrees to avoid large documents traversing all characters every time they scroll.
   const find=(element:Element):text_anchor|undefined=>{
@@ -60,6 +60,10 @@ export function restore_reflow_anchor(scroller:HTMLElement,root:HTMLElement,anch
   scroller.scrollTop+=(rect.top-viewport.top-anchor.top)/ratio;
   return true;
 }
+export function prepare_reading_anchor(scroller:HTMLElement,root:HTMLElement):text_anchor|undefined {
+  const binding=active_bindings.get(root);
+  return binding?binding.prepare():capture_reflow_anchor(scroller,root);
+}
 export function change_reading_geometry(scroller:HTMLElement,root:HTMLElement,action:()=>void,retained?:text_anchor){
   const binding=active_bindings.get(root);
   if(binding){binding.change(action,retained);return;}
@@ -70,6 +74,31 @@ export function bind_reading_reflow(scroller:HTMLElement,root:HTMLElement){
   const blocks=acquire_reading_blocks(root);
   let disposed=false,frame=0,anchor:text_anchor|undefined;
   let geometry="", restored_scroll:number|undefined;
+  let zooming=false;
+  const release_zoom=()=>{zooming=false;};
+  const interrupt=(event:Event)=>{
+    if(event instanceof KeyboardEvent&&["Control","Shift"].includes(event.key))return;
+    cancelAnimationFrame(frame);frame=0;
+    release_zoom();
+  };
+  const prepare=():text_anchor|undefined=>{
+    // Reuse only a live character at the recorded position. During a zoom the
+    // old width can still be on screen, so keep the first character until layout settles.
+    cancelAnimationFrame(frame);frame=0;
+    const fence=anchor?.fence;
+    if(anchor&&root.contains(anchor.node)&&anchor.offset<anchor.node.length){
+      if(zooming){blocks.hold(release_zoom);return anchor;}
+      const rect=character_rect(anchor.node,anchor.offset),view=scroller.getBoundingClientRect();
+      if(!rect.height||rect.bottom<=view.top||rect.top>=view.bottom||Math.abs(rect.top-view.top-anchor.top)>=1)anchor=undefined;
+    }else anchor=undefined;
+    anchor??=capture_reflow_anchor(scroller,root,fence);
+    zooming=!!anchor;
+    if(zooming)blocks.hold(release_zoom);
+    return anchor;
+  };
+  const lifetime=new AbortController();
+  for(const type of ["pointerdown","wheel","keydown","beforeinput"])scroller.addEventListener(type,interrupt,{capture:true,passive:true,signal:lifetime.signal});
+  window.addEventListener("blur",interrupt,{signal:lifetime.signal});
   const size=()=>`${scroller.clientWidth}:${scroller.clientHeight}:${root.getBoundingClientRect().width}:${getComputedStyle(root).fontSize}:${getComputedStyle(root).zoom}`;
   const capture=()=>{if(disposed)return;geometry=size();anchor=capture_reflow_anchor(scroller,root);};
   const restore=()=>{
@@ -77,12 +106,26 @@ export function bind_reading_reflow(scroller:HTMLElement,root:HTMLElement){
     const restored=restore_reflow_anchor(scroller,root,anchor);
     // A resize retains the same character. Re-capturing would rescan the document and replace that anchor on every frame.
     geometry=size();restored_scroll=scroller.scrollTop;
-    if(!restored)anchor=capture_reflow_anchor(scroller,root,anchor?.fence);
+    if(!restored){release_zoom();anchor=capture_reflow_anchor(scroller,root,anchor?.fence);}
+    else if(zooming)blocks.hold(release_zoom);
   };
-  const resize=new ResizeObserver(()=>{if(size()!==geometry)restore();});resize.observe(scroller);resize.observe(root);
-  const scroll=()=>{const next=size();if(next!==geometry)return;if(restored_scroll===scroller.scrollTop){restored_scroll=undefined;return;}restored_scroll=undefined;anchor=capture_reflow_anchor(scroller,root);};
+  const resize=new ResizeObserver(()=>{if(zooming||size()!==geometry)restore();});resize.observe(scroller);resize.observe(root);
+  const scroll=()=>{
+    if(zooming||size()!==geometry)return;
+    if(restored_scroll===scroller.scrollTop){restored_scroll=undefined;return;}
+    restored_scroll=undefined;anchor=capture_reflow_anchor(scroller,root);
+  };
   scroller.addEventListener("scroll",scroll,{passive:true});capture();
-  const binding={capture,change(action:()=>void,retained?:text_anchor){stop_native_reading_scroll(scroller);capture();if(retained)anchor=retained;action();blocks.invalidate();restore_reflow_anchor(scroller,root,anchor);cancelAnimationFrame(frame);frame=requestAnimationFrame(restore);},dispose(){disposed=true;cancelAnimationFrame(frame);resize.disconnect();blocks.dispose();scroller.removeEventListener("scroll",scroll);anchor=undefined;if(active_bindings.get(root)===binding)active_bindings.delete(root);}};
+  const binding={capture,prepare,change(action:()=>void,retained?:text_anchor){
+    stop_native_reading_scroll(scroller);
+    // A prepared zoom already has the pre-change anchor. Measuring after the host
+    // has zoomed but before compensation forces a second full document layout.
+    if(retained&&root.contains(retained.node)&&retained.offset<retained.node.length)anchor=retained;
+    else {release_zoom();capture();}
+    action();blocks.invalidate();
+    restore();
+    if(!zooming&&!frame)frame=requestAnimationFrame(()=>{frame=0;restore();});
+  },dispose(){disposed=true;release_zoom();lifetime.abort();cancelAnimationFrame(frame);resize.disconnect();blocks.dispose();scroller.removeEventListener("scroll",scroll);anchor=undefined;if(active_bindings.get(root)===binding)active_bindings.delete(root);}};
   active_bindings.set(root,binding);return binding;
 }
 

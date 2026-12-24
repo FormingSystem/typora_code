@@ -39,15 +39,15 @@ function create_block_index(root:HTMLElement){
     pending.clear();
     for (const job of jobs) job();
   };
+  const wait_for_layout = () => {
+    cancelAnimationFrame(settle_frame);
+    // Allow ResizeObserver to report another size change before running projections.
+    settle_frame = requestAnimationFrame(() => { settle_frame = requestAnimationFrame(settle); });
+  };
   const resize = new ResizeObserver(([entry]) => {
     invalidate();
     const next = entry.contentRect.width;
-    if (observed_width !== undefined && observed_width !== next) {
-      cancelAnimationFrame(settle_frame);
-      // A frame callback runs before ResizeObserver. Allow that frame to report
-      // another width change before consuming the last request.
-      settle_frame = requestAnimationFrame(() => { settle_frame = requestAnimationFrame(settle); });
-    }
+    if (observed_width !== undefined && observed_width !== next) wait_for_layout();
     observed_width = next;
   });
   resize.observe(root);
@@ -58,6 +58,11 @@ function create_block_index(root:HTMLElement){
   document.fonts?.addEventListener('loadingdone',invalidate);
   document.head.addEventListener('load',invalidate,true);
   return {
+    hold(owner: object, release: () => void) {
+      pending.set(owner,release);
+      wait_for_layout();
+    },
+    cancel(owner: object) { pending.delete(owner); },
     defer(owner: object, run: () => void) {
       if (!settle_frame) return false;
       pending.set(owner, run);
@@ -109,7 +114,16 @@ function create_block_index(root:HTMLElement){
 export function acquire_reading_blocks(root:HTMLElement){
   let entry=indexes.get(root);if(!entry){entry={index:create_block_index(root),users:0};indexes.set(root,entry);}entry.users++;
   let disposed=false;
-  return {invalidate:entry.index.invalidate,dispose(){if(disposed)return;disposed=true;if(!--entry.users){entry.index.dispose();indexes.delete(root);}}};
+  const owner = {}, index=entry.index;
+  return {
+    invalidate:index.invalidate,
+    hold:(release:()=>void)=>index.hold(owner,release),
+    dispose(){
+      if(disposed)return;
+      disposed=true;index.cancel(owner);
+      if(!--entry.users){index.dispose();indexes.delete(root);}
+    }
+  };
 }
 export function defer_reading_projection(root: HTMLElement, owner: object, run: () => void): boolean {
   return indexes.get(root)?.index.defer(owner, run) ?? false;

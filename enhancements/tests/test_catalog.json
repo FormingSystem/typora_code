@@ -3820,7 +3820,8 @@
         "R014",
         "R014.1",
         "R079",
-        "R014.2"
+        "R014.2",
+        "R014.4"
       ],
       "design": "docs/workspace_zoom.md",
       "implementation": [
@@ -3833,7 +3834,8 @@
         "enhancements/src/workspace_zoom_status.ts",
         "enhancements/src/workspace_content_zoom.ts",
         "enhancements/src/reading_font_zoom.ts",
-        "enhancements/src/native_source_font_zoom.ts"
+        "enhancements/src/native_source_font_zoom.ts",
+        "enhancements/src/reading_reflow.ts"
       ],
       "related_modules": [
         "menu",
@@ -6963,7 +6965,8 @@
         "R069.8",
         "R014.2",
         "R071.9",
-        "R071.10"
+        "R071.10",
+        "R014.4"
       ],
       "design": "docs/workspace_zoom.md",
       "implementation": [
@@ -7038,6 +7041,48 @@
       ],
       "expected": [
         "当前候选checks.json状态PASS；失败日志保留且用户环境不被测试改写"
+      ],
+      "timeout_ms": 240000,
+      "runner": "enhancements/scripts/run_private_desktop.ps1",
+      "platform": "win32"
+    },
+    {
+      "id": "TC-workspace-window-zoom-native",
+      "domain": "workspace",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": [
+        "R014.4"
+      ],
+      "design": "docs/workspace_zoom.md",
+      "implementation": [
+        "enhancements/src/workspace_shortcuts.ts",
+        "enhancements/src/workspace_zoom.ts",
+        "enhancements/src/workspace_content_zoom.ts",
+        "enhancements/src/reading_font_zoom.ts",
+        "enhancements/src/reading_reflow.ts",
+        "enhancements/src/reading_blocks.ts",
+        "enhancements/src/reading_code_geometry.ts",
+        "enhancements/vendor/workspace_core/src/ui/views/markdown-view/md-editor-mode.ts",
+        "enhancements/fixtures/window_zoom_setup.js",
+        "enhancements/scripts/native_host_prerequisites.py",
+        "enhancements/scripts/run_private_desktop.ps1",
+        "enhancements/scripts/test_stability_native.ps1"
+      ],
+      "related_modules": [
+        "menu",
+        "focus",
+        "theme",
+        "layout"
+      ],
+      "script": "enhancements/fixtures/window_zoom_native.js",
+      "environment": "Windows 私有桌面、独立 Typora 1.14.10、真实键盘消息",
+      "preconditions": "通过prepare_stability_native.py准备当前候选副本与临时文档",
+      "steps": [
+        "分别在 30 段、1000 段和 200 代码块的未保存正文中放大、缩小并连续正反向缩放 20 次。"
+      ],
+      "expected": [
+        "逐键记录输入、实际倍率、下一帧、帧间隔、滚动尾延迟、块测量和编辑器刷新。验证字号、焦点、字符位置、未保存内容、撤销及磁盘原文。"
       ],
       "timeout_ms": 240000,
       "runner": "enhancements/scripts/run_private_desktop.ps1",

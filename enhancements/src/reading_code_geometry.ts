@@ -4,7 +4,7 @@ import {observe_workspace_theme} from './workspace_theme';
 /** The layout measurement of native fences belongs to their respective CodeMirror; off-screen rendering is deferred, and merged refresh is performed when visible. */
 type fence_editor = {refresh():void; getOption?(name:string):unknown; setOption?(name:string,value:number):void};
 type html_exporter = {exportToHTML(...args:unknown[]):Promise<string>};
-type fence_measurement = {wrapper:HTMLElement;editor:fence_editor;sizer:Element|null;visible:boolean;width:number;pending:boolean;width_only:boolean};
+type fence_measurement = {wrapper:HTMLElement;editor:fence_editor;sizer:Element|null;visible:boolean;width:number;pending:boolean;layout_only:boolean};
 const structure = '.md-fences,.CodeMirror,.md-diagram-panel-preview';
 
 /** Cursor, token and toolbar changes are private to their owners. Only structural changes need a new registry. */
@@ -100,22 +100,22 @@ export function bind_reading_code_geometry(on_height_change?:(fences:HTMLElement
   const refresh=(fence:HTMLElement,item:fence_measurement)=>{
     if(disposed||entries.get(fence)!==item||!item.pending||!item.visible||!fence.isConnected)return;
     if((item.wrapper as HTMLElement&{CodeMirror?:fence_editor}).CodeMirror!==item.editor)return;
-    // CSS wraps the live text during a drag. Rebuilding tokens on every
+    // CSS wraps the live text while resizing or zooming. Rebuilding tokens on every
     // intermediate width also discards the reader's text anchor.
-    if(item.width_only&&!item.wrapper.contains(document.activeElement)){
+    if(item.layout_only&&!item.wrapper.contains(document.activeElement)){
       if(gestures.size){held.add(fence);return;}
       const root=fence.closest<HTMLElement>('#write,.typ-markdown-preview');
       if(root&&defer_reading_projection(root,item,()=>refresh(fence,item)))return;
     }
     if(!item.wrapper.getBoundingClientRect().width)return;
-    held.delete(fence);item.pending=false;item.width_only=false;item.editor.refresh();
+    held.delete(fence);item.pending=false;item.layout_only=false;item.editor.refresh();
   };
-  const enqueue=(fence:HTMLElement,width_only=false)=>{
+  const enqueue=(fence:HTMLElement,layout_only=false)=>{
     const entry=entries.get(fence);if(!entry||disposed)return;
-    entry.width_only=width_only&&(!entry.pending||entry.width_only);
+    entry.layout_only=layout_only&&(!entry.pending||entry.layout_only);
     entry.pending=true;
     if(!entry.visible)return;
-    if(entry.width_only&&gestures.size&&!entry.wrapper.contains(document.activeElement)){
+    if(entry.layout_only&&gestures.size&&!entry.wrapper.contains(document.activeElement)){
       held.add(fence);
       return;
     }
@@ -149,8 +149,9 @@ export function bind_reading_code_geometry(on_height_change?:(fences:HTMLElement
     if(changed.size&&!disposed)on_height_change?.([...changed]);
   });
   const invalidate=()=>{for(const fence of entries.keys())enqueue(fence);};
-  const stop_zoom=observe_content_zoom(invalidate),stop_theme=observe_workspace_theme(invalidate);
-  window.addEventListener('resize',invalidate,{passive:true});document.fonts?.addEventListener('loadingdone',invalidate);
+  const relayout=()=>{for(const fence of entries.keys())enqueue(fence,true);};
+  const stop_zoom=observe_content_zoom(relayout),stop_theme=observe_workspace_theme(invalidate);
+  window.addEventListener('resize',relayout,{passive:true});document.fonts?.addEventListener('loadingdone',invalidate);
   const remove=(fence:HTMLElement,entry:fence_measurement)=>{
     if(entry.wrapper.isConnected)sync_lines(entry.editor,false);
     intersection.unobserve(fence);
@@ -169,7 +170,7 @@ export function bind_reading_code_geometry(on_height_change?:(fences:HTMLElement
         if(previous)remove(fence,previous);
         if(!wrapper||!editor?.refresh)continue;
         const sizer=wrapper.querySelector('.CodeMirror-sizer');
-        entries.set(fence,{wrapper,editor,sizer,visible:false,width:0,pending:true,width_only:false});intersection.observe(fence);
+        entries.set(fence,{wrapper,editor,sizer,visible:false,width:0,pending:true,layout_only:false});intersection.observe(fence);
         sync_fold(fence);
         for(const node of [wrapper,sizer])if(node){wrappers.set(node,fence);resize.observe(node);}
       }
@@ -184,7 +185,7 @@ export function bind_reading_code_geometry(on_height_change?:(fences:HTMLElement
       window.removeEventListener('afterprint',set_printing);
       if(exporter && export_html && exporter.exportToHTML===snapshot)exporter.exportToHTML=export_html;
       for(const item of entries.values())if(item.wrapper.isConnected)sync_lines(item.editor,false);
-      entries.clear();wrappers.clear();window.removeEventListener('resize',invalidate);document.fonts?.removeEventListener('loadingdone',invalidate);
+      entries.clear();wrappers.clear();window.removeEventListener('resize',relayout);document.fonts?.removeEventListener('loadingdone',invalidate);
     }
   };
 }

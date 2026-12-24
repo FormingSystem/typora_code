@@ -28,7 +28,8 @@ PLUGIN_ARCHIVES = {
     'community_mapper_plugin': 'eb38a5f5a9e5388edcd06d86fecf1d7e22971b4403f16a0355500c27364ea756',
 }
 NIGHT_SHA256 = '8a88f1e138d30240234cdfd50fe7e7efc393dda4de4ff4284e6fa2aedb6b5f25'
-EARLY_FIXTURES = {'terminal_scrollbar_native.js': 'terminal_scrollbar_setup.js',
+EARLY_FIXTURES = {'window_zoom_native.js': 'window_zoom_setup.js',
+                  'terminal_scrollbar_native.js': 'terminal_scrollbar_setup.js',
                   'terminal_scrollback_native.js': 'terminal_scrollback_setup.js',
                   'media_window_focus_native.js': 'media_window_native_probe.js',
                   'animated_images_native.js': 'media_window_native_probe.js',
