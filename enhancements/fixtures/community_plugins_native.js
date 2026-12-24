@@ -53,15 +53,20 @@
   assert(constructor_failed&&!document.querySelector('[data-fixture-constructor-failure]'),'插件构造抛错也清理已登记资源');
   await service.set_enabled('fixture.public-api',true);
   core.app.commands.run('fixture.public-api:sample');assert(document.querySelector('[data-community-fixture]').textContent==='已执行','公共命令与共享底栏API可用');
-  const extension_button=document.querySelector('[data-id="typora_code:community_plugins"]');
+  const extension_button=document.querySelector('[data-id="typora_code:extensions"]');
   assert(!!extension_button,'扩展活动栏入口存在');extension_button.click();await pause(100);
-  const manager=document.querySelector('.workspace-community-manager'),sidebar=core.app.workspace.sidebar;
-  assert(manager&&sidebar.activePanel.ribbonButton.id==='typora_code:community_plugins','活动栏打开实际扩展侧栏');
+  const sidebar=core.app.workspace.sidebar,community_entry=document.querySelector('.language-support-community');
+  assert(community_entry&&sidebar.activePanel.ribbonButton.id==='typora_code:extensions','活动栏打开实际扩展侧栏');
+  community_entry.click();await pause(100);
+  const manager=document.querySelector('.workspace-community-manager');
+  assert(manager&&!document.querySelector('.language-support-community'),'从语言支持进入社区插件管理');
   const title=document.querySelector('.workspace-community-title').getBoundingClientRect(),body=manager.getBoundingClientRect();
   assert(title.height===35&&body.top>=title.bottom,'原生主题中标题与管理正文无重叠');
   assert(getComputedStyle(manager.querySelector('input[type=file]')).display==='none','宿主input规则不显示隐藏的ZIP选择器');
   const box=extension_button.getBoundingClientRect(),glyph=extension_button.querySelector('svg').getBoundingClientRect();
-  assert(box.width===48&&box.height===48&&glyph.width===24&&glyph.height===24,'扩展复用48px槽位和24px官方图标');
+  // DOMRect can return 48.0000038 CSS pixels at the host's device scale.
+  const square=(rect,size)=>Math.abs(rect.width-size)<0.01&&Math.abs(rect.height-size)<0.01;
+  assert(square(box,48)&&square(glyph,24),'扩展复用48px槽位和24px官方图标');
   assert(extension_button.dataset.activityActive==='true','扩展选择状态由侧栏所有者提供');
   const search=manager.querySelector('input[type=search]');search.value='API';search.dispatchEvent(new Event('input'));
   for(let i=0;i<20;i++){core.app.commands.run('linux_note:file_explorer');core.app.commands.run('typora_code:community_plugins');}
@@ -109,7 +114,7 @@
     const heading=document.querySelector('.workspace-community-title'),content=document.querySelector('.workspace-community-manager');
     const rect=heading.getBoundingClientRect(),body=content.getBoundingClientRect(),icon=extension_button.querySelector('svg').getBoundingClientRect();
     assert(Math.abs(rect.height-35)<.1&&rect.bottom<=body.top+.1&&body.bottom<=innerHeight+1,name+'/'+zoom+' 标题与滚动区不重叠且不超出视口');
-    assert(icon.width===24&&icon.height===24&&getComputedStyle(heading).fontSize==='11px',name+'/'+zoom+' 图标和标题保持公共尺寸');
+    assert(square(icon,24)&&getComputedStyle(heading).fontSize==='11px',name+'/'+zoom+' 图标和标题保持公共尺寸');
     assert(getComputedStyle(content.querySelector('input[type=file]')).display==='none',name+'/'+zoom+' 文件选择控件保持隐藏');
     layout_samples.push({theme:name,zoom,title_height:rect.height,content_top:body.top,content_bottom:body.bottom,font:getComputedStyle(content).fontFamily,color:getComputedStyle(content).color});
    }
