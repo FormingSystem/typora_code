@@ -99,3 +99,12 @@ Paths use the current directory, workspace directory and provable direct set val
 Source references: [neocmakelsp v0.11.2 jump.rs](https://github.com/neocmakelsp/neocmakelsp/blob/v0.11.2/src/jump.rs) and [scansubs.rs](https://github.com/neocmakelsp/neocmakelsp/blob/v0.11.2/src/scansubs.rs). See [evidence](../enhancements/tests/evidence/language_navigation_20261004.json) for acceptance and semantic/cold-scan limits.
 
 Path expansion accepts get_filename_component ABSOLUTE only without additional arguments. Forms with BASE_DIR or other unmodeled options stay unresolved instead of selecting a coincidentally existing path.
+
+<a id="r0855"></a>
+## R085.5 Plugin downloads and Windows trust on 2026-12-24
+
+A corporate machine can depend on Windows proxy settings and trusted roots. A personal machine may use a direct connection. Language support and community plugin installations respect manual per-protocol proxies, direct mode and custom certificates. The default honors environment proxy and bypass rules first. When no proxy is configured in the environment, use the current user's enabled static Windows proxy. Evaluate bypass rules again after redirects. PAC execution, global changes and workbench updates are out of scope.
+
+The network service adds trusted Windows roots per request. An explicit certificate file takes precedence. Keep public roots, hostname and chain verification. The reference is VS Code 6807068, specifically strict TLS and system trust in request/common/request.ts and proxy precedence in request/node/proxy.ts. Language archives and package tools share an installation snapshot. Keep any CA bundle under the temporary download directory and remove it on success, error or cancellation. Keep credentials and certificate data out of installation records. Preserve URL restrictions, archive digests and extraction checks.
+
+Verify direct and proxied downloads, rejected trust chains, exclusions, redirects, manual settings, child processes, installation and server startup. Distinguish an isolated corporate setup from a test on the user's network.

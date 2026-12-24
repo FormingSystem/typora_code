@@ -5372,13 +5372,15 @@
     {
       "domain": "workspace",
       "requirements": [
-        "R057"
+        "R057",
+        "R085.5"
       ],
       "design": "docs/community_plugins.md",
       "implementation": [
         "enhancements/src/community_plugins.ts",
         "enhancements/src/community_plugin_service.cjs",
-        "enhancements/fixtures/community_plugins_native.js"
+        "enhancements/fixtures/community_plugins_native.js",
+        "enhancements/src/windows_plugin_network.cjs"
       ],
       "related_modules": [
         "explorer",
@@ -7715,7 +7717,8 @@
       "purpose": "implementation",
       "requirements": [
         "R047.7",
-        "R047.8"
+        "R047.8",
+        "R085.5"
       ],
       "design": "docs/workspace_update.md#r0478-http与https分别配置代理",
       "implementation": [
@@ -7723,7 +7726,8 @@
         "enhancements/src/workspace_network_settings.ts",
         "enhancements/src/workspace_update_service.cjs",
         "enhancements/src/community_plugins.ts",
-        "enhancements/src/workspace_network_configuration.cjs"
+        "enhancements/src/workspace_network_configuration.cjs",
+        "enhancements/src/windows_plugin_network.cjs"
       ],
       "related_modules": [
         "update",
@@ -7735,10 +7739,12 @@
       "preconditions": "独立临时目录、回环服务器和测试证书，不访问用户公司代理或更改系统信任。",
       "steps": [
         "配置代理及CA，验证真实TLS、错误和取消、状态保持。",
-        "独立HTTP/HTTPS代理、旧键迁移、单项留空直连及正式资产请求。"
+        "独立HTTP/HTTPS代理、旧键迁移、单项留空直连及正式资产请求。",
+        "Exercise Windows plugin snapshots, proxy bypass and redirects over local TLS with trusted and untrusted CAs."
       ],
       "expected": [
-        "所有断言通过，现场网络限制独立记录。"
+        "所有断言通过，现场网络限制独立记录。",
+        "Request trust and proxy precedence stay local to the installation. Invalid chains and wrong hostnames fail."
       ],
       "timeout_ms": 60000
     },
@@ -7749,7 +7755,8 @@
       "purpose": "implementation",
       "requirements": [
         "R047.7",
-        "R047.8"
+        "R047.8",
+        "R085.5"
       ],
       "design": "docs/workspace_update.md#r0478-http与https分别配置代理",
       "implementation": [
@@ -7757,7 +7764,8 @@
         "enhancements/src/workspace_network_settings.ts",
         "enhancements/src/workspace_update_service.cjs",
         "enhancements/src/community_plugins.ts",
-        "enhancements/src/workspace_network_configuration.cjs"
+        "enhancements/src/workspace_network_configuration.cjs",
+        "enhancements/src/windows_plugin_network.cjs"
       ],
       "related_modules": [
         "update",
@@ -10155,13 +10163,15 @@
       "requirements": [
         "R085",
         "R085.1",
-        "R085.2"
+        "R085.2",
+        "R085.5"
       ],
       "design": "docs/language_environment_plugins.md",
       "implementation": [
         "enhancements/src/language_environment_service.cjs",
         "enhancements/src/language_support_service.ts",
-        "enhancements/src/language_file_watchers.ts"
+        "enhancements/src/language_file_watchers.ts",
+        "enhancements/src/windows_plugin_network.cjs"
       ],
       "related_modules": [
         "installation",
@@ -10176,7 +10186,8 @@
         "Installed development dependencies; real language mode requires HTTPS access"
       ],
       "steps": [
-        "Run isolated ownership, failure, cancellation and lifecycle cases; --real additionally downloads portable tools and analyzes unsaved source."
+        "Run isolated ownership, failure, cancellation and lifecycle cases; --real additionally downloads portable tools and analyzes unsaved source.",
+        "Verify package command trust, temporary CA cleanup and cancellation while waiting for ownership."
       ],
       "expected": [
         "No external files removed; selected operations work and cleanup retains evidence."
@@ -10229,13 +10240,15 @@
         "R085.2",
         "R085.4",
         "R085.3",
-        "R074.9"
+        "R074.9",
+        "R085.5"
       ],
       "design": "docs/workspace_colors.md#r0749-vs-code默认主题与语法配色2026-10-04",
       "implementation": [
         "enhancements/src/language_environment_service.cjs",
         "enhancements/src/language_support_service.ts",
-        "enhancements/src/language_file_watchers.ts"
+        "enhancements/src/language_file_watchers.ts",
+        "enhancements/src/windows_plugin_network.cjs"
       ],
       "related_modules": [
         "installation",

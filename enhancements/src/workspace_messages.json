@@ -6591,8 +6591,8 @@
     "zh_cn": "代理模式"
   },
   "settings_sections_environment_use_https_proxy_http_proxy_and_no_proxy_environm": {
-    "en": "environment: use HTTPS_PROXY/HTTP_PROXY and NO_PROXY environment variables; direct: direct connection; manual: specify proxy. System proxy/PAC is not automatically imported.",
-    "zh_cn": "environment：使用HTTPS_PROXY/HTTP_PROXY及NO_PROXY环境变量；direct：直连；manual：指定代理。系统代理/PAC不会自动导入。"
+    "en": "Environment uses proxy variables and NO_PROXY. On Windows, plugin installs fall back to the static system proxy. Direct bypasses proxies. Manual uses the configured addresses. PAC is unsupported.",
+    "zh_cn": "环境模式优先使用代理环境变量和 NO_PROXY。未设置代理变量时，Windows 插件安装使用系统静态代理。直连模式绕过代理，手动模式使用指定地址。不支持 PAC。"
   },
   "settings_sections_http_request_proxy": {
     "en": "HTTP request proxy",

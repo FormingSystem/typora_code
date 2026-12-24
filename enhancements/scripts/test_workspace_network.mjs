@@ -39,6 +39,52 @@ try{
  assert.equal((await service.download('https://api.github.com/test',{network:{...settings,https_proxy_url:'https://localhost:'+secure_port}})).toString(),'zipdata');checks.push('HTTPS代理与目标双层TLS均验证');
  await assert.rejects(service.download('https://github.com/test',{network:settings}),/Hostname|IP|altname|cert/i);checks.push('附加CA不绕过目标主机名验证');
  const archive=path.join(root,'download.zip');await service.download('https://api.github.com/redirect',{network:settings,file:archive});assert.equal(fs.readFileSync(archive,'utf8'),'zipdata');checks.push('跨允许域重定向和ZIP流写入保留代理与CA');
+ // An isolated corporate proxy and CA. No registry or trust store is modified.
+ const system_ca=fs.readFileSync(ca_file,'utf8');
+ const windows={platform:'win32',env:{},read_proxy:async()=>({server:'http=127.0.0.1:'+forward_port+';https=127.0.0.1:'+port,bypass:'<local>;*.internal;example.org:443'}),read_roots:async()=>[system_ca]};
+ const corporate=await service.plugin_network({},windows);
+ assert.equal(JSON.stringify(corporate),JSON.stringify(network.defaults));
+ assert.equal(corporate.package_proxy.select('https://local/'),'');
+ assert.equal(corporate.package_proxy.select('https://example.org/'),'');
+ assert.equal(corporate.package_proxy.select('https://host.internal/'),'');
+ assert.equal(corporate.package_proxy.select('https://example.org:8443/'),settings.https_proxy_url);
+ assert.equal(corporate.package_proxy.select('http://api.github.com/'),split.http_proxy_url);
+ assert.equal(corporate.package_proxy.no_proxy,'.internal,example.org:443');
+ const start_calls=proxy_calls;
+ assert.equal((await service.download('https://api.github.com/redirect',{network:corporate})).toString(),'zipdata');
+ assert.equal(proxy_calls,start_calls+2);
+ await assert.rejects(service.download('https://github.com/test',{network:corporate}),/Hostname|IP|altname|cert/i);
+ const untrusted=await service.plugin_network({},{...windows,read_roots:async()=>[]});
+ await assert.rejects(service.download('https://api.github.com/test',{network:untrusted}),/certificate|issuer|verify/i);
+ const single=await service.plugin_network({},{...windows,env:{NO_PROXY:'codeload.github.com'},read_proxy:async()=>({server:'127.0.0.1:'+port})});
+ assert.equal(single.package_proxy.select('https://api.github.com/redirect'),settings.https_proxy_url);
+ assert.equal(single.package_proxy.select('https://codeload.github.com/archive'),'');
+ assert.equal((await service.download('https://api.github.com/test',{network:single})).toString(),'zipdata');
+ const never=()=>assert.fail('an explicit setting must take precedence');
+ const explicit={...windows,read_proxy:never,read_roots:never,env:{HTTPS_PROXY:'http://127.0.0.1:1'}};
+ const custom=await service.plugin_network({...settings,ca_file:der},explicit);
+ assert.equal((await service.download('https://api.github.com/test',{network:custom})).toString(),'zipdata');
+ const direct_plugin=await service.plugin_network({proxy_mode:'direct',ca_file},explicit);
+ assert.equal(await request('https://localhost:'+origin.address().port,direct_plugin),'zipdata');
+ const isolated=await service.plugin_network({},{...windows,read_proxy:never,env:{HTTP_PROXY:settings.https_proxy_url,NO_PROXY:'*.internal',npm_config_no_proxy:'api.github.com'}});
+ assert.equal(isolated.package_proxy.select('https://api.github.com/'),'');
+ assert.equal(isolated.package_proxy.select('https://github.com/'),settings.https_proxy_url);
+ const personal=await service.plugin_network({},{...windows,read_proxy:async()=>({}),read_roots:async()=>[]});
+ assert.equal(personal.package_proxy.select('https://api.github.com/'),'');
+ assert.equal(personal.ca_bundle,undefined);
+ const cancel=new AbortController();cancel.abort();
+ await assert.rejects(service.plugin_network({},{...explicit,signal:cancel.signal}),{name:'AbortError'});
+ if(process.platform==='win32'&&typeof tls.getCACertificates==='function'){
+  const {windows_roots}=require('../src/windows_plugin_network.cjs');
+  const original=tls.getCACertificates,expected=original('system');
+  try{
+   tls.getCACertificates=undefined;
+   const actual=await windows_roots(process.execPath);
+   assert.deepEqual(new Set(actual),new Set(expected));
+  }finally{tls.getCACertificates=original;}
+ }
+ assert.equal(network.create_agent('https://api.github.com',{proxy_mode:'direct'}).ca,undefined);
+ checks.push('插件按目标选择系统代理、环境和显式配置优先、信任链和主机名严格校验、跳转和取消均隔离');
  await assert.rejects(service.download('https://api.github.com/denied',{network:settings}),/允许/);checks.push('代理不放宽更新域名白名单');
  assert(requests.every(headers=>!headers['proxy-authorization']));checks.push('源站没有代理认证请求头');
  for(const key of Object.keys(previous))delete process.env[key];process.env.HTTPS_PROXY=settings.https_proxy_url;process.env.HTTP_PROXY=split.http_proxy_url;

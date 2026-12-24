@@ -63,6 +63,7 @@
 | R085.2 | 自有语言支持独立管理与VS Code式扩展列表 | [R085.2设计](language_environment_plugins.md#r0852-自有语言支持与扩展列表2026-10-04) |
 | R085.3 | 可安装语言列表静态保持 | [R085.3](language_environment_plugins.md#r0853-可安装列表静态保持2026-10-04) |
 | R085.4 | 工程CMake定义解析 | [R085.4](language_environment_plugins.md#r0854-工程cmake定义解析2026-10-04) |
+| R085.5 | Windows 企业与个人网络安装插件 | [R085.5](language_environment_plugins.md#r0855) |
 | R082 | 独立中英文文档、英文代码注释与双语界面 | [中英文发布设计](localization.md) | 全量双语实现与文档已补齐；当次验证和交付边界见设计及证据 |
 | R082.1 | 项目说明中的工作台截图和鼠标操作动图 | [演示素材](localization.md#r082-workbench-media) | 十二类功能逐项图解、中英文入口、全高清录制和指针可见性 |
 | R081 | 安装后逐步操作指导、帮助入口和离线说明 | [操作指导](onboarding.md) | 已有；安装标识、多窗口去重、焦点、动态示意及交付验收 |

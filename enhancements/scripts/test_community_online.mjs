@@ -1,8 +1,8 @@
 import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import assert from 'node:assert/strict';
 import {create_community_service} from '../src/community_plugin_service.cjs';
-import {download,execute,powershell,acquire_update_lock} from '../src/workspace_update_service.cjs';
+import {download,execute,powershell,acquire_update_lock,plugin_network} from '../src/workspace_update_service.cjs';
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'typora_community_online_'));
-const service=create_community_service({root,host_version:'1.14.10',platform:'win32',acquire_lock:()=>acquire_update_lock(root),request:download,
+const service=create_community_service({root,host_version:'1.14.10',platform:'win32',acquire_lock:()=>acquire_update_lock(root),request:async(url,options)=>download(url,{...options,network:await plugin_network({})}),
  extract:(archive,destination)=>execute(powershell(),['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.resolve(import.meta.dirname,'../src/workspace_update_archive.ps1'),'-archive',archive,'-destination',destination,'-package_kind','plugin'],{timeout:60000}),
  load_plugin:async()=>{throw Error('在线安装测试禁止执行第三方代码');},unload_plugin:async()=>{},
 });

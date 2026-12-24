@@ -101,3 +101,12 @@ Node 使用完整便携包中的 npm，Python 使用 embedded 路径隔离及专
 源码依据：[neocmakelsp v0.11.2 jump.rs](https://github.com/neocmakelsp/neocmakelsp/blob/v0.11.2/src/jump.rs)与[scansubs.rs](https://github.com/neocmakelsp/neocmakelsp/blob/v0.11.2/src/scansubs.rs)。本次验收与已知语义/冷扫描限制见[证据](../enhancements/tests/evidence/language_navigation_20261004.json)。
 
 路径补充只接受无额外参数的get_filename_component ABSOLUTE；含BASE_DIR等尚未建模的形式保留未解析，防止碰巧存在的同名路径被误选。
+
+<a id="r0855"></a>
+## R085.5 Windows 插件下载与系统信任（2026-12-24）
+
+企业电脑可能只配置了 Windows 代理和受信任根，个人电脑也可能没有任何代理。语言支持和社区插件安装按任务读取网络选项，保留手动分协议代理、直连、自定义证书。默认优先使用环境代理和绕过规则，没有环境代理时才读取当前用户启用的 Windows 静态代理，按跳转目标重新判断绕过。不运行 PAC，不写系统设置，不扩大到工作台更新。
+
+共享网络服务按请求补充 Windows 信任根，显式证书文件优先，保留公共根、域名和证书链验证。以固定 VS Code 6807068 的 request/common/request.ts 中严格 TLS 和系统证书选项、request/node/proxy.ts 中显式与环境代理顺序为依据。语言环境的归档与包管理器使用同一份网络配置，证书包只在本次下载目录存在，安装结束、异常和取消时回收。凭据与证书内容不得写入安装记录。目标白名单、归档摘要与解压检查保持有效。
+
+验证直连、企业代理和证书链、无信任拒绝、绕过、重定向、手动配置、包管理器继承、安装及启动。隔离企业测试与用户公司实网分开记录。

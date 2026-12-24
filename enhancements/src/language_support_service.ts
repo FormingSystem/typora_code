@@ -1,6 +1,6 @@
 import {workspace_text} from './workspace_i18n';
 import {load_workspace_service} from './workspace_service_loader';
-import {read_network_settings} from './workspace_network_settings';
+import {read_plugin_network} from './workspace_network_settings';
 import {register_language_service_provider,notify_language_services} from './language_service_settings';
 import {read_source_outline_settings} from './source_outline_settings';
 
@@ -10,7 +10,7 @@ export function bind_language_support(core:any){
  const api=load_workspace_service(runtime.reqnode,path.join(asset_root,'assets/plugins/language_environment_service.cjs'));
  const network=load_workspace_service(runtime.reqnode,path.join(asset_root,'assets/update/workspace_update_service.cjs'));
  const registry_api=load_workspace_service(runtime.reqnode,path.join(asset_root,'assets/plugins/language_support_registry.cjs'));
- const manager=api.create_language_environment_service({root,acquire_lock:()=>network.acquire_update_lock(root),package_environment:()=>api.package_environment(read_network_settings()),request:(url:string,options:any)=>network.download(url,{...options,network:read_network_settings()}),extract_zip:(archive:string,destination:string,signal:AbortSignal)=>api.execute(network.powershell(),['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(asset_root,'assets/update/workspace_update_archive.ps1'),'-archive',archive,'-destination',destination,'-package_kind','tools'],{signal})});
+ const manager=api.create_language_environment_service({root,acquire_lock:()=>network.acquire_update_lock(root),prepare_network:(signal:AbortSignal)=>read_plugin_network(network,signal),request:network.download,extract_zip:(archive:string,destination:string,signal:AbortSignal)=>api.execute(network.powershell(),['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(asset_root,'assets/update/workspace_update_archive.ps1'),'-archive',archive,'-destination',destination,'-package_kind','tools'],{signal})});
  const registry=registry_api.create_language_support_registry({root,community_root:path.join(asset_root,'community'),settings_root:path.join(asset_root,'settings'),catalog:manager.catalog(),acquire_lock:(value:string)=>network.acquire_update_lock(value)});
  const releases=new Map<string,()=>void>(),jobs=new Map<string,{abort:AbortController;promise:Promise<unknown>}>(),removals=new Map<string,Promise<void>>(),failures=new Map<string,Error>(),messages=new Map<string,string>(),listeners=new Set<()=>void>();
  let disposed=false,frame=0,watcher:any,analysis_stamp='';
