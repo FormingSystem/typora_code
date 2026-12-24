@@ -170232,8 +170232,8 @@ https://creativecommons.org/licenses/by/4.0/
       console.warn("Unable to save content appearance", error);
     }
   };
-  function prepare_content_zoom() {
-    for (const prepare of listeners.values()) prepare?.();
+  function prepare_content_zoom(role) {
+    for (const prepare of listeners.values()) prepare?.(role);
   }
   function content_font_size(base, role = "editor") {
     return Math.max(6, base + steps[role]) * startup_factor / window_factor;
@@ -170241,7 +170241,7 @@ https://creativecommons.org/licenses/by/4.0/
   function change_content_font(role, direction, base = 14) {
     const next = Math.max(6, Math.min(role === "terminal" ? 100 : 1e3, base + steps[role] + direction)) - base;
     if (next !== steps[role]) {
-      prepare_content_zoom();
+      prepare_content_zoom(role);
       steps[role] = next;
       persist();
       emit();
@@ -170249,14 +170249,14 @@ https://creativecommons.org/licenses/by/4.0/
   }
   function reset_content_font(role) {
     if (steps[role]) {
-      prepare_content_zoom();
+      prepare_content_zoom(role);
       steps[role] = 0;
       persist();
       emit();
     }
   }
   function reset_content_appearance() {
-    prepare_content_zoom();
+    prepare_content_zoom("window");
     reset_window?.();
     startup_factor = 1;
     steps.editor = steps.terminal = 0;
@@ -170298,40 +170298,92 @@ https://creativecommons.org/licenses/by/4.0/
         window_factor = read3();
       };
     }
-    let frame3 = 0, disposed = false;
-    const sync = () => {
-      if (disposed) return;
+    let frame3 = 0, disposed = false, changed2 = false;
+    let settle_frame = 0;
+    const previous_factors = /* @__PURE__ */ new Set();
+    const end_sequence = () => {
+      cancelAnimationFrame(settle_frame);
+      settle_frame = 0;
+      previous_factors.clear();
+    };
+    const update2 = (command = false) => {
       const value = read3();
+      if (!command && previous_factors.has(value)) return;
       if (value !== window_factor) {
         window_factor = value;
         persist();
-        emit();
+        changed2 = true;
       }
     };
+    const flush = () => {
+      cancelAnimationFrame(frame3);
+      frame3 = 0;
+      update2();
+      if (!changed2) return;
+      changed2 = false;
+      document.dispatchEvent(new Event("typora-code:window-zoom"));
+      emit();
+    };
     const schedule2 = () => {
-      if (!frame3) frame3 = requestAnimationFrame(() => {
-        frame3 = 0;
-        sync();
+      if (!frame3) frame3 = requestAnimationFrame(flush);
+    };
+    const before_input = (event) => {
+      if (event instanceof KeyboardEvent && ["Control", "Shift"].includes(event.key)) return;
+      end_sequence();
+      if (changed2) flush();
+    };
+    const lifetime = new AbortController();
+    for (const type of ["pointerdown", "wheel", "keydown", "beforeinput"]) document.addEventListener(type, before_input, { capture: true, passive: true, signal: lifetime.signal });
+    window.addEventListener("blur", before_input, { signal: lifetime.signal });
+    const sync = () => {
+      if (!disposed) {
+        update2(true);
+        schedule2();
+      }
+    };
+    const run = (command) => {
+      const host = runtime3.ClientCommand;
+      if (disposed || !host?.[command]) return;
+      if (!changed2) prepare_content_zoom("window");
+      const before = read3();
+      if (command !== "resetZoom" && host.setZoomLevel && before !== window_factor && previous_factors.has(before)) {
+        const level = Math.log(window_factor) / Math.log(1.2);
+        host.setZoomLevel(level + (command === "zoomIn" ? 1 : -1));
+      } else host[command]();
+      previous_factors.add(before);
+      sync();
+      cancelAnimationFrame(settle_frame);
+      settle_frame = requestAnimationFrame(() => {
+        settle_frame = requestAnimationFrame(() => {
+          end_sequence();
+          flush();
+        });
       });
     };
     window.addEventListener("resize", schedule2);
     window.addEventListener("focus", schedule2);
     const observer3 = new MutationObserver(schedule2), hint = document.querySelector("#zoom-hint-current");
     if (hint) observer3.observe(hint, { childList: true, subtree: true, characterData: true });
-    return { sync, dispose() {
-      if (disposed) return;
-      disposed = true;
-      cancelAnimationFrame(frame3);
-      observer3.disconnect();
-      window.removeEventListener("resize", schedule2);
-      window.removeEventListener("focus", schedule2);
-      if (!--owners) {
-        reset_window = void 0;
-        startup_factor = window_factor = 1;
-        steps.editor = steps.terminal = 0;
-        emit();
+    return {
+      sync,
+      run,
+      dispose() {
+        if (disposed) return;
+        disposed = true;
+        end_sequence();
+        lifetime.abort();
+        cancelAnimationFrame(frame3);
+        observer3.disconnect();
+        window.removeEventListener("resize", schedule2);
+        window.removeEventListener("focus", schedule2);
+        if (!--owners) {
+          reset_window = void 0;
+          startup_factor = window_factor = 1;
+          steps.editor = steps.terminal = 0;
+          emit();
+        }
       }
-    } };
+    };
   }
 
   // src/workspace_theme.ts
@@ -177892,11 +177944,8 @@ https://creativecommons.org/licenses/by/4.0/
       for (const action of WORKSPACE_ZOOM_ACTIONS) {
         if (!workspace_zoom_available(runtime3, action.id)) continue;
         lifetime.add(app.commands.register({ id: action.id, title: workspace_text("zoom_view") + action.label, scope: "global", callback() {
-          if (!lifetime.disposed && workspace_zoom_available(runtime3, action.id)) {
-            prepare_content_zoom();
-            runtime3.ClientCommand[action.native_command]();
-            content.sync();
-          }
+          if (lifetime.disposed || !workspace_zoom_available(runtime3, action.id)) return;
+          content.run(action.native_command);
         } }));
       }
     } catch (error) {
@@ -215388,15 +215437,16 @@ https://creativecommons.org/licenses/by/4.0/
       pending.clear();
       for (const job of jobs) job();
     };
+    const wait_for_layout = () => {
+      cancelAnimationFrame(settle_frame);
+      settle_frame = requestAnimationFrame(() => {
+        settle_frame = requestAnimationFrame(settle);
+      });
+    };
     const resize = new ResizeObserver(([entry]) => {
       invalidate2();
       const next = entry.contentRect.width;
-      if (observed_width !== void 0 && observed_width !== next) {
-        cancelAnimationFrame(settle_frame);
-        settle_frame = requestAnimationFrame(() => {
-          settle_frame = requestAnimationFrame(settle);
-        });
-      }
+      if (observed_width !== void 0 && observed_width !== next) wait_for_layout();
       observed_width = next;
     });
     resize.observe(root);
@@ -215407,6 +215457,13 @@ https://creativecommons.org/licenses/by/4.0/
     document.fonts?.addEventListener("loadingdone", invalidate2);
     document.head.addEventListener("load", invalidate2, true);
     return {
+      hold(owner3, release) {
+        pending.set(owner3, release);
+        wait_for_layout();
+      },
+      cancel(owner3) {
+        pending.delete(owner3);
+      },
       defer(owner3, run) {
         if (!settle_frame) return false;
         pending.set(owner3, run);
@@ -215480,14 +215537,20 @@ https://creativecommons.org/licenses/by/4.0/
     }
     entry.users++;
     let disposed = false;
-    return { invalidate: entry.index.invalidate, dispose() {
-      if (disposed) return;
-      disposed = true;
-      if (!--entry.users) {
-        entry.index.dispose();
-        indexes.delete(root);
+    const owner3 = {}, index = entry.index;
+    return {
+      invalidate: index.invalidate,
+      hold: (release) => index.hold(owner3, release),
+      dispose() {
+        if (disposed) return;
+        disposed = true;
+        index.cancel(owner3);
+        if (!--entry.users) {
+          index.dispose();
+          indexes.delete(root);
+        }
       }
-    } };
+    };
   }
   function defer_reading_projection(root, owner3, run) {
     return indexes.get(root)?.index.defer(owner3, run) ?? false;
@@ -215534,7 +215597,7 @@ https://creativecommons.org/licenses/by/4.0/
     return range2.getBoundingClientRect();
   }
   function capture_reflow_anchor(scroller, root, retained_fence) {
-    if (!root.isConnected || !scroller.clientHeight) return;
+    if (!root.isConnected || !scroller.clientHeight || !root.getClientRects().length) return;
     const viewport = scroller.getBoundingClientRect(), target = viewport.top + viewport.height / 3;
     const find = (element) => {
       const rect = element.getBoundingClientRect();
@@ -215593,6 +215656,10 @@ https://creativecommons.org/licenses/by/4.0/
     scroller.scrollTop += (rect.top - viewport.top - anchor.top) / ratio;
     return true;
   }
+  function prepare_reading_anchor(scroller, root) {
+    const binding = active_bindings.get(root);
+    return binding ? binding.prepare() : capture_reflow_anchor(scroller, root);
+  }
   function change_reading_geometry(scroller, root, action, retained) {
     const binding = active_bindings.get(root);
     if (binding) {
@@ -215608,6 +215675,36 @@ https://creativecommons.org/licenses/by/4.0/
     const blocks3 = acquire_reading_blocks(root);
     let disposed = false, frame3 = 0, anchor;
     let geometry = "", restored_scroll;
+    let zooming = false;
+    const release_zoom = () => {
+      zooming = false;
+    };
+    const interrupt = (event) => {
+      if (event instanceof KeyboardEvent && ["Control", "Shift"].includes(event.key)) return;
+      cancelAnimationFrame(frame3);
+      frame3 = 0;
+      release_zoom();
+    };
+    const prepare = () => {
+      cancelAnimationFrame(frame3);
+      frame3 = 0;
+      const fence = anchor?.fence;
+      if (anchor && root.contains(anchor.node) && anchor.offset < anchor.node.length) {
+        if (zooming) {
+          blocks3.hold(release_zoom);
+          return anchor;
+        }
+        const rect = character_rect(anchor.node, anchor.offset), view = scroller.getBoundingClientRect();
+        if (!rect.height || rect.bottom <= view.top || rect.top >= view.bottom || Math.abs(rect.top - view.top - anchor.top) >= 1) anchor = void 0;
+      } else anchor = void 0;
+      anchor ??= capture_reflow_anchor(scroller, root, fence);
+      zooming = !!anchor;
+      if (zooming) blocks3.hold(release_zoom);
+      return anchor;
+    };
+    const lifetime = new AbortController();
+    for (const type of ["pointerdown", "wheel", "keydown", "beforeinput"]) scroller.addEventListener(type, interrupt, { capture: true, passive: true, signal: lifetime.signal });
+    window.addEventListener("blur", interrupt, { signal: lifetime.signal });
     const size = () => "".concat(scroller.clientWidth, ":").concat(scroller.clientHeight, ":").concat(root.getBoundingClientRect().width, ":").concat(getComputedStyle(root).fontSize, ":").concat(getComputedStyle(root).zoom);
     const capture = () => {
       if (disposed) return;
@@ -215620,16 +215717,18 @@ https://creativecommons.org/licenses/by/4.0/
       const restored = restore_reflow_anchor(scroller, root, anchor);
       geometry = size();
       restored_scroll = scroller.scrollTop;
-      if (!restored) anchor = capture_reflow_anchor(scroller, root, anchor?.fence);
+      if (!restored) {
+        release_zoom();
+        anchor = capture_reflow_anchor(scroller, root, anchor?.fence);
+      } else if (zooming) blocks3.hold(release_zoom);
     };
     const resize = new ResizeObserver(() => {
-      if (size() !== geometry) restore();
+      if (zooming || size() !== geometry) restore();
     });
     resize.observe(scroller);
     resize.observe(root);
     const scroll = () => {
-      const next = size();
-      if (next !== geometry) return;
+      if (zooming || size() !== geometry) return;
       if (restored_scroll === scroller.scrollTop) {
         restored_scroll = void 0;
         return;
@@ -215639,17 +215738,24 @@ https://creativecommons.org/licenses/by/4.0/
     };
     scroller.addEventListener("scroll", scroll, { passive: true });
     capture();
-    const binding = { capture, change(action, retained) {
+    const binding = { capture, prepare, change(action, retained) {
       stop_native_reading_scroll(scroller);
-      capture();
-      if (retained) anchor = retained;
+      if (retained && root.contains(retained.node) && retained.offset < retained.node.length) anchor = retained;
+      else {
+        release_zoom();
+        capture();
+      }
       action();
       blocks3.invalidate();
-      restore_reflow_anchor(scroller, root, anchor);
-      cancelAnimationFrame(frame3);
-      frame3 = requestAnimationFrame(restore);
+      restore();
+      if (!zooming && !frame3) frame3 = requestAnimationFrame(() => {
+        frame3 = 0;
+        restore();
+      });
     }, dispose() {
       disposed = true;
+      release_zoom();
+      lifetime.abort();
       cancelAnimationFrame(frame3);
       resize.disconnect();
       blocks3.dispose();
@@ -215787,8 +215893,12 @@ https://creativecommons.org/licenses/by/4.0/
       if (override) write_font(override.size, override.line);
       apply4();
     };
-    const stop = observe_content_zoom(apply4, () => {
-      retained = capture_reflow_anchor(scroller, root);
+    const stop = observe_content_zoom(apply4, (role) => {
+      if (role === "terminal") {
+        retained = void 0;
+        return;
+      }
+      retained = role === "window" ? prepare_reading_anchor(scroller, root) : capture_reflow_anchor(scroller, root);
     }), theme2 = observe_workspace_theme(refresh);
     refresh();
     return { refresh, dispose() {
@@ -228070,7 +228180,7 @@ https://creativecommons.org/licenses/by/4.0/
     const refresh = (fence, item) => {
       if (disposed || entries3.get(fence) !== item || !item.pending || !item.visible || !fence.isConnected) return;
       if (item.wrapper.CodeMirror !== item.editor) return;
-      if (item.width_only && !item.wrapper.contains(document.activeElement)) {
+      if (item.layout_only && !item.wrapper.contains(document.activeElement)) {
         if (gestures.size) {
           held.add(fence);
           return;
@@ -228081,16 +228191,16 @@ https://creativecommons.org/licenses/by/4.0/
       if (!item.wrapper.getBoundingClientRect().width) return;
       held.delete(fence);
       item.pending = false;
-      item.width_only = false;
+      item.layout_only = false;
       item.editor.refresh();
     };
-    const enqueue = (fence, width_only = false) => {
+    const enqueue = (fence, layout_only = false) => {
       const entry = entries3.get(fence);
       if (!entry || disposed) return;
-      entry.width_only = width_only && (!entry.pending || entry.width_only);
+      entry.layout_only = layout_only && (!entry.pending || entry.layout_only);
       entry.pending = true;
       if (!entry.visible) return;
-      if (entry.width_only && gestures.size && !entry.wrapper.contains(document.activeElement)) {
+      if (entry.layout_only && gestures.size && !entry.wrapper.contains(document.activeElement)) {
         held.add(fence);
         return;
       }
@@ -228133,8 +228243,11 @@ https://creativecommons.org/licenses/by/4.0/
     const invalidate2 = () => {
       for (const fence of entries3.keys()) enqueue(fence);
     };
-    const stop_zoom = observe_content_zoom(invalidate2), stop_theme = observe_workspace_theme(invalidate2);
-    window.addEventListener("resize", invalidate2, { passive: true });
+    const relayout = () => {
+      for (const fence of entries3.keys()) enqueue(fence, true);
+    };
+    const stop_zoom = observe_content_zoom(relayout), stop_theme = observe_workspace_theme(invalidate2);
+    window.addEventListener("resize", relayout, { passive: true });
     document.fonts?.addEventListener("loadingdone", invalidate2);
     const remove = (fence, entry) => {
       if (entry.wrapper.isConnected) sync_lines(entry.editor, false);
@@ -228160,7 +228273,7 @@ https://creativecommons.org/licenses/by/4.0/
           if (previous) remove(fence, previous);
           if (!wrapper || !editor2?.refresh) continue;
           const sizer = wrapper.querySelector(".CodeMirror-sizer");
-          entries3.set(fence, { wrapper, editor: editor2, sizer, visible: false, width: 0, pending: true, width_only: false });
+          entries3.set(fence, { wrapper, editor: editor2, sizer, visible: false, width: 0, pending: true, layout_only: false });
           intersection2.observe(fence);
           sync_fold(fence);
           for (const node of [wrapper, sizer]) if (node) {
@@ -228190,7 +228303,7 @@ https://creativecommons.org/licenses/by/4.0/
         for (const item of entries3.values()) if (item.wrapper.isConnected) sync_lines(item.editor, false);
         entries3.clear();
         wrappers.clear();
-        window.removeEventListener("resize", invalidate2);
+        window.removeEventListener("resize", relayout);
         document.fonts?.removeEventListener("loadingdone", invalidate2);
       }
     };
@@ -273225,6 +273338,17 @@ https://creativecommons.org/licenses/by/4.0/
   var release_default = {
     schema: 1,
     releases: [
+      {
+        sequence: 2026122402,
+        version: "2026.12.24.2",
+        date: "2026-12-24",
+        notes: [
+          "\u4F18\u5316 Ctrl \u52A0\u51CF\u548C\u89C6\u56FE\u83DC\u5355\u7684\u7A97\u53E3\u7F29\u653E\u3002\u957F\u6587\u8FDE\u7EED\u7F29\u653E\u65F6\u51CF\u5C11\u91CD\u590D\u6392\u7248\uFF0C\u4FEE\u590D\u4EE3\u7801\u5757\u8F83\u591A\u65F6\u7F29\u56DE\u539F\u6BD4\u4F8B\u5374\u8DF3\u5230\u5176\u4ED6\u6BB5\u843D\u7684\u95EE\u9898\u3002"
+        ],
+        notes_en: [
+          "Improved window zoom with Ctrl plus, Ctrl minus and the View menu. Repeated zoom steps now share layout work in long documents and keep the reading position when returning to the original scale in documents with many code blocks."
+        ]
+      },
       {
         sequence: 2026122401,
         version: "2026.12.24.1",

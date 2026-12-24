@@ -4087,7 +4087,10 @@ ${doc.documentElement.outerHTML}`;
     applyScroll(state) {
       this.contentEl.scrollTop = state.scrollTop;
     }
+    // Pair the native editor rectangle with the new font before the reader measures its anchor.
+    sync_zoom = () => this.syncSize();
     registerObserver() {
+      document.addEventListener("typora-code:window-zoom", this.sync_zoom);
       this._resizeObserver = new ResizeObserver(() => this.syncSize());
       if (this._parentTabs) {
         this._resizeObserver.observe(this._parentTabs.tabContentEl);
@@ -4100,6 +4103,7 @@ ${doc.documentElement.outerHTML}`;
       });
     }
     unregisterObserver() {
+      document.removeEventListener("typora-code:window-zoom", this.sync_zoom);
       this._resizeObserver?.disconnect();
       this._resizeObserver = null;
       this.release_layout?.();

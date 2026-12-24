@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026122402,
+      "version": "2026.12.24.2",
+      "date": "2026-12-24",
+      "notes": [
+        "优化 Ctrl 加减和视图菜单的窗口缩放。长文连续缩放时减少重复排版，修复代码块较多时缩回原比例却跳到其他段落的问题。"
+      ],
+      "notes_en": [
+        "Improved window zoom with Ctrl plus, Ctrl minus and the View menu. Repeated zoom steps now share layout work in long documents and keep the reading position when returning to the original scale in documents with many code blocks."
+      ]
+    },
+    {
       "sequence": 2026122401,
       "version": "2026.12.24.1",
       "date": "2026-12-24",
