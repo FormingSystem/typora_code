@@ -1,14 +1,15 @@
 /** Content font adjustments and their compensation baseline survive window restarts. */
 export type content_zoom_role = "editor" | "terminal";
 const STORAGE_KEY="typora-code:content-zoom:v1";
-type prepare_zoom = (role: content_zoom_role | "window") => void;
+type zoom_source = content_zoom_role | "window" | "host";
+type prepare_zoom = (role: zoom_source) => void;
 const listeners = new Map<() => void, prepare_zoom|undefined>();
 let startup_factor=1,window_factor=1,owners=0;
 const steps:Record<content_zoom_role,number>={editor:0,terminal:0};
 let reset_window:(()=>void)|undefined;
 const emit=()=>{for(const listener of listeners.keys())listener();};
 const persist=()=>{if(!owners)return;try{localStorage.setItem(STORAGE_KEY,JSON.stringify({schema:1,startup_factor,window_factor,...steps}));}catch(error){console.warn("Unable to save content appearance",error);}};
-function prepare_content_zoom(role:content_zoom_role|"window"){for(const prepare of listeners.values())prepare?.(role);}
+function prepare_content_zoom(role:zoom_source){for(const prepare of listeners.values())prepare?.(role);}
 export function content_font_size(base:number,role:content_zoom_role="editor"){return Math.max(6,base+steps[role])*startup_factor/window_factor;}
 export function change_content_font(role:content_zoom_role,direction:number,base=14){const next=Math.max(6,Math.min(role==="terminal"?100:1000,base+steps[role]+direction))-base;if(next!==steps[role]){prepare_content_zoom(role);steps[role]=next;persist();emit();}}
 export function reset_content_font(role:content_zoom_role){if(steps[role]){prepare_content_zoom(role);steps[role]=0;persist();emit();}}
@@ -39,7 +40,11 @@ export function bind_content_zoom(runtime:{reqnode?:(name:string)=>any;ClientCom
   const update=(command=false)=>{
     const value=read();
     if(!command&&previous_factors.has(value))return;
-    if(value!==window_factor){window_factor=value;persist();changed=true;}
+    if(value===window_factor)return;
+    // An external host change has no shortcut callback. Preserve the reader's
+    // prior position before publishing the new split width.
+    if(!command&&!changed)prepare_content_zoom("host");
+    window_factor=value;persist();changed=true;
   };
   const flush=()=>{
     cancelAnimationFrame(frame);frame=0;

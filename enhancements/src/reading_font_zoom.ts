@@ -54,7 +54,7 @@ export function bind_reading_font_zoom(scroller:HTMLElement,root:HTMLElement){
   };
   const stop=observe_content_zoom(apply,role=>{
     if(role==="terminal"){retained=undefined;return;}
-    retained=role==="window"?prepare_reading_anchor(scroller,root):capture_reflow_anchor(scroller,root);
+    retained=role==="editor"?capture_reflow_anchor(scroller,root):prepare_reading_anchor(scroller,root,role==="host");
   }),theme=observe_workspace_theme(refresh);
   refresh();
   return {refresh,dispose(){disposed=true;vectors.dispose();stop();theme();fonts.delete(root);override?.original.forEach(restore);restore(original_diagram);}};

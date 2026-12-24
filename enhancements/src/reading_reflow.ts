@@ -60,9 +60,9 @@ export function restore_reflow_anchor(scroller:HTMLElement,root:HTMLElement,anch
   scroller.scrollTop+=(rect.top-viewport.top-anchor.top)/ratio;
   return true;
 }
-export function prepare_reading_anchor(scroller:HTMLElement,root:HTMLElement):text_anchor|undefined {
+export function prepare_reading_anchor(scroller:HTMLElement,root:HTMLElement,host_changed:boolean):text_anchor|undefined {
   const binding=active_bindings.get(root);
-  return binding?binding.prepare():capture_reflow_anchor(scroller,root);
+  return binding?binding.prepare(host_changed):capture_reflow_anchor(scroller,root);
 }
 export function change_reading_geometry(scroller:HTMLElement,root:HTMLElement,action:()=>void,retained?:text_anchor){
   const binding=active_bindings.get(root);
@@ -81,13 +81,13 @@ export function bind_reading_reflow(scroller:HTMLElement,root:HTMLElement){
     cancelAnimationFrame(frame);frame=0;
     release_zoom();
   };
-  const prepare=():text_anchor|undefined=>{
+  const prepare=(host_changed:boolean):text_anchor|undefined=>{
     // Reuse only a live character at the recorded position. During a zoom the
     // old width can still be on screen, so keep the first character until layout settles.
     cancelAnimationFrame(frame);frame=0;
     const fence=anchor?.fence;
     if(anchor&&root.contains(anchor.node)&&anchor.offset<anchor.node.length){
-      if(zooming){blocks.hold(release_zoom);return anchor;}
+      if(zooming||host_changed){zooming=true;blocks.hold(release_zoom);return anchor;}
       const rect=character_rect(anchor.node,anchor.offset),view=scroller.getBoundingClientRect();
       if(!rect.height||rect.bottom<=view.top||rect.top>=view.bottom||Math.abs(rect.top-view.top-anchor.top)>=1)anchor=undefined;
     }else anchor=undefined;

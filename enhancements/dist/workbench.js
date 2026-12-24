@@ -170309,11 +170309,11 @@ https://creativecommons.org/licenses/by/4.0/
     const update2 = (command = false) => {
       const value = read3();
       if (!command && previous_factors.has(value)) return;
-      if (value !== window_factor) {
-        window_factor = value;
-        persist();
-        changed2 = true;
-      }
+      if (value === window_factor) return;
+      if (!command && !changed2) prepare_content_zoom("host");
+      window_factor = value;
+      persist();
+      changed2 = true;
     };
     const flush = () => {
       cancelAnimationFrame(frame3);
@@ -215656,9 +215656,9 @@ https://creativecommons.org/licenses/by/4.0/
     scroller.scrollTop += (rect.top - viewport.top - anchor.top) / ratio;
     return true;
   }
-  function prepare_reading_anchor(scroller, root) {
+  function prepare_reading_anchor(scroller, root, host_changed) {
     const binding = active_bindings.get(root);
-    return binding ? binding.prepare() : capture_reflow_anchor(scroller, root);
+    return binding ? binding.prepare(host_changed) : capture_reflow_anchor(scroller, root);
   }
   function change_reading_geometry(scroller, root, action, retained) {
     const binding = active_bindings.get(root);
@@ -215685,12 +215685,13 @@ https://creativecommons.org/licenses/by/4.0/
       frame3 = 0;
       release_zoom();
     };
-    const prepare = () => {
+    const prepare = (host_changed) => {
       cancelAnimationFrame(frame3);
       frame3 = 0;
       const fence = anchor?.fence;
       if (anchor && root.contains(anchor.node) && anchor.offset < anchor.node.length) {
-        if (zooming) {
+        if (zooming || host_changed) {
+          zooming = true;
           blocks3.hold(release_zoom);
           return anchor;
         }
@@ -215898,7 +215899,7 @@ https://creativecommons.org/licenses/by/4.0/
         retained = void 0;
         return;
       }
-      retained = role === "window" ? prepare_reading_anchor(scroller, root) : capture_reflow_anchor(scroller, root);
+      retained = role === "editor" ? capture_reflow_anchor(scroller, root) : prepare_reading_anchor(scroller, root, role === "host");
     }), theme2 = observe_workspace_theme(refresh);
     refresh();
     return { refresh, dispose() {

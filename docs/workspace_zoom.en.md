@@ -130,4 +130,6 @@ Each key press applies the host command and saves its actual factor immediately.
 
 The host can briefly report a previous factor between successive key presses. Only when that value belongs to the current burst, calculate the next step from the last confirmed factor and use the host setZoomLevel entry. Ordinary steps and resets keep their native commands. New input, loss of focus or a complete frame without a new command releases this history so independent host changes take effect.
 
+When the host changes scale without a preceding command, preserve the last connected character recorded by the reader before synchronizing the split width and compensating the font. TC-reading-link-preview-native covers a direct host change after adjusting margins in a long split paragraph.
+
 TC-workspace-027 covers same-frame reversals, user scrolling and disposal. TC-workspace-window-zoom-native types an unsaved edit into 30 paragraphs, 1000 paragraphs and 200 code blocks. Each run zooms in, zooms out and delivers 20 alternating steps at 48 ms spacing. Check the actual factor for each key, visual font size, focus, edit history, next animation callback and last scroll. Position and measurement counts guard against regressions. Elapsed times are recorded separately.
