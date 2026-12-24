@@ -15,11 +15,18 @@
   assert(toggles===0,'Ctrl+B不折叠侧栏');
   assert(!!write.querySelector('strong')&&observed.some(v=>v[0]==='strong'),'Ctrl+B真实原生加粗');
   observed.push({strong:!!write.querySelector('strong'),html:write.innerHTML.slice(0,700)});
-  const native_keys=[['KeyK','k'],['Backslash','\\'],['Equal','='],['Minus','-'],['Backquote','~']];
+  const native_keys=[['KeyK','k'],['Backslash','\\'],['Digit0','0'],['Backquote','~']];
   const passed=[];const handler=e=>{passed.push(e.code);};window.addEventListener('keydown',handler);
   for(const [code,key] of native_keys){send(code,key,{ctrlKey:true,shiftKey:code==='Backquote'});await pause(30);}
+  // R014.2 gives the window the two zoom shortcuts. Ctrl+0 still belongs to Typora.
+  const frame=reqnode('electron').webFrame,level=frame.getZoomLevel();
+  const into=send('Equal','=',{ctrlKey:true}),upper=frame.getZoomLevel();
+  const out=send('Minus','-',{ctrlKey:true}),lower=frame.getZoomLevel();
   window.removeEventListener('keydown',handler);
-  assert(native_keys.every(([code])=>passed.includes(code)),'原生链接清除格式标题和代码键不被工作台截断');
+  observed.push({passed,level,upper,lower});
+  assert(native_keys.every(([code])=>passed.includes(code)),'原生链接、清除格式、普通段落和代码快捷键继续传递');
+  assert(into&&out&&!passed.includes('Equal')&&!passed.includes('Minus'),'Ctrl 加减只由窗口缩放处理');
+  assert(Math.abs(upper-level-1)<.001&&Math.abs(lower-level)<.001,'Ctrl 加减各改变一级并恢复原比例');
   for(let i=0;i<20;i++)send('KeyB','b',{altKey:true});assert(toggles===20,'Alt+B二十轮每次仅执行一次');
   assert(!send('KeyB','b',{altKey:true,ctrlKey:true}),'AltGr不触发侧栏');
   const run=core.app.commands.run,commands=[];core.app.commands.run=function(id,...args){if(id==='linux_note:open_folder'){commands.push(id);return;}return run.call(this,id,...args);};

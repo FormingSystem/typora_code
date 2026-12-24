@@ -1,0 +1,501 @@
+{
+  "requirement": "R014.4",
+  "date": "2026-12-24",
+  "case": "TC-workspace-window-zoom-native",
+  "host": "Typora 1.14.10 on a private Windows desktop with software rendering",
+  "candidate_manifest": "5b8eb1156b07f22aa763d05cb106645ea8577e55f3d4a6774704ee0725a1d0d4",
+  "definition": {
+    "profiles": "30 paragraphs, 1000 paragraphs, 200 paragraphs interleaved with 200 C++ fences",
+    "input": "Per file, edit a paragraph without saving, zoom in and out separately, then send ++-- five times using the private desktop keyboard driver with 48 ms between deliveries.",
+    "latency": "Trusted keydown timestamp to capture, first observation of the intended host factor or next animation frame callback. One sample per single step. Nearest-rank p95 per 20-key burst, not a display scanout measurement.",
+    "block_bounds": "Calls to getBoundingClientRect on direct elements under #write through the observation period.",
+    "refreshes": "All CodeMirror refresh calls, including native ones. More intermediate frames can produce more calls.",
+    "delta_y": "Final Y coordinate minus initial Y of the same unsaved character relative to the reader in CSS pixels.",
+    "scroll_tail_ms": "Time from last key to last observed scroll event, null when none."
+  },
+  "runs": [
+    {
+      "build": "f862e31",
+      "receipt": "e1e444058ced487fbda7b8130ac50c84",
+      "status": "ERROR",
+      "sha256": "33fd6e982c3009de36bed7a63761480828edfdd5714844f2619f454c046b27dd",
+      "keys": 66,
+      "profiles": [
+        {
+          "name": "short",
+          "in": {
+            "dispatch_p95_ms": 3,
+            "factor_p95_ms": 36.5,
+            "frame_p95_ms": 40.8,
+            "max_gap_ms": 41.4,
+            "scroll_tail_ms": 40.8,
+            "block_bounds": 97,
+            "refreshes": 0,
+            "delta_y": 0.08,
+            "final_factor": 1.2
+          },
+          "out": {
+            "dispatch_p95_ms": 1.2,
+            "factor_p95_ms": 14.2,
+            "frame_p95_ms": 17.3,
+            "max_gap_ms": 21.8,
+            "scroll_tail_ms": 39.1,
+            "block_bounds": 128,
+            "refreshes": 0,
+            "delta_y": 6.29,
+            "final_factor": 1
+          },
+          "burst": {
+            "dispatch_p95_ms": 5.7,
+            "factor_p95_ms": 20.7,
+            "frame_p95_ms": 23,
+            "max_gap_ms": 30.7,
+            "scroll_tail_ms": 35.2,
+            "block_bounds": 1944,
+            "refreshes": 0,
+            "delta_y": -6.29,
+            "final_factor": 1
+          }
+        },
+        {
+          "name": "long",
+          "in": {
+            "dispatch_p95_ms": 0.1,
+            "factor_p95_ms": 64.6,
+            "frame_p95_ms": 70.5,
+            "max_gap_ms": 78.5,
+            "scroll_tail_ms": 70.5,
+            "block_bounds": 3007,
+            "refreshes": 0,
+            "delta_y": 0.08,
+            "final_factor": 1.2
+          },
+          "out": {
+            "dispatch_p95_ms": 0.2,
+            "factor_p95_ms": 66.7,
+            "frame_p95_ms": 75,
+            "max_gap_ms": 79.7,
+            "scroll_tail_ms": 116.7,
+            "block_bounds": 4008,
+            "refreshes": 0,
+            "delta_y": 6.29,
+            "final_factor": 1
+          },
+          "burst": {
+            "dispatch_p95_ms": 232,
+            "factor_p95_ms": 294.3,
+            "frame_p95_ms": 662.8,
+            "max_gap_ms": 519.1,
+            "scroll_tail_ms": 437.9,
+            "block_bounds": 42126,
+            "refreshes": 0,
+            "delta_y": 24.57,
+            "final_factor": 1
+          }
+        },
+        {
+          "name": "fences",
+          "in": {
+            "dispatch_p95_ms": 0.1,
+            "factor_p95_ms": 46.6,
+            "frame_p95_ms": 51.2,
+            "max_gap_ms": 87.3,
+            "scroll_tail_ms": 563.7,
+            "block_bounds": 1659,
+            "refreshes": 21,
+            "delta_y": 0.09,
+            "final_factor": 1.2
+          },
+          "out": {
+            "dispatch_p95_ms": 0.1,
+            "factor_p95_ms": 47.6,
+            "frame_p95_ms": 51.4,
+            "max_gap_ms": 65.2,
+            "scroll_tail_ms": 51.4,
+            "block_bounds": 1270,
+            "refreshes": 26,
+            "delta_y": -2556.57,
+            "final_factor": 1
+          },
+          "burst": {
+            "dispatch_p95_ms": 157.4,
+            "factor_p95_ms": 215.3,
+            "frame_p95_ms": 498.5,
+            "max_gap_ms": 421.2,
+            "scroll_tail_ms": 398.7,
+            "block_bounds": 17427,
+            "refreshes": 56,
+            "delta_y": -2535.43,
+            "final_factor": 1
+          }
+        }
+      ],
+      "error": "Error: fences out retained reading character"
+    },
+    {
+      "build": "2eeca26",
+      "receipt": "78e1ce8fd5244ea29c4ad845ad8728dd",
+      "status": "PASS",
+      "sha256": "b35962c15d0873d62d6d4af31832ba0be53a3bfb567ad7fd9cc92b934b1e8615",
+      "keys": 66,
+      "profiles": [
+        {
+          "name": "short",
+          "in": {
+            "dispatch_p95_ms": 3.1,
+            "factor_p95_ms": 34.5,
+            "frame_p95_ms": 38.2,
+            "max_gap_ms": 40.3,
+            "scroll_tail_ms": 66.2,
+            "block_bounds": 31,
+            "refreshes": 0,
+            "delta_y": 0.08,
+            "final_factor": 1.2
+          },
+          "out": {
+            "dispatch_p95_ms": 0.2,
+            "factor_p95_ms": 11,
+            "frame_p95_ms": 12.8,
+            "max_gap_ms": 22.8,
+            "scroll_tail_ms": 35.6,
+            "block_bounds": 31,
+            "refreshes": 0,
+            "delta_y": 0,
+            "final_factor": 1
+          },
+          "burst": {
+            "dispatch_p95_ms": 6.7,
+            "factor_p95_ms": 24.4,
+            "frame_p95_ms": 26.7,
+            "max_gap_ms": 45.6,
+            "scroll_tail_ms": 34.1,
+            "block_bounds": 527,
+            "refreshes": 0,
+            "delta_y": 0,
+            "final_factor": 1
+          }
+        },
+        {
+          "name": "long",
+          "in": {
+            "dispatch_p95_ms": 0.3,
+            "factor_p95_ms": 41.5,
+            "frame_p95_ms": 46.6,
+            "max_gap_ms": 106.3,
+            "scroll_tail_ms": 152.9,
+            "block_bounds": 1001,
+            "refreshes": 0,
+            "delta_y": 0.08,
+            "final_factor": 1.2
+          },
+          "out": {
+            "dispatch_p95_ms": 0.2,
+            "factor_p95_ms": 36.1,
+            "frame_p95_ms": 40.7,
+            "max_gap_ms": 64.7,
+            "scroll_tail_ms": 105.4,
+            "block_bounds": 1001,
+            "refreshes": 0,
+            "delta_y": 0,
+            "final_factor": 1
+          },
+          "burst": {
+            "dispatch_p95_ms": 92.9,
+            "factor_p95_ms": 127.9,
+            "frame_p95_ms": 199.9,
+            "max_gap_ms": 208.4,
+            "scroll_tail_ms": 286.5,
+            "block_bounds": 1001,
+            "refreshes": 0,
+            "delta_y": 0,
+            "final_factor": 1
+          }
+        },
+        {
+          "name": "fences",
+          "in": {
+            "dispatch_p95_ms": 0.1,
+            "factor_p95_ms": 29.5,
+            "frame_p95_ms": 34,
+            "max_gap_ms": 114.1,
+            "scroll_tail_ms": 545,
+            "block_bounds": 858,
+            "refreshes": 21,
+            "delta_y": 0.09,
+            "final_factor": 1.2
+          },
+          "out": {
+            "dispatch_p95_ms": 0.5,
+            "factor_p95_ms": 31.5,
+            "frame_p95_ms": 34.9,
+            "max_gap_ms": 63.8,
+            "scroll_tail_ms": 98.7,
+            "block_bounds": 914,
+            "refreshes": 19,
+            "delta_y": 3.43,
+            "final_factor": 1
+          },
+          "burst": {
+            "dispatch_p95_ms": 74.4,
+            "factor_p95_ms": 102.8,
+            "frame_p95_ms": 163.7,
+            "max_gap_ms": 188.5,
+            "scroll_tail_ms": 283.2,
+            "block_bounds": 520,
+            "refreshes": 77,
+            "delta_y": 3.43,
+            "final_factor": 1
+          }
+        }
+      ]
+    },
+    {
+      "build": "2eeca26",
+      "receipt": "fea291ba76e6446eb7778bee647e35ad",
+      "status": "PASS",
+      "sha256": "fa7fe34bdde1a4022fe4c95f5efcade9064deb561671d3441a2f6503592842e9",
+      "keys": 66,
+      "profiles": [
+        {
+          "name": "short",
+          "in": {
+            "dispatch_p95_ms": 2.9,
+            "factor_p95_ms": 35.4,
+            "frame_p95_ms": 38.9,
+            "max_gap_ms": 42,
+            "scroll_tail_ms": 66.6,
+            "block_bounds": 31,
+            "refreshes": 0,
+            "delta_y": 0.08,
+            "final_factor": 1.2
+          },
+          "out": {
+            "dispatch_p95_ms": 0.2,
+            "factor_p95_ms": 11.1,
+            "frame_p95_ms": 12.9,
+            "max_gap_ms": 22.9,
+            "scroll_tail_ms": 35.8,
+            "block_bounds": 31,
+            "refreshes": 0,
+            "delta_y": 0,
+            "final_factor": 1
+          },
+          "burst": {
+            "dispatch_p95_ms": 3.1,
+            "factor_p95_ms": 21.1,
+            "frame_p95_ms": 23.3,
+            "max_gap_ms": 30.8,
+            "scroll_tail_ms": 34,
+            "block_bounds": 558,
+            "refreshes": 0,
+            "delta_y": 0,
+            "final_factor": 1
+          }
+        },
+        {
+          "name": "long",
+          "in": {
+            "dispatch_p95_ms": 0.3,
+            "factor_p95_ms": 36.9,
+            "frame_p95_ms": 42,
+            "max_gap_ms": 104.8,
+            "scroll_tail_ms": 146.8,
+            "block_bounds": 1001,
+            "refreshes": 0,
+            "delta_y": 0.08,
+            "final_factor": 1.2
+          },
+          "out": {
+            "dispatch_p95_ms": 0.2,
+            "factor_p95_ms": 34.6,
+            "frame_p95_ms": 39.9,
+            "max_gap_ms": 65,
+            "scroll_tail_ms": 104.9,
+            "block_bounds": 1001,
+            "refreshes": 0,
+            "delta_y": 0,
+            "final_factor": 1
+          },
+          "burst": {
+            "dispatch_p95_ms": 92.8,
+            "factor_p95_ms": 128.9,
+            "frame_p95_ms": 198.5,
+            "max_gap_ms": 208.6,
+            "scroll_tail_ms": 277.5,
+            "block_bounds": 1001,
+            "refreshes": 0,
+            "delta_y": 0,
+            "final_factor": 1
+          }
+        },
+        {
+          "name": "fences",
+          "in": {
+            "dispatch_p95_ms": 0.2,
+            "factor_p95_ms": 28.7,
+            "frame_p95_ms": 32.7,
+            "max_gap_ms": 99.4,
+            "scroll_tail_ms": 545.3,
+            "block_bounds": 858,
+            "refreshes": 21,
+            "delta_y": 0.09,
+            "final_factor": 1.2
+          },
+          "out": {
+            "dispatch_p95_ms": 0.2,
+            "factor_p95_ms": 30.6,
+            "frame_p95_ms": 34.1,
+            "max_gap_ms": 62.1,
+            "scroll_tail_ms": 96.2,
+            "block_bounds": 914,
+            "refreshes": 19,
+            "delta_y": 3.43,
+            "final_factor": 1
+          },
+          "burst": {
+            "dispatch_p95_ms": 65.6,
+            "factor_p95_ms": 94.2,
+            "frame_p95_ms": 157.2,
+            "max_gap_ms": 181.3,
+            "scroll_tail_ms": 196.4,
+            "block_bounds": 504,
+            "refreshes": 78,
+            "delta_y": 3.43,
+            "final_factor": 1
+          }
+        }
+      ]
+    },
+    {
+      "build": "2eeca26",
+      "receipt": "05a0340e74584f1cae1c447bd083f66e",
+      "status": "PASS",
+      "sha256": "e367df519b6b3bd98edb0caa3549e1d970437933c4b4b9955f7e7f45591a0061",
+      "keys": 66,
+      "profiles": [
+        {
+          "name": "short",
+          "in": {
+            "dispatch_p95_ms": 3,
+            "factor_p95_ms": 37.8,
+            "frame_p95_ms": 41.5,
+            "max_gap_ms": 44.4,
+            "scroll_tail_ms": 70.9,
+            "block_bounds": 31,
+            "refreshes": 0,
+            "delta_y": 0.21,
+            "final_factor": 1.2
+          },
+          "out": {
+            "dispatch_p95_ms": 0.3,
+            "factor_p95_ms": 11.3,
+            "frame_p95_ms": 14.7,
+            "max_gap_ms": 21.8,
+            "scroll_tail_ms": 36.5,
+            "block_bounds": 31,
+            "refreshes": 0,
+            "delta_y": 0,
+            "final_factor": 1
+          },
+          "burst": {
+            "dispatch_p95_ms": 8.9,
+            "factor_p95_ms": 19.9,
+            "frame_p95_ms": 22,
+            "max_gap_ms": 36.7,
+            "scroll_tail_ms": 32.3,
+            "block_bounds": 558,
+            "refreshes": 0,
+            "delta_y": 0,
+            "final_factor": 1
+          }
+        },
+        {
+          "name": "long",
+          "in": {
+            "dispatch_p95_ms": 0.4,
+            "factor_p95_ms": 40.6,
+            "frame_p95_ms": 47.1,
+            "max_gap_ms": 108.8,
+            "scroll_tail_ms": 155.8,
+            "block_bounds": 1001,
+            "refreshes": 0,
+            "delta_y": 0.14,
+            "final_factor": 1.2
+          },
+          "out": {
+            "dispatch_p95_ms": 0.5,
+            "factor_p95_ms": 39.7,
+            "frame_p95_ms": 44.1,
+            "max_gap_ms": 66.3,
+            "scroll_tail_ms": 110.3,
+            "block_bounds": 1001,
+            "refreshes": 0,
+            "delta_y": 0,
+            "final_factor": 1
+          },
+          "burst": {
+            "dispatch_p95_ms": 106.1,
+            "factor_p95_ms": 141.4,
+            "frame_p95_ms": 213.6,
+            "max_gap_ms": 211.7,
+            "scroll_tail_ms": 299.7,
+            "block_bounds": 1001,
+            "refreshes": 0,
+            "delta_y": 0,
+            "final_factor": 1
+          }
+        },
+        {
+          "name": "fences",
+          "in": {
+            "dispatch_p95_ms": 0.2,
+            "factor_p95_ms": 31.2,
+            "frame_p95_ms": 35.2,
+            "max_gap_ms": 89.7,
+            "scroll_tail_ms": 124.9,
+            "block_bounds": 506,
+            "refreshes": 28,
+            "delta_y": -0.05,
+            "final_factor": 1.2
+          },
+          "out": {
+            "dispatch_p95_ms": 2.2,
+            "factor_p95_ms": 34.9,
+            "frame_p95_ms": 39.4,
+            "max_gap_ms": 73.6,
+            "scroll_tail_ms": 113,
+            "block_bounds": 527,
+            "refreshes": 27,
+            "delta_y": 0.01,
+            "final_factor": 1
+          },
+          "burst": {
+            "dispatch_p95_ms": 69.5,
+            "factor_p95_ms": 100.2,
+            "frame_p95_ms": 163.4,
+            "max_gap_ms": 207.4,
+            "scroll_tail_ms": 293.9,
+            "block_bounds": 545,
+            "refreshes": 99,
+            "delta_y": 0.01,
+            "final_factor": 1
+          }
+        }
+      ]
+    }
+  ],
+  "split_host_changes": [
+    {
+      "case": "8b23b4c37ce2449f84f20711540292b2",
+      "status": "PASS",
+      "before": 205.59822845458984,
+      "after": 205.39285278320312
+    },
+    {
+      "case": "c2694338a4814f25813549c4e7f77531",
+      "status": "PASS",
+      "before": 190.45537567138672,
+      "after": 190.53570556640625
+    }
+  ]
+}

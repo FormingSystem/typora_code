@@ -121,7 +121,8 @@ try:
     if fixture_path.name in ('image_layout_native.js', 'go_line_native.js', 'code_edit_stability_native.js',
                              'document_browse_native.js', 'menu_slots_native.js', 'code_shrink_native.js',
                              'quick_open_glob_native.js', 'terminal_scrollback_native.js',
-                             'session_restart_native.js', 'navigation_history_native.js', 'navigation_links_native.js',
+                             'session_restart_native.js', 'appearance_restore_native.js', 'window_zoom_native.js',
+                             'native_shortcuts_priority.js', 'navigation_history_native.js', 'navigation_links_native.js',
                            'rename_dismiss_native.js', 'language_plugins_native.js', 'git_interactions_native.js',
                            'window_restore_native.js', 'dismissal_native.js', 'code_editor_colors_native.js',
                            'code_analysis_native.js', 'math_stability_native.js', 'fence_response_native.js', 'sidebar_resize_native.js'):

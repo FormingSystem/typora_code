@@ -8409,7 +8409,9 @@
       "level": "system",
       "purpose": "implementation",
       "requirements": [
-        "R079"
+        "R079",
+        "R014.2",
+        "R014.4"
       ],
       "design": "docs/workspace_shortcuts.md",
       "implementation": [
@@ -8432,11 +8434,11 @@
       ],
       "steps": [
         "Ctrl+B原生加粗",
-        "旧冲突Ctrl释放",
+        "原生文字命令与 Ctrl+0 放行，Ctrl 加减逐次验证窗口级数",
         "Alt+B二十轮和Alt组合键"
       ],
       "expected": [
-        "正文原生快捷键保持，工作台仅Alt执行一次"
+        "保留原生格式命令，窗口加减各执行一步，Alt 组合命令单次触发"
       ],
       "timeout_ms": 60000,
       "platform": "win32"
