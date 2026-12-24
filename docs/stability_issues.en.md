@@ -1,5 +1,10 @@
 [Chinese](stability_issues.md)
 
+2026-12-24 [R085.5 and R085.6](language_environment_plugins.en.md#r0855)
+
+- BUG-plugin-windows-network. Ignoring Windows proxy settings and system roots caused timeouts or SELF_SIGNED_CERT_IN_CHAIN. Check redirects, bypass rules, certificate validation, archive digests and package command environments. Give pip an explicit bypass in direct mode to prevent registry fallback.
+- BUG-language-install-cancel. A cancelled transfer can reject with an ordinary network error. Stale tasks recorded failures and background preparation could show repeated notices. Check registration, legacy migration, other windows and cancellation before publishing installation state. Count requests and notices across service restarts.
+
 2026-12-23 R071.11 [Document and drag responsiveness](workspace_responsiveness.en.md#r07111-interactions)
 
 - BUG-reading-visible-fence. Scrolling in busy mode delays native editor creation by one second. Measure an unloaded placeholder, editor availability and syntax highlighting separately.

@@ -5271,7 +5271,8 @@
       "domain": "workspace",
       "requirements": [
         "R057",
-        "R060"
+        "R060",
+        "R085.6"
       ],
       "design": "docs/community_plugins.md",
       "implementation": [
@@ -10164,7 +10165,8 @@
         "R085",
         "R085.1",
         "R085.2",
-        "R085.5"
+        "R085.5",
+        "R085.6"
       ],
       "design": "docs/language_environment_plugins.md",
       "implementation": [
@@ -10241,7 +10243,8 @@
         "R085.4",
         "R085.3",
         "R074.9",
-        "R085.5"
+        "R085.5",
+        "R085.6"
       ],
       "design": "docs/workspace_colors.md#r0749-vs-code默认主题与语法配色2026-10-04",
       "implementation": [
@@ -10351,12 +10354,15 @@
       "requirements": [
         "R085",
         "R085.1",
-        "R085.2"
+        "R085.2",
+        "R085.6"
       ],
       "design": "docs/language_environment_plugins.md",
       "implementation": [
         "enhancements/src/language_service_settings.ts",
-        "enhancements/src/language_support_registry.cjs"
+        "enhancements/src/language_support_registry.cjs",
+        "enhancements/src/language_support_service.ts",
+        "enhancements/src/language_environment_service.cjs"
       ],
       "related_modules": [
         "installation",
@@ -10371,10 +10377,12 @@
         "Installed development dependencies; real language mode requires HTTPS access"
       ],
       "steps": [
-        "Run automatic readiness / independent registry cases."
+        "Run automatic readiness / independent registry cases.",
+        "Rebind the service after cancel, uninstall and late network failures. Exercise stale registrations and two windows waiting for the same installation."
       ],
       "expected": [
-        "Preserve explicit configuration, cancellation, migration ownership and retry invariants."
+        "Preserve explicit configuration, cancellation, migration ownership and retry invariants.",
+        "No new downloads or notices for cancelled and removed plugins. Current failures remain actionable, and explicit retries work."
       ],
       "timeout_ms": 1200000
     },

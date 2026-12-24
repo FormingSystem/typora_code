@@ -1,5 +1,10 @@
 [English](stability_issues.en.md)
 
+2026-12-24 [R085.5 与 R085.6](language_environment_plugins.md#r0855)
+
+- BUG-plugin-windows-network　只读环境代理且缺少系统受信任根时，企业下载可能超时或报 SELF_SIGNED_CERT_IN_CHAIN。逐项核对跳转目标、代理例外、证书验证、归档校验及包管理器环境。Windows 的 pip 可能在清空代理后回读注册表，直连明确指定绕过。
+- BUG-language-install-cancel　传输取消可能返回普通网络错误。旧任务仍写入失败，自动准备也会重复弹窗。核对取消与卸载后的注册、旧清单迁移、跨窗口等待和提交前失效，按服务重启前后的请求次数与通知次数判断。
+
 2026-12-23 R071.11 [长文与拖动响应](workspace_responsiveness.md#r07111-interactions)
 
 - BUG-reading-visible-fence　繁忙模式滚动后原生围栏延迟一秒创建。检查未加载、已可编辑和着色三个阶段，避免热缓存掩盖等待。

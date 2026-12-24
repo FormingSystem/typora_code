@@ -108,3 +108,10 @@ A corporate machine can depend on Windows proxy settings and trusted roots. A pe
 The network service adds trusted Windows roots per request. An explicit certificate file takes precedence. Keep public roots, hostname and chain verification. The reference is VS Code 6807068, specifically strict TLS and system trust in request/common/request.ts and proxy precedence in request/node/proxy.ts. Language archives and package tools share an installation snapshot. Keep any CA bundle under the temporary download directory and remove it on success, error or cancellation. Keep credentials and certificate data out of installation records. Preserve URL restrictions, archive digests and extraction checks.
 
 Verify direct and proxied downloads, rejected trust chains, exclusions, redirects, manual settings, child processes, installation and server startup. Distinguish an isolated corporate setup from a test on the user's network.
+
+<a id="r0856"></a>
+## R085.6 Cancellation, removal and restart on 2026-12-24
+
+Cancellation persists the decision to stop automatic preparation. Uninstall removes the registration. Explicit retry and reinstallation remain available. Language support checks job ownership and registration before publishing results. Late progress and failures must respect cancellation, removal, disablement and disposal. Background failures stay visible on the corresponding extension without repeated startup notices. Actionable failures remain available to the user. Check migration, other windows and additional plugin notification paths for unwanted restoration.
+
+Exercise delayed failures, cancellation, removal, restart, retry and reinstallation in a private directory. Check stored registrations, jobs, notices and request counts. Keep cancellation distinct from a failed download.

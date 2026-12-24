@@ -68,6 +68,7 @@ On 2026-09-12, the current requirements ledger was mapped to the existing docume
 | R085.3 | Static available language list | [R085.3](language_environment_plugins.en.md#r0853-keep-available-languages-static-2026-10-04) |
 | R085.4 | Project CMake definitions | [R085.4](language_environment_plugins.en.md#r0854-project-cmake-definitions-2026-10-04) |
 | R085.5 | Plugin installation on corporate and personal Windows networks | [R085.5](language_environment_plugins.en.md#r0855) |
+| R085.6 | Cancellation, removal and restart after a failed download | [R085.6](language_environment_plugins.en.md#r0856) |
 | R082 | Independent Chinese-English Documents, English Code Comments, and Bilingual Interface | [Chinese/English release design](localization.en.md) | Full bilingual implementation and documentation are in place; see the design and evidence for verification and delivery boundaries |
 | R082.1 | Workbench screenshots and mouse demonstrations | [Media for the README](localization.en.md#r082-workbench-media) | Illustrated coverage of all twelve feature categories, bilingual links, full HD captures and pointer visibility |
 | R081 | Installation post-step operation guidance, help entry points, and offline explanations | [Operation Guidance](onboarding.en.md) | Exists; installation identifier, multi-window deduplication, focus, dynamic illustrations, and delivery acceptance |
