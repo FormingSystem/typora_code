@@ -2,6 +2,19 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026122401,
+      "version": "2026.12.24.1",
+      "date": "2026-12-24",
+      "notes": [
+        "Windows 安装语言环境和社区插件时会读取系统受信任证书。未设置代理环境变量时，可自动使用系统静态代理。",
+        "取消下载或卸载语言支持后，重新打开工作台不会再恢复旧任务。后台下载失败显示在对应扩展中，可手动重试。"
+      ],
+      "notes_en": [
+        "Language and community plugin installs on Windows use trusted system certificates and fall back to the static system proxy when no environment proxy is set.",
+        "Cancelled downloads and uninstalled language support stay inactive after restart. Background failures appear on the affected extension with a retry option."
+      ]
+    },
+    {
       "sequence": 2026122305,
       "version": "2026.12.23.5",
       "date": "2026-12-23",

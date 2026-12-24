@@ -3,6 +3,7 @@
 const {workspace_service_text,set_workspace_service_locale,workspace_service_locale}=require("./workspace_service_i18n.cjs");
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),https=require('node:https'),net=require('node:net'),child_process=require('node:child_process');
 const network_service=require('./workspace_network.cjs');
+const {plugin_network}=network_service;
 const repository='FormingSystem/typora_code',branch='main';
 const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const read_json=file=>JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
@@ -243,5 +244,5 @@ async function run_worker(request_file,{request=download,unpack,install}={}){
   if(unlock)await unlock();
  }
 }
-module.exports={set_workspace_service_locale,update_paths,installed_identity,execute,powershell,release_info,allowed_url,download,check_update,session_identity,claim_startup,start_update,status_of,cancel_update,validate_payload,acquire_update_lock,run_worker,digest,cleanup_update_payload,sweep_update_jobs};
+module.exports={set_workspace_service_locale,update_paths,installed_identity,execute,powershell,release_info,allowed_url,download,plugin_network,check_update,session_identity,claim_startup,start_update,status_of,cancel_update,validate_payload,acquire_update_lock,run_worker,digest,cleanup_update_payload,sweep_update_jobs};
 if(require.main===module&&process.argv[2]==='--worker')run_worker(process.argv[3]).catch(error=>{console.error(error);process.exitCode=1;});

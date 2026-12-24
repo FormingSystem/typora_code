@@ -1356,6 +1356,111 @@ var require_workspace_network_configuration = __commonJS({
   }
 });
 
+// src/windows_plugin_network.cjs
+var require_windows_plugin_network = __commonJS({
+  "src/windows_plugin_network.cjs"(exports2, module2) {
+    "use strict";
+    var child_process = require("node:child_process");
+    var path = require("node:path");
+    var tls2 = require("node:tls");
+    var { promisify } = require("node:util");
+    var { parse_proxy: parse_proxy2 } = require_workspace_network_configuration();
+    async function read_windows_proxy(signal) {
+      const exe = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "reg.exe");
+      const key = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings";
+      const { stdout } = await promisify(child_process.execFile)(exe, ["query", key], { windowsHide: true, timeout: 8e3, signal });
+      const values = {};
+      for (const row of stdout.split(/\r?\n/)) {
+        const hit = /^\s*(ProxyEnable|ProxyServer|ProxyOverride)\s+REG_(?:DWORD|SZ)\s+(.+?)\s*$/i.exec(row);
+        if (hit) values[hit[1].toLowerCase()] = hit[2];
+      }
+      return Number(values.proxyenable) === 1 ? { server: values.proxyserver, bypass: values.proxyoverride } : {};
+    }
+    async function windows_roots2(node_path, signal) {
+      if (typeof tls2.getCACertificates === "function") return tls2.getCACertificates("system");
+      if (!node_path) return [];
+      const script = "process.stdout.write(JSON.stringify(require('node:tls').getCACertificates('system')))";
+      const { stdout } = await promisify(child_process.execFile)(node_path, ["-e", script], {
+        windowsHide: true,
+        timeout: 15e3,
+        maxBuffer: 16 * 1024 * 1024,
+        signal,
+        env: { SystemRoot: process.env.SystemRoot, USERPROFILE: process.env.USERPROFILE }
+      });
+      return JSON.parse(stdout);
+    }
+    function proxy_url(value, allow_auth) {
+      if (!value) return "";
+      const address = value.includes("://") ? value : "http://" + value;
+      parse_proxy2(address, allow_auth);
+      return address;
+    }
+    function static_proxy(server = "") {
+      const result = { http: "", https: "" };
+      for (const token of server.split(/[;\s]+/).filter(Boolean)) {
+        const split = token.indexOf("=");
+        if (split === -1) result.http = result.https = proxy_url(token, false);
+        else {
+          const name = token.slice(0, split).toLowerCase();
+          if (name === "http" || name === "https") result[name] = proxy_url(token.slice(split + 1), false);
+        }
+      }
+      return result;
+    }
+    function bypasses(rule, url, windows) {
+      const port = url.port || (url.protocol === "https:" ? "443" : "80");
+      const match = /^(.+):(\d+)$/.exec(rule);
+      if (match && match[2] !== port) return false;
+      const host = url.hostname;
+      const pattern = match ? match[1] : rule;
+      if (pattern === "*") return true;
+      if (!windows) return /^[*.]/.test(pattern) ? host.endsWith(pattern.replace(/^\*/, "")) : host === pattern;
+      if (pattern === "<local>") return !/[.:]/.test(host);
+      const parts = pattern.split("*");
+      if (parts.length === 1) return pattern === host;
+      const first = parts.shift(), last = parts.pop();
+      if (!host.startsWith(first) || !host.endsWith(last)) return false;
+      let offset = first.length;
+      for (const part of parts) {
+        const index = host.indexOf(part, offset);
+        if (index < 0) return false;
+        offset = index + part.length;
+      }
+      return offset <= host.length - last.length;
+    }
+    async function plugin_proxy2(configuration, { signal, env = process.env, platform = process.platform, read_proxy = read_windows_proxy }) {
+      const mode = configuration.proxy_mode;
+      let http2 = "", https2 = "", exceptions = [], windows_exceptions = [];
+      if (mode === "manual") {
+        http2 = configuration.http_proxy_url;
+        https2 = configuration.https_proxy_url;
+      } else if (mode === "environment") {
+        const get = (name) => (env[name] || env[name.toUpperCase()] || "").trim();
+        const all = get("npm_config_proxy") || get("all_proxy");
+        const plain = get("npm_config_http_proxy") || get("http_proxy");
+        const secure = get("npm_config_https_proxy") || get("https_proxy");
+        exceptions = (get("npm_config_no_proxy") || get("no_proxy")).toLowerCase().split(/[,\s]+/).filter(Boolean);
+        if (plain || secure || all) {
+          http2 = proxy_url(plain || all, true);
+          https2 = proxy_url(secure || all || plain, true);
+        } else if (platform === "win32") {
+          const { server, bypass } = await read_proxy(signal);
+          ({ http: http2, https: https2 } = static_proxy(server));
+          if (server && bypass) windows_exceptions = bypass.toLowerCase().split(/[;\s]+/).filter(Boolean);
+        }
+      }
+      const select = (address) => {
+        const url = new URL(address);
+        if (exceptions.some((rule) => bypasses(rule, url, false)) || windows_exceptions.some((rule) => bypasses(rule, url, true))) return "";
+        return url.protocol === "https:" ? https2 : http2;
+      };
+      const no_proxy = [...exceptions, ...windows_exceptions.filter((item) => item !== "<local>").map((item) => item.replace(/^\*\./, "."))].join(",");
+      return { select, http: http2, https: https2, no_proxy };
+    }
+    module2.exports = { plugin_proxy: plugin_proxy2, windows_roots: windows_roots2 };
+  }
+});
+
 // src/workspace_network.cjs
 var { workspace_service_text, set_workspace_service_locale } = require("./workspace_service_i18n.cjs");
 var fs = require("node:fs");
@@ -1400,17 +1505,36 @@ function validate(value) {
   certificates(configuration.ca_file);
   return configuration;
 }
-function create_agent(address, value, signal) {
-  const configuration = validate_selection(value), extra = certificates(configuration.ca_file);
+var { plugin_proxy, windows_roots } = require_windows_plugin_network();
+var plugin_transport = Symbol("plugin_transport");
+function trusted_roots(extra) {
+  if (!extra.length) return void 0;
   const roots = typeof tls.getCACertificates === "function" ? tls.getCACertificates("default") : tls.rootCertificates;
-  const ca = extra.length ? [...roots, ...extra] : void 0;
+  return [.../* @__PURE__ */ new Set([...roots, ...extra])];
+}
+async function plugin_network(value, options = {}) {
+  const configuration = validate_selection(value), { node_path, signal, platform = process.platform, read_roots = windows_roots } = options;
+  signal?.throwIfAborted();
+  const proxy = await plugin_proxy(configuration, options);
+  const extra = configuration.ca_file ? certificates(configuration.ca_file) : platform === "win32" ? await read_roots(node_path, signal) : [];
+  signal?.throwIfAborted();
+  const ca = trusted_roots(extra);
+  return Object.defineProperties(configuration, {
+    [plugin_transport]: { value: { select: proxy.select, ca } },
+    package_proxy: { value: proxy },
+    ca_bundle: { value: ca }
+  });
+}
+function create_agent(address, value, signal) {
+  const configuration = validate_selection(value), session = value?.[plugin_transport];
+  const ca = session ? session.ca : trusted_roots(certificates(configuration.ca_file));
   const protocol = new URL(address).protocol;
   if (!["http:", "https:"].includes(protocol)) throw Error(workspace_service_text("service_bd37acc0e16d"));
   const is_https = protocol === "https:";
-  const proxy = configuration.proxy_mode === "manual" ? configuration[is_https ? "https_proxy_url" : "http_proxy_url"] : configuration.proxy_mode === "environment" ? getProxyForUrl(address) : "";
+  const proxy = session ? session.select(address) : configuration.proxy_mode === "manual" ? configuration[is_https ? "https_proxy_url" : "http_proxy_url"] : configuration.proxy_mode === "environment" ? getProxyForUrl(address) : "";
   const proxy_agent = is_https ? HttpsProxyAgent : HttpProxyAgent;
   const direct_agent = is_https ? https.Agent : http.Agent;
   const agent = proxy ? new proxy_agent(parse_proxy(proxy, true), { ca, rejectUnauthorized: true, signal }) : new direct_agent({ ca, rejectUnauthorized: true });
   return { agent, ca, rejectUnauthorized: true };
 }
-module.exports = { set_workspace_service_locale, defaults, normalize, validate, create_agent };
+module.exports = { set_workspace_service_locale, defaults, normalize, validate, create_agent, plugin_network };

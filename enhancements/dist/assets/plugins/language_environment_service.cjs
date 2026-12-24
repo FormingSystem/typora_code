@@ -3514,38 +3514,6 @@ var require_language_environment_catalog = __commonJS({
   }
 });
 
-// src/workspace_network_configuration.cjs
-var require_workspace_network_configuration = __commonJS({
-  "src/workspace_network_configuration.cjs"(exports2, module2) {
-    "use strict";
-    var { workspace_service_text: workspace_service_text2, set_workspace_service_locale: set_workspace_service_locale2 } = require("./workspace_service_i18n.cjs");
-    var defaults = Object.freeze({ proxy_mode: "environment", http_proxy_url: "", https_proxy_url: "", ca_file: "" });
-    function normalize2(value = {}) {
-      const legacy = value.proxy_url ?? "";
-      const result = { ...defaults, ...value, http_proxy_url: Object.hasOwn(value, "http_proxy_url") ? value.http_proxy_url : legacy, https_proxy_url: Object.hasOwn(value, "https_proxy_url") ? value.https_proxy_url : legacy };
-      if (!["environment", "direct", "manual"].includes(result.proxy_mode)) throw Error(workspace_service_text2("service_d0b51287ac28"));
-      for (const key of ["http_proxy_url", "https_proxy_url", "ca_file"]) {
-        if (typeof result[key] !== "string" || /[\r\n\0]/.test(result[key])) throw Error(workspace_service_text2("service_447286ee03c3"));
-        result[key] = result[key].trim();
-      }
-      for (const key of ["http_proxy_url", "https_proxy_url"]) if (result[key]) parse_proxy(result[key], false);
-      return { proxy_mode: result.proxy_mode, http_proxy_url: result.http_proxy_url, https_proxy_url: result.https_proxy_url, ca_file: result.ca_file };
-    }
-    function parse_proxy(value, allow_auth) {
-      let url;
-      try {
-        url = new URL(value);
-      } catch {
-        throw Error(workspace_service_text2("service_c2dc4167ea3f"));
-      }
-      if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.pathname !== "/" || url.search || url.hash) throw Error(workspace_service_text2("service_6a929c77fe98"));
-      if (!allow_auth && (url.username || url.password)) throw Error(workspace_service_text2("service_dace023253b3"));
-      return url;
-    }
-    module2.exports = { set_workspace_service_locale: set_workspace_service_locale2, defaults, normalize: normalize2, parse_proxy };
-  }
-});
-
 // src/language_environment_service.cjs
 var fs = require("node:fs");
 var path = require("node:path");
@@ -3554,23 +3522,31 @@ var child_process = require("node:child_process");
 var tar = require_index_min();
 var { set_workspace_service_locale, workspace_service_text } = require("./workspace_service_i18n.cjs");
 var catalog = require_language_environment_catalog();
-var { normalize } = require_workspace_network_configuration();
-function package_environment(configuration) {
-  const network = normalize(configuration), environment = {};
-  if (network.proxy_mode !== "environment") {
-    for (const name of ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy", "npm_config_proxy", "npm_config_https_proxy"]) environment[name] = "";
-    if (network.proxy_mode === "manual") {
-      environment.HTTP_PROXY = environment.http_proxy = environment.npm_config_proxy = network.http_proxy_url;
-      environment.HTTPS_PROXY = environment.https_proxy = environment.npm_config_https_proxy = network.https_proxy_url;
-      environment.NO_PROXY = environment.no_proxy = "";
-    }
+function package_environment(network, pem) {
+  const environment = { NODE_TLS_REJECT_UNAUTHORIZED: "1", npm_config_strict_ssl: "true", PIP_TRUSTED_HOST: "" };
+  const proxy = network?.package_proxy;
+  if (proxy) {
+    const bypass = proxy.https ? proxy.no_proxy : "*";
+    Object.assign(environment, {
+      HTTP_PROXY: proxy.http,
+      HTTPS_PROXY: proxy.https,
+      ALL_PROXY: "",
+      NO_PROXY: bypass,
+      npm_config_http_proxy: "",
+      npm_config_proxy: "",
+      npm_config_https_proxy: proxy.https,
+      npm_config_no_proxy: "",
+      npm_config_noproxy: bypass,
+      PIP_PROXY: ""
+    });
   }
-  if (network.ca_file) {
-    environment.NODE_EXTRA_CA_CERTS = network.ca_file;
-    environment.npm_config_cafile = network.ca_file;
-    environment.PIP_CERT = network.ca_file;
-  }
+  if (pem) Object.assign(environment, { NODE_EXTRA_CA_CERTS: pem, npm_config_cafile: pem, PIP_CERT: pem, REQUESTS_CA_BUNDLE: pem });
   return environment;
+}
+function child_environment(overrides = {}) {
+  const names = new Set(Object.keys(overrides).map((name) => name.toUpperCase()));
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !names.has(key.toUpperCase())));
+  return { ...inherited, ...overrides };
 }
 var read_json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 var aborted = () => Object.assign(Error(workspace_service_text("language_environment_cancelled")), { name: "AbortError" });
@@ -3587,10 +3563,11 @@ function allowed_url(value) {
   if (url.protocol !== "https:" || url.username || url.password || url.port || !["github.com", "api.github.com", "release-assets.githubusercontent.com", "nodejs.org", "www.python.org", "files.pythonhosted.org", "pypi.org", "download.eclipse.org", "builds.dotnet.microsoft.com", "api.nuget.org", "globalcdn.nuget.org", "registry.npmjs.org"].includes(url.hostname)) throw Error(workspace_service_text("language_environment_source"));
   return url;
 }
-async function write_json(file, value) {
+async function write_json(file, value, before_commit) {
   const temporary = file + "." + crypto.randomUUID() + ".tmp";
   try {
     await fs.promises.writeFile(temporary, JSON.stringify(value, null, 2), "utf8");
+    before_commit?.();
     await fs.promises.rename(temporary, file);
   } finally {
     await fs.promises.rm(temporary, { force: true });
@@ -3628,7 +3605,7 @@ function execute(executable, args, { cwd, env, signal, on_output = () => {
   check(signal);
   return new Promise((resolve, reject) => {
     let output = "", failure;
-    const child = child_process.spawn(executable, args, { cwd, env: { ...process.env, ...env }, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    const child = child_process.spawn(executable, args, { cwd, env: child_environment(env), shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     const stop = () => {
       failure = aborted();
       if (child.pid && process.platform === "win32") child_process.execFile(path.join(process.env.SystemRoot, "System32/taskkill.exe"), ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true }, () => {
@@ -3674,7 +3651,7 @@ async function extract_tar(archive, destination) {
   await tar.x({ file: archive, cwd: destination, strict: true, preservePaths: false });
   await verify_tree(destination);
 }
-function create_language_environment_service({ root, request, extract_zip, acquire_lock, package_environment: package_environment2 = () => ({}), run = execute, platform = process.platform, arch = process.arch }) {
+function create_language_environment_service({ root, request, extract_zip, acquire_lock, prepare_network = () => void 0, run = execute, platform = process.platform, arch = process.arch }) {
   fs.mkdirSync(root, { recursive: true });
   const state_file = path.join(root, "installed.json");
   const state = () => {
@@ -3716,31 +3693,43 @@ function create_language_environment_service({ root, request, extract_zip, acqui
     return hash.digest("hex");
   };
   const install = (id, { directory = "", signal, on_progress = () => {
-  }, reuse = false } = {}) => with_lock(async () => {
+  }, reuse = false, can_install = () => true } = {}) => with_lock(async () => {
     const entry = entry_for(id);
     if (platform !== "win32" || arch !== "x64") throw Error(workspace_service_text("language_environment_platform"));
-    check(signal);
+    const active = () => {
+      check(signal);
+      if (!can_install()) throw aborted();
+    };
+    active();
     const value = state();
     if (value.environments[id]) {
       if (reuse) return value.environments[id];
       throw Error(workspace_service_text("language_environment_exists"));
     }
+    const network = await prepare_network(signal);
+    active();
     const base = directory || path.join(root, "tools");
     if (!path.isAbsolute(base) || /[\r\n\0]/.test(base)) throw Error(workspace_service_text("language_environment_absolute"));
     await no_links(base);
     await fs.promises.mkdir(base, { recursive: true });
     const destination = path.join(base, "typora_code_tools", id.replace("typora_code.language_", ""), "env-" + crypto.randomBytes(8).toString("hex"));
     await no_links(destination);
-    await fs.promises.mkdir(destination, { recursive: true });
-    await write_json(path.join(destination, ".typora_code_environment.json"), { schema: 1, id, directory: destination });
-    const downloads = path.join(destination, "downloads");
-    await fs.promises.mkdir(downloads);
+    await fs.promises.mkdir(path.dirname(destination), { recursive: true });
+    await fs.promises.mkdir(destination);
     try {
+      await write_json(path.join(destination, ".typora_code_environment.json"), { schema: 1, id, directory: destination });
+    } catch (error) {
+      await fs.promises.rmdir(destination);
+      throw error;
+    }
+    const downloads = path.join(destination, "downloads");
+    try {
+      await fs.promises.mkdir(downloads);
       const unpack = async (asset, name) => {
-        check(signal);
+        active();
         on_progress(workspace_service_text("language_environment_download", { name }));
         const file = path.join(downloads, name + (asset.kind === "tar" ? ".tar.gz" : ".zip"));
-        await request(asset.url, { file, signal, timeout_ms: 6e5, validate_url: allowed_url, on_progress: (received, total) => on_progress(workspace_service_text("language_environment_download", { name }) + ": " + Math.round(received / 1048576) + " MB" + (total ? " / " + Math.round(total / 1048576) + " MB" : "")) });
+        await request(asset.url, { file, network, signal, timeout_ms: 6e5, validate_url: allowed_url, on_progress: (received, total) => on_progress(workspace_service_text("language_environment_download", { name }) + ": " + Math.round(received / 1048576) + " MB" + (total ? " / " + Math.round(total / 1048576) + " MB" : "")) });
         const algorithm = asset.sha512 ? "sha512" : "sha256", expected = asset[algorithm];
         if (!expected || await digest_file(file, algorithm) !== expected) throw Error(workspace_service_text("language_environment_checksum", { name }));
         check(signal);
@@ -3751,9 +3740,11 @@ function create_language_environment_service({ root, request, extract_zip, acqui
         check(signal);
         return asset.prefix ? path.join(out, asset.prefix) : out;
       };
-      const command_env = { ...package_environment2(), ELECTRON_RUN_AS_NODE: "", NPM_CONFIG_USERCONFIG: path.join(destination, "npmrc"), NPM_CONFIG_CACHE: path.join(destination, "cache/npm"), PIP_CONFIG_FILE: "NUL", PIP_DISABLE_PIP_VERSION_CHECK: "1", PIP_CACHE_DIR: path.join(destination, "cache/pip"), PYTHONNOUSERSITE: "1", DOTNET_CLI_HOME: path.join(destination, "cache/dotnet"), NUGET_PACKAGES: path.join(destination, "cache/nuget"), DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1", DOTNET_GENERATE_ASPNET_CERTIFICATE: "false", DOTNET_ADD_GLOBAL_TOOLS_TO_PATH: "false", DOTNET_NOLOGO: "1" };
+      const pem = network?.ca_bundle && ["npm", "python"].includes(entry.recipe) ? path.join(downloads, "trusted.pem") : void 0;
+      if (pem) await fs.promises.writeFile(pem, network.ca_bundle.join("\n") + "\n", { encoding: "utf8", flag: "wx" });
+      const command_env = { ...package_environment(network, pem), ELECTRON_RUN_AS_NODE: "", NPM_CONFIG_USERCONFIG: path.join(destination, "npmrc"), NPM_CONFIG_CACHE: path.join(destination, "cache/npm"), PIP_CONFIG_FILE: "NUL", PIP_DISABLE_PIP_VERSION_CHECK: "1", PIP_CACHE_DIR: path.join(destination, "cache/pip"), PYTHONNOUSERSITE: "1", DOTNET_CLI_HOME: path.join(destination, "cache/dotnet"), NUGET_PACKAGES: path.join(destination, "cache/nuget"), DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1", DOTNET_GENERATE_ASPNET_CERTIFICATE: "false", DOTNET_ADD_GLOBAL_TOOLS_TO_PATH: "false", DOTNET_NOLOGO: "1" };
       const exec = (executable, args2) => {
-        check(signal);
+        active();
         on_progress(workspace_service_text("language_environment_prepare", { name: entry.name }));
         return run(executable, args2, { cwd: destination, env: command_env, signal, on_output: (text) => on_progress(text.slice(-2e3)) });
       };
@@ -3808,12 +3799,13 @@ function create_language_environment_service({ root, request, extract_zip, acqui
       await verify_tree(destination);
       const record = { id, version: entry.version, directory: destination, command, args, environment, tools, installed_at: (/* @__PURE__ */ new Date()).toISOString() };
       await fs.promises.rm(downloads, { recursive: true });
-      check(signal);
+      active();
       value.environments[id] = record;
-      await write_json(state_file, value);
+      await write_json(state_file, value, active);
       on_progress(workspace_service_text("language_environment_installed"));
       return record;
     } catch (error) {
+      if (signal?.aborted) error = aborted();
       try {
         await remove_owned(destination, id);
       } catch (cleanup_error) {
