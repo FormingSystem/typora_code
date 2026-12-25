@@ -249,6 +249,7 @@
 | R087.9 | 阅读缩略图媒体 | [Design](reading_minimap.md) | 2026-11-15 |
 | R087.10 | 原生图表编辑控件 | [设计](reading_code_blocks.md#r08710-diagram-controls) | 语言输入与图表独立布局 |
 | R088 | 工作台跨入口回归 | [验收](stability_testing.md#r088) · [文件移动](file_operations.md#r088-split-relocation) · [Git 恢复](git_scm_actions.md#r088-restored-editors) · [搜索](search_performance.md#search-match-editor-preview) · [图片与图表](link_preview.md#r088-只读-markdown-的图片与图表) | Git 恢复、文件操作、预览与搜索定位 |
+| R089 | 选中后突出同一文档内的其他匹配 | [选区高亮](selection_highlight.md) | 源码、Markdown、原生代码块和只读阅读 |
 | R074.11 | 引用上下留白 | [Design](reading_minimap.md) | 2026-11-15 |
 | R074.12 | 代码字号同步 | [Design](workspace_colors.md#r07412-code-font) | 2026-11-15 |
 | R074.13 | 代码块行首选区几何 | [Design](workspace_colors.md#r07413-code-selection) | 2026-11-15 |

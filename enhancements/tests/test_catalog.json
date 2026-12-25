@@ -9301,6 +9301,97 @@
       "platform": "win32"
     },
     {
+      "id": "TC-selection-highlight-monaco",
+      "domain": "reading",
+      "level": "functional",
+      "purpose": "implementation",
+      "requirements": [
+        "R089"
+      ],
+      "design": "docs/selection_highlight.md",
+      "implementation": [
+        "enhancements/src/git_diff_editor.ts"
+      ],
+      "related_modules": [
+        "selection",
+        "source",
+        "reading"
+      ],
+      "script": "enhancements/scripts/test_monaco_selection_highlight.cjs",
+      "environment": "Isolated Electron window",
+      "preconditions": "Use only disposable sample documents and settings.",
+      "steps": [
+        "Select C++ fragments with double-click, reverse drag and Shift. Exercise themes, search options, read-only and both diff sides."
+      ],
+      "expected": [
+        "Native decorations exclude active ranges, respect Find state, and never leak between models."
+      ],
+      "timeout_ms": 240000
+    },
+    {
+      "id": "TC-selection-highlight-reading",
+      "domain": "reading",
+      "level": "functional",
+      "purpose": "implementation",
+      "requirements": [
+        "R089"
+      ],
+      "design": "docs/selection_highlight.md",
+      "implementation": [
+        "enhancements/src/reading_selection_highlight.ts",
+        "enhancements/src/reading_code_theme.ts",
+        "enhancements/src/typora_enhancements.ts"
+      ],
+      "related_modules": [
+        "selection",
+        "source",
+        "reading"
+      ],
+      "script": "enhancements/scripts/test_reading_selection_highlight.cjs",
+      "environment": "Isolated Electron window",
+      "preconditions": "Use only disposable sample documents and settings.",
+      "steps": [
+        "Select text across inline styles, shadow and split readers. Repeat changes in 1000 paragraphs and invalidate the active document."
+      ],
+      "expected": [
+        "Literal matches preserve markup and scroll, clear on collapse or disposal and do not replace Find."
+      ],
+      "timeout_ms": 240000
+    },
+    {
+      "id": "TC-selection-highlight-native",
+      "domain": "reading",
+      "level": "system",
+      "purpose": "implementation",
+      "requirements": [
+        "R089"
+      ],
+      "design": "docs/selection_highlight.md",
+      "implementation": [
+        "enhancements/src/git_diff_editor.ts",
+        "enhancements/src/reading_selection_highlight.ts",
+        "enhancements/src/reading_code_theme.ts",
+        "enhancements/src/typora_enhancements.ts"
+      ],
+      "related_modules": [
+        "selection",
+        "source",
+        "reading"
+      ],
+      "script": "enhancements/scripts/test_stability_native.ps1",
+      "environment": "Private desktop with a disposable Typora installation",
+      "preconditions": "Use only disposable sample documents and settings.",
+      "steps": [
+        "Use trusted Windows input on source, native Markdown and fenced code. Record event-to-highlight frame times and clear the selection."
+      ],
+      "expected": [
+        "Other matches appear, disappear on collapse and do not modify files, undo history or reading position."
+      ],
+      "timeout_ms": 240000,
+      "platform": "win32",
+      "fixture": "enhancements/fixtures/selection_highlight_native.js"
+    },
+    {
       "id": "TC-monaco-clipboard",
       "domain": "workspace",
       "level": "functional",

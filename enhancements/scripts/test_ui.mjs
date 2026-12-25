@@ -25,6 +25,8 @@ const host_fixture_environment = Object.freeze([
 const ui_tests = Object.freeze([
   "test_visual_code.cjs",
   "test_monaco_clipboard.cjs",
+  "test_monaco_selection_highlight.cjs",
+  "test_reading_selection_highlight.cjs",
   "test_workspace_onboarding.cjs",
   "test_code_editor_colors.cjs",
   "test_code_analysis_colors.cjs",

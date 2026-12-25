@@ -25,6 +25,7 @@ import scrollbar_css from "./workspace_scrollbars.css";
 import {bind_workspace_scrollbars} from "./workspace_scrollbars";
 
 import { bind_reading_navigation } from "./reading_navigation";
+import {bind_reading_selection_highlight} from './reading_selection_highlight';
 import { initialize_workspace, get_workspace_app } from "./workspace_bootstrap";
 import { bind_file_path_actions } from "./file_path_actions";
 import { bind_git_graph } from "./git_graph_view";
@@ -476,6 +477,8 @@ async function initialize(controller: AbortController, lifetime: ReturnType<type
   const core=(window as unknown as Record<symbol,graph_core>)[Symbol.for("typora-code:workspace")];
   if(core?.app)lifetime.add(()=>bind_workspace_editor_status(core).dispose());
   reading_binding=lifetime.own(bind_reading_navigation());
+  const selection=lifetime.own(bind_reading_selection_highlight());
+  lifetime.add(core?.app?.workspace.on('file:will-open',selection.reset));
   lifetime.own(bind_file_path_actions());
   if(core?.app)lifetime.own(bind_markdown_color_menu(core));
   performance.mark("typora-code:git-bind:start");

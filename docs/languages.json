@@ -10,6 +10,10 @@
       "en": "COPYRIGHT.en.md"
     },
     {
+      "zh_cn": "docs/selection_highlight.md",
+      "en": "docs/selection_highlight.en.md"
+    },
+    {
       "zh_cn": "docs/code_analysis_colors.md",
       "en": "docs/code_analysis_colors.en.md"
     },

@@ -23,6 +23,8 @@ import "monaco-editor/editor/contrib/lineSelection/browser/lineSelection";
 import "monaco-editor/editor/contrib/smartSelect/browser/smartSelect";
 import "monaco-editor/editor/browser/widget/diffEditor/diffEditor.contribution";
 import "monaco-editor/editor/contrib/find/browser/findController";
+// Monaco registers its selection highlighter alongside the multi-cursor selection controller.
+import "monaco-editor/editor/contrib/multicursor/browser/multicursor";
 import "monaco-editor/editor/contrib/clipboard/browser/clipboard";
 import "monaco-editor/editor/contrib/contextmenu/browser/contextmenu";
 import "monaco-editor/editor/contrib/folding/browser/folding";
@@ -415,6 +417,8 @@ export class git_diff_editor {
     sync_monaco_code_theme();
   }
   bind_editor(view: monaco.editor.IStandaloneCodeEditor): void {
+    // An immediate selection would otherwise miss the idle listener and wait for its 300 ms refresh.
+    view.getContribution("editor.contrib.selectionHighlighter");
     this.subscriptions.push(bind_monaco_source_clipboard(view));
     this.subscriptions.push(view.onDidFocusEditorText(()=>{this.last_focused_editor=view;}));
     // Right-click is not affected by whether the document content has already focused; the menu action applies to the side just right-clicked.
