@@ -830,6 +830,7 @@
   "selection_highlight_20261225": {
     "commit": "68070681e87284e2f22728f15fe3f3651fbf932b",
     "sha256": {
+      "src/vs/platform/theme/common/colors/editorColors.ts": "102f75453a91da52d97fa31eca9a0528c7a70159751eeb75a995de015e84f1e5",
       "src/vs/editor/common/config/editorOptions.ts": "5f5ff3e38cd4bcb0ac333288593af5e9bee15f238c550c478c4c53512e700cee",
       "src/vs/editor/contrib/multicursor/browser/multicursor.ts": "0e7b099973b0cdf331a75f2f8feae98ac0d6ef10114d486c0577c9a74b38b280",
       "src/vs/editor/common/model/textModel.ts": "24e27a337710826528193bdf3f36ecd243323c790b0c519532a2dc2d90d55470",
@@ -839,6 +840,6 @@
       "extensions/theme-defaults/themes/2026-light.json": "90f14578d618349d87a6f8bf8afc192e3c8f17823cc182dbf7d294654b164978",
       "extensions/theme-defaults/themes/2026-dark.json": "0022a0dfdcde04d574cb56e1fb5095a1451ceea20a438a65faa40eae7331b63c"
     },
-    "adoption": "R089. SelectionHighlighter, 200 UTF-16 units on one line, native Find options, theme selectionHighlightBackground. Instantiate the Monaco contribution when binding an editor to catch its first selection."
+    "adoption": "R089. SelectionHighlighter, 200 UTF-16 units on one line, native Find options. R089.1 uses editor.selectionBackground for both selection and other matches at the user’s request. Instantiate the Monaco contribution when binding an editor to catch its first selection."
   }
 }

@@ -126,7 +126,8 @@ export function bind_reading_selection_highlight() {
     hits.priority=-1;
     const publish=()=>{
       if(!hits.size||registry.has(highlight_name))return;
-      selected.root.toggleAttribute('data-typora-selection-matches',true);
+      const source=selected.range?'prose':'code';
+      if(selected.root.dataset.typoraSelectionMatches!==source)selected.root.dataset.typoraSelectionMatches=source;
       registry.set(highlight_name,hits);
     };
     const rows=index??[];

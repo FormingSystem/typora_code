@@ -23,14 +23,34 @@ async function exercise(){
   };
   const root=document.querySelector('#write');
   root.innerHTML='<p>读代码读代码 Read reader read .+ .+</p><p>读<strong>代</strong>码</p><p>读</p><p>代码</p><button>读代码</button><p hidden>读代码</p><pre><code><span>Re</span><span>ad</span></code></pre>';
+  const fence=root.appendChild(document.createElement('pre'));
+  fence.className='CodeMirror CodeMirror-focused';
+  fence.innerHTML='<span class="CodeMirror-selected"></span>';
   const text=root.firstChild.firstChild,initial=root.innerHTML;
   const binding=qa.bind_reading_selection_highlight();
   const search=new Highlight();
   CSS.highlights.set('preview-find-test',search);
   await select(text,3,0);
   ok(root.hasAttribute('data-typora-selection-matches')&&!root.querySelector('[data-typora-selection-matches]'),'Only the active reader owns highlight styling');
+  // The matcher can publish a partial batch before reaching the formatted phrase.
+  for(let i=0;i<20&&ranges().length<2;i++)await next();
   ok(values().join('|')==='读代码|读代码','Reverse selection finds adjacent and formatted phrases without crossing paragraphs');
   ok(getSelection().anchorOffset===3&&getSelection().focusOffset===0,'Selection direction and endpoints stay intact');
+  const style=document.head.appendChild(document.createElement('style'));
+  const swatch=document.body.appendChild(document.createElement('div'));
+  for(const [mode,hex] of Object.entries({light:'#ADD6FF',dark:'#264F78',light_2026:'#0069CC40',dark_2026:'#276782dd'})){
+    document.documentElement.dataset.workspaceCodeTheme=mode;
+    style.textContent=palette.code_editor_state_css(mode);
+    swatch.style.backgroundColor=hex;
+    const active=getComputedStyle(swatch).backgroundColor;
+    const match=getComputedStyle(root.querySelector('strong'),'::highlight(typora-selection-match)').backgroundColor;
+    ok(active===match&&active===getComputedStyle(fence.firstChild).backgroundColor,mode+' inline matches have the active code selection color and alpha');
+  }
+  root.style.setProperty('--select-text-bg-color','#dae3ea');
+  ok(getComputedStyle(root.querySelector('strong'),'::highlight(typora-selection-match)').backgroundColor==='rgb(218, 227, 234)',
+    'An active prose selection follows the reading theme independently of fenced code');
+  root.style.removeProperty('--select-text-bg-color');
+  swatch.remove();style.remove();delete document.documentElement.dataset.workspaceCodeTheme;
   await select(text,7,11);
   ok(values().join('|')==='read|read|Read','Case-insensitive fragments and adjacent syntax tokens');
   ok(CSS.highlights.get('preview-find-test')===search&&CSS.highlights.get('typora-selection-match').priority<search.priority,'Independent Find layer keeps priority');
@@ -137,7 +157,8 @@ app.whenReady().then(async()=>{
   fs.writeFileSync(page,'<!doctype html><meta charset="utf-8"><article id="write" contenteditable></article><section class="typ-markdown-preview"></section><aside></aside>');
   await view.loadFile(page);
   const bundle=await build({entryPoints:[path.join(__dirname,'../src/reading_selection_highlight.ts')],bundle:true,write:false,format:'iife',globalName:'qa'});
-  const checks=await view.webContents.executeJavaScript(bundle.outputFiles[0].text+'\n('+exercise.toString()+')()');
+  const colors=await build({entryPoints:[path.join(__dirname,'../src/reading_code_editor_colors.ts')],bundle:true,write:false,format:'iife',globalName:'palette'});
+  const checks=await view.webContents.executeJavaScript(colors.outputFiles[0].text+bundle.outputFiles[0].text+'\n('+exercise.toString()+')()');
   checks.push(...await trusted_input(view));
   fs.writeFileSync(path.join(base,'checks.json'),JSON.stringify({status:'PASS',checks},null,2));
   console.log(JSON.stringify({status:'PASS',checks:checks.length}));

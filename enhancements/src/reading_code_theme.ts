@@ -63,8 +63,6 @@ export function load_code_themes(){return loading ||= (async()=>{
  const css:string[]=[];
  modes.forEach((mode,index)=>{
   const prefix=`:root[data-workspace-code-theme=${mode}] #write`,colors=themes[mode].colors;
-  // Let highlight inheritance carry the color through inline tokens without styling every node.
-  css.push(`:root[data-workspace-code-theme=${mode}] [data-typora-selection-matches]::highlight(typora-selection-match){background-color:${colors['editor.selectionHighlightBackground']}}`);
   css.push(`${prefix} :is(.md-fences:not(.md-diagram),.CodeMirror,pre:not(.md-diagram),pre code){color:${colors['editor.foreground']}!important;background-color:${colors['editor.background']}!important}`,`${prefix} .CodeMirror-linenumber{color:${colors['editorLineNumber.foreground']}!important}`);
   // Markdown surfaces follow the reader theme; tokens and standalone source editors keep their palette.
   css.push(`${prefix} :is(.md-fences:not(.md-diagram),pre:not(.md-diagram,.CodeMirror-line,.CodeMirror-line-like)){background-color:var(--theme-code,${colors['editor.background']})!important}`,`${prefix} :is(.md-fences:not(.md-diagram) .CodeMirror,pre:not(.md-diagram) code){background-color:transparent!important}`);

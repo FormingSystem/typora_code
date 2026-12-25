@@ -90,6 +90,14 @@
       const rect = marker.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0 && (point.x < rect.left || point.x > rect.right || point.y < rect.top || point.y > rect.bottom);
     }), name + ' all matches have geometry without painting over the original selection');
+    const source = target.closest('.monaco-editor');
+    const active = source?.querySelector('.selected-text') || target.closest('.CodeMirror')?.querySelector('.CodeMirror-selected');
+    sample.selection_color = active ? getComputedStyle(active).backgroundColor :
+      getComputedStyle(getSelection().anchorNode.parentElement, '::selection').backgroundColor;
+    sample.match_color = source ? getComputedStyle(markers[0]).backgroundColor :
+      getComputedStyle(markers[0].startContainer.parentElement, '::highlight(typora-selection-match)').backgroundColor;
+    assert(sample.match_color !== 'rgba(0, 0, 0, 0)' && sample.match_color === sample.selection_color,
+      name + ' visible matches use the same background and opacity as the selected text');
     assert(Math.abs(top - content.scrollTop) <= 1, name + ' reading position stays fixed');
     await send('click', middle(bounds(target, 'clearSpot')));
     await wait(() => !selection() && !count(), name + ' clears on click');

@@ -140,12 +140,14 @@ app.whenReady().then(async () => {
   checks.push('All 20 fresh editors decorate their first selection synchronously');
   await evaluate("window.find_state = editor.getContribution('editor.contrib.findController').getState();void 0;");
   for (const mode of ['light','dark','light_2026','dark_2026']) {
-    const color = themes[mode].colors['editor.selectionHighlightBackground'];
+    const color = themes[mode].colors['editor.selectionBackground'] || (mode === 'dark' ? '#264F78' : '#ADD6FF');
     await evaluate(`document.documentElement.style.setProperty('--workspace-code-theme', '${mode}'); single.sync_theme();`);
-    // Monaco serializes alpha with two decimal places, e.g. 0x15/255 becomes 0.08.
+    // Monaco serializes selection alpha with two decimal places.
     const [red,green,blue,alpha] = color.slice(1).match(/../g).map(value => Number.parseInt(value,16));
-    const rgba = `rgba(${red}, ${green}, ${blue}, ${Number((alpha/255).toFixed(2))})`;
-    await wait(`marker() && getComputedStyle(marker()).backgroundColor === '${rgba}'`);
+    const expected = alpha === undefined ? `rgb(${red}, ${green}, ${blue})` : `rgba(${red}, ${green}, ${blue}, ${Number((alpha/255).toFixed(2))})`;
+    await wait(`marker() && getComputedStyle(marker()).backgroundColor === '${expected}'`);
+    await check(`getComputedStyle(editor.getDomNode().querySelector('.selected-text')).backgroundColor === '${expected}'`,
+      mode + ' matches use the active selection background and opacity');
     await check("selected() === 'alpha' && matches().length === 4", mode + ' preserves selection and paints the matching theme color');
     fs.writeFileSync(path.join(root, mode + '.png'), (await view.webContents.capturePage()).toPNG());
   }

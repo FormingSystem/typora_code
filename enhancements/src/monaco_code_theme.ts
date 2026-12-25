@@ -4,7 +4,7 @@ import {SEMANTIC_TYPES,SEMANTIC_MODIFIERS,source_semantics,observe_source_semant
 import * as monaco from 'monaco-editor/editor/editor.api';
 import {INITIAL,type StateStack} from 'vscode-textmate';
 import {load_code_themes,workspace_code_theme,code_languages} from './reading_code_theme';
-import themes from '../vendor/vscode_themes/resolved.json';
+import {code_editor_colors} from './reading_code_editor_colors';
 import {observe_workspace_theme} from './workspace_theme';
 
 let loading:Promise<void>|undefined,current='';
@@ -87,7 +87,7 @@ function register_grammars(loading_data:Promise<code_data>){
 export function initialize_monaco_code_theme(){
  return loading??=(async()=>{
   // The first frame uses the same official surface color; syntax and WASM async readiness are completed before supplementing token rules.
-  for(const mode of ['light','dark','light_2026','dark_2026'] as const)monaco.editor.defineTheme('typora-code-'+mode.replace('_','-'),{base:mode.startsWith('dark')?'vs-dark':'vs',inherit:true,colors:themes[mode].colors,rules:[]});
+  for(const mode of ['light','dark','light_2026','dark_2026'] as const)monaco.editor.defineTheme('typora-code-'+mode.replace('_','-'),{base:mode.startsWith('dark')?'vs-dark':'vs',inherit:true,colors:code_editor_colors(mode),rules:[]});
   monaco.editor.setTheme('typora-code-'+workspace_code_theme().replace('_','-'));
   const loading_data=load_code_themes();
   const register_direct=register_grammars(loading_data);
@@ -100,7 +100,7 @@ export function initialize_monaco_code_theme(){
   });
   for(const mode of ['light','dark','light_2026','dark_2026'] as const){
    const profile=data.profiles[mode];
-   monaco.editor.defineTheme('typora-code-'+mode.replace('_','-'),{base:mode.startsWith('dark')?'vs-dark':'vs',inherit:true,colors:themes[mode].colors,rules:profile.rules,encodedTokensColors:profile.colors.slice(1)});
+   monaco.editor.defineTheme('typora-code-'+mode.replace('_','-'),{base:mode.startsWith('dark')?'vs-dark':'vs',inherit:true,colors:code_editor_colors(mode),rules:profile.rules,encodedTokensColors:profile.colors.slice(1)});
   }
   current=workspace_code_theme();
   register_direct(data);

@@ -2,13 +2,18 @@
 
 # R089 选区高亮
 
-2026-12-25，用户希望阅读时看清选中文字还有哪些地方出现。触发点是选区变化，双击、拖选、键盘扩选和反向选择效果一致。保留当前选区，淡色标出同一编辑器内的其他匹配。收起选区、换文档或关闭视图时撤去标记。不弹出查找框，不移动光标、滚动、改写正文或创建撤销记录。
+2026-12-25，用户希望阅读时看清选中文字还有哪些地方出现。触发点是选区变化，双击、拖选、键盘扩选和反向选择效果一致。保留当前选区，同色标出同一编辑器内的其他匹配。收起选区、换文档或关闭视图时撤去标记。不弹出查找框，不移动光标、滚动、改写正文或创建撤销记录。
 
 ## 对照与分工
 
 - 固定 VS Code 68070681 的 `src/vs/editor/common/config/editorOptions.ts` 和 `src/vs/editor/contrib/multicursor/browser/multicursor.ts`。采用启用的 selectionHighlight，单行最多 200 个 UTF-16 单元，忽略空白。默认按不区分大小写的字面片段查找。Monaco 普通、只读和比较编辑器复用原生 SelectionHighlighter，由选区事件立即更新，跟随查找的大小写、全词选项，避开当前选区、同一查找和过大模型。编辑后的调度由 Monaco 管理。
 - 原生 Markdown 正文、只读阅读和代码块使用当前阅读容器的选区。监听 DOM 的 selectionchange 和 CodeMirror 的 cursorActivity，按渲染行匹配，避免强制展开折叠块或创建代码模型。选区与匹配不跨段或跨行。通过 CSS 自定义高亮绘制 Range，按帧合并连续选择，更新及销毁时丢弃旧工作，限制长文主线程开销。浏览器缺少能力时保留原生选择。查找与高亮独立清理，工具栏、行号及输入框不参与匹配。
-- 颜色取自上游 `extensions/theme-defaults/themes` 下 light_vs、dark_vs、2026-light、2026-dark 的 editor.selectionHighlightBackground，依次为 #ADD6FF80、#ADD6FF26、#0069CC15、#27678260。使用透明背景保留语法色。此需求不增加新的搜索操作、全局快捷键或持久设置。
+- 保留语法前景色，不增加搜索操作、全局快捷键或持久设置。
+
+<a id="selection-depth"></a>
+## R089.1 同文匹配沿用活动选区底色（2026-12-25）
+
+用户反馈其余匹配的底色过浅，原来较透明的 editor.selectionHighlightBackground 改为与活动选区共用 editor.selectionBackground，透明度也保持一致。Monaco 启动和完整着色、原生围栏从同一套代码主题值取色。实测宿主默认正文选区与源码不同，因此从正文选择时，优先取当前阅读主题的 --select-text-bg-color，缺省时沿用代码选区。代码块选区仍按编辑器主题。只在有匹配的容器标记来源，主题变更由 CSS 继承，无需逐字查询计算样式。固定 VS Code 68070681 的 `src/vs/platform/theme/common/colors/editorColors.ts` 给出默认明暗值 #ADD6FF 和 #264F78，2026 明暗主题覆盖为 #0069CC40 和 #276782dd。保持失焦行为、真实选区和查找优先级。对四套主题分别检查实际计算颜色，在原生窗口观察源码、正文和代码块的选中效果。
 
 Monaco 随附的多光标模块注册编辑器内的局部命令。工作台未新增全局键位。上游 `src/vs/editor/browser/widget/codeEditor/codeEditorContributions.ts` 会延迟加载首帧后的组件，若先选中文字会等到 300 毫秒后才补绘。绑定编辑器时通过 getContribution 提前取得高亮组件。源码按 `src/vs/editor/common/model/textModel.ts` 默认最多检索 999 个匹配，含原选区。阅读视图复用本次选区期间的文本索引，文字变化后失效。每次分配约 4 毫秒处理匹配，用静态范围标记至多 10000 处，避免高频单字消耗过多资源。查找标记优先显示。
 

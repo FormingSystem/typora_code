@@ -5,6 +5,7 @@
 - BUG-selection-source　只加载查找模块时，Monaco 选区没有其他匹配。只依赖空闲注册还可能漏掉新建编辑器的首次选区。每轮新建 20 个编辑器，分别检查同步装饰与出现标记的首帧。
 - BUG-selection-tab　CodeMirror 将制表符绘制成多个空格，混用渲染偏移和源码列会重复标记选区。用缩进后的两个短标识符验证只有另一个标色。
 - TEST-selection-input　双击前核对两帧的模型列，同一组按下必须命中同一字符。搜索预览先验目标路径和锚点，再核实滚轮确实送达预览并带动正文移动。
+- BUG-selection-depth　[R089.1](selection_highlight.md#selection-depth) 其他匹配过浅，宿主的正文与源码还可能使用不同的选区颜色。分视图实测选区和匹配的底色及透明度。
 - BUG-search-file-identity　[R090](search_performance.md#replace-identity) TC-files-020 中不同的 Windows 文件编号可能舍入为同一数值。读取中和写入前均比较完整编号，并用同路径同内容的新文件复验。
 - BUG-visual-source-first-frame　[R091](reading_code_blocks.md#preview-token-colors) 隐藏的代码在尺寸通知前保留旧标记。打开代码后在可见首帧分别检查定界符与标签名，复核本块的待处理刷新只执行一次。
 
