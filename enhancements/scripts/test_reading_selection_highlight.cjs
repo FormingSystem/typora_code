@@ -28,6 +28,7 @@ async function exercise(){
   const search=new Highlight();
   CSS.highlights.set('preview-find-test',search);
   await select(text,3,0);
+  ok(root.hasAttribute('data-typora-selection-matches')&&!root.querySelector('[data-typora-selection-matches]'),'Only the active reader owns highlight styling');
   ok(values().join('|')==='读代码|读代码','Reverse selection finds adjacent and formatted phrases without crossing paragraphs');
   ok(getSelection().anchorOffset===3&&getSelection().focusOffset===0,'Selection direction and endpoints stay intact');
   await select(text,7,11);
@@ -41,6 +42,7 @@ async function exercise(){
   await select(text,0,1);
   ok(ranges().length===3,'Single character matches');
   await select(text,2,2);
+  ok(!root.hasAttribute('data-typora-selection-matches'),'No inherited highlight style in an idle reader');
   ok(!ranges().length&&root.innerHTML===initial,'Collapse clears without modifying markup');
   const extra=root.appendChild(document.createElement('p'));
   extra.textContent='q'.repeat(201)+' '+'q'.repeat(201);

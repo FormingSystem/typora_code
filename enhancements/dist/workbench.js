@@ -188793,7 +188793,7 @@ https://creativecommons.org/licenses/by/4.0/
       const css = [];
       modes.forEach((mode, index) => {
         const prefix = ":root[data-workspace-code-theme=".concat(mode, "] #write"), colors = resolved_default[mode].colors;
-        css.push(":root[data-workspace-code-theme=".concat(mode, "] ::highlight(typora-selection-match){background-color:").concat(colors["editor.selectionHighlightBackground"], "}"));
+        css.push(":root[data-workspace-code-theme=".concat(mode, "] [data-typora-selection-matches]::highlight(typora-selection-match){background-color:").concat(colors["editor.selectionHighlightBackground"], "}"));
         css.push("".concat(prefix, " :is(.md-fences:not(.md-diagram),.CodeMirror,pre:not(.md-diagram),pre code){color:").concat(colors["editor.foreground"], "!important;background-color:").concat(colors["editor.background"], "!important}"), "".concat(prefix, " .CodeMirror-linenumber{color:").concat(colors["editorLineNumber.foreground"], "!important}"));
         css.push("".concat(prefix, " :is(.md-fences:not(.md-diagram),pre:not(.md-diagram,.CodeMirror-line,.CodeMirror-line-like)){background-color:var(--theme-code,").concat(colors["editor.background"], ")!important}"), "".concat(prefix, " :is(.md-fences:not(.md-diagram) .CodeMirror,pre:not(.md-diagram) code){background-color:transparent!important}"));
         css.push("".concat(prefix, " :where(.CodeMirror-line span,pre code span){color:").concat(colors["editor.foreground"], "!important}"));
@@ -230736,11 +230736,12 @@ https://creativecommons.org/licenses/by/4.0/
     const clear = () => {
       cancelAnimationFrame(frame3);
       frame3 = 0;
-      registry?.delete(highlight_name);
+      if (registry?.has(highlight_name)) registry.delete(highlight_name);
     };
     const release = () => {
       clear();
       mutation.disconnect();
+      root?.removeAttribute("data-typora-selection-matches");
       root = void 0;
       index = void 0;
     };
@@ -230748,6 +230749,11 @@ https://creativecommons.org/licenses/by/4.0/
       const pattern = new RegExp(selected.text.replace(/[.*+?^$(){}|[\]\\]/gu, "\\$&"), "giu");
       const hits = new Highlight();
       hits.priority = -1;
+      const publish = () => {
+        if (!hits.size || registry.has(highlight_name)) return;
+        selected.root.toggleAttribute("data-typora-selection-matches", true);
+        registry.set(highlight_name, hits);
+      };
       const rows = index ?? [];
       function* work() {
         for (const row of index ?? text_runs(selected.root)) {
@@ -230769,11 +230775,12 @@ https://creativecommons.org/licenses/by/4.0/
           const entry = pending.next();
           if (entry.value) hits.add(entry.value);
           if (entry.done || hits.size >= max_marks) {
-            if (hits.size) registry.set(highlight_name, hits);
+            if (hits.size) publish();
+            else selected.root.removeAttribute("data-typora-selection-matches");
             return;
           }
         } while (performance.now() < deadline);
-        if (hits.size && !registry.has(highlight_name)) registry.set(highlight_name, hits);
+        publish();
         frame3 = requestAnimationFrame(step);
       };
       step();

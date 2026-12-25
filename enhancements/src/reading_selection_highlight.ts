@@ -105,7 +105,7 @@ function* match_ranges(run:text_run,pattern:RegExp,selected:selection_target) {
   }
 }
 
-/** One selection per window. Never edit the reader DOM or CodeMirror's undo history. */
+/** One selection per window. Leave text, inline elements and editor history intact. */
 export function bind_reading_selection_highlight() {
   const lifetime=create_workspace_lifetime();
   const registry=CSS.highlights;
@@ -113,15 +113,22 @@ export function bind_reading_selection_highlight() {
   let index:text_run[]|undefined;
   const clear=()=>{
     cancelAnimationFrame(frame);frame=0;
-    registry?.delete(highlight_name);
+    if(registry?.has(highlight_name))registry.delete(highlight_name);
   };
   const release=()=>{
-    clear();mutation.disconnect();root=undefined;index=undefined;
+    clear();mutation.disconnect();
+    root?.removeAttribute('data-typora-selection-matches');
+    root=undefined;index=undefined;
   };
   const draw=(selected:selection_target)=>{
     const pattern=new RegExp(selected.text.replace(/[.*+?^$(){}|[\]\\]/gu,'\\$&'),'giu');
     const hits=new Highlight();
     hits.priority=-1;
+    const publish=()=>{
+      if(!hits.size||registry.has(highlight_name))return;
+      selected.root.toggleAttribute('data-typora-selection-matches',true);
+      registry.set(highlight_name,hits);
+    };
     const rows=index??[];
     function* work(){
       for(const row of index??text_runs(selected.root)){
@@ -140,11 +147,12 @@ export function bind_reading_selection_highlight() {
         const entry=pending.next();
         if(entry.value)hits.add(entry.value);
         if(entry.done||hits.size>=max_marks){
-          if(hits.size)registry.set(highlight_name,hits);
+          if(hits.size)publish();
+          else selected.root.removeAttribute('data-typora-selection-matches');
           return;
         }
       }while(performance.now()<deadline);
-      if(hits.size&&!registry.has(highlight_name))registry.set(highlight_name,hits);
+      publish();
       frame=requestAnimationFrame(step);
     };
     step();

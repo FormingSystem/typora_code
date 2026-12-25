@@ -14,6 +14,8 @@ The bundled Monaco module also registers editor-local multi-cursor commands. The
 
 CodeMirror measures columns in the source. A tab appears as multiple spaces, so counting rendered characters can double-paint the selection. Read the original value from `cm-text` while indexing, skip empty placeholders and map the result back to rendered offsets when painting. Wrapped rows belong to the same logical line.
 
+For large documents, scope custom highlight styles to a temporary attribute on the active reader only when matches exist. Descendants inherit the color. Remove the attribute on collapse, switching readers and disposal. Check the actual painted text and syntax tokens. Verify the 250 ms release budget on a document with 1000 code blocks.
+
 ## Verification
 
 Exercise double-clicks, dragging, Shift selection and backwards selection. Check the active selection, matching text across inline styles, code blocks, Find, themes, read-only and diff views, common short words in long texts, cleanup, scrolling and document integrity. Record input latency and distinguish native host evidence from automated component checks.
