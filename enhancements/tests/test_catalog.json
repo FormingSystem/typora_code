@@ -3265,6 +3265,7 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
+        "R090",
         "H010",
         "R023",
         "R075",
@@ -3290,9 +3291,11 @@
       "environment": "Node规则/临时工作区",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
+        "Simulate distinct IDs that round to the same number during a read and after preview, with local and remote metadata.",
         "Search an isolated Git workspace with ignored paths and unsaved open buffers, then prepare and apply replacements."
       ],
       "expected": [
+        "Unstable reads are skipped and applying a stale plan leaves the new file intact.",
         "Ignore settings affect disk scans and current buffer contents override stale disk matches."
       ],
       "timeout_ms": 240000

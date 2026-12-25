@@ -130,6 +130,43 @@ try {
   const external = make_root('external'); write(external, 'outside.txt', 'needle'); fs.symlinkSync(external, path.join(guards, 'junction'), process.platform === 'win32' ? 'junction' : 'dir');
   result = await search(guards, 'needle'); assert(result.counts.skipped.links >= 1); assert(!paths(result).some(file => file.includes('junction')));
   checks.push('all-target drift checks, unsaved guards, replaced-inode checks, hard-link refusal, symlink scope and temporary cleanup protect files');
+
+  const precision = make_root('precision'); const target = write(precision, 'target.txt', 'needle');
+  // Exercise a collision deterministically, independent of the volume's allocation order.
+  const initial_id = 2n ** 54n; const replacement_id = initial_id + 1n;
+  assert.equal(Number(initial_id), Number(replacement_id));
+  for (const remote of [false, true]) {
+    let file_id = initial_id; let swap_during_read = true;
+    const promises = {
+      ...fs.promises,
+      async lstat(file, options) {
+        const stat = await fs.promises.lstat(file, remote ? undefined : options);
+        stat.ino = remote ? String(file_id) : options?.bigint ? file_id : Number(file_id);
+        return stat;
+      },
+      async readFile(...args) {
+        const bytes = await fs.promises.readFile(...args);
+        if (swap_during_read) file_id = replacement_id;
+        return bytes;
+      },
+    };
+    const guarded = api.create_workspace_search_engine({fs: {promises}, path_api: path, platform: process.platform, matcher_factory});
+    const options = {query: 'needle', use_ignore: false};
+    const unstable = await guarded.search(precision, options);
+    assert.equal(unstable.counts.skipped.unreadable, 1);
+    assert.equal(unstable.counts.matches, 0);
+    await assert.rejects(guarded.prepare_replace(unstable, 'changed'), /搜索不完整/);
+    swap_during_read = false; file_id = initial_id;
+    const stable = await guarded.search(precision, options);
+    const preview = await guarded.prepare_replace(stable, 'changed');
+    assert.doesNotThrow(() => JSON.stringify([stable, preview]));
+    file_id = replacement_id;
+    await assert.rejects(guarded.apply_replace(preview), /已被修改或替换/);
+    assert.equal(fs.readFileSync(target, 'utf8'), 'needle');
+    assert.deepEqual(fs.readdirSync(precision), ['target.txt']);
+  }
+  checks.push('large file IDs remain distinct during reads and after preview with local bigint and remote decimal metadata');
+
   const expansion = make_root('expansion');
   for (const name of ['a.txt', 'b.txt', 'c.txt']) write(expansion, name, 'needle');
   result = await search(expansion, 'needle');

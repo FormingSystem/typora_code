@@ -28,6 +28,7 @@ const MAX_READ_CONCURRENCY = 4;
 const pause = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 const same_bytes = (left: Uint8Array, right: Uint8Array) => left.length === right.length && left.every((byte, index) => byte === right[index]);
 const identity = (stat: any) => `${String(stat.dev)}:${String(stat.ino)}`;
+const modified_time = (stat: any) => stat.mtimeNs ?? stat.mtimeMs;
 
 /** Regular expression replacement supports capture groups, newlines, and VS Code case sensitivity; regular text replacement keeps the literal value. */
 function replacement_text(replacement: string, match: captured_match, source: string, regex: boolean): string {
@@ -87,13 +88,15 @@ function preserve_case(source: string, replacement: string): string {
 /** File system, paths, and Git are all injected by the host; search and preview never write to disk, only apply_replace can write. */
 export function create_workspace_search_engine(modules: workspace_search_modules) {
   const {fs, path_api, git_run} = modules; const files_api = fs.promises;
+  // NTFS file IDs can collide as Numbers. SSH already supplies decimal strings.
+  const file_stat = (target: string) => files_api.lstat(target, {bigint: true});
   const results = new WeakMap<workspace_search_result, result_snapshot>();
   const plans = new WeakMap<workspace_replace_plan, {root: string; files: prepared_file[]}>();
   let serial = 0; let applying = false;
   const inside = (root: string, target: string) => { const relative = path_api.relative(root, target); return relative !== ".." && !relative.startsWith(".." + path_api.sep) && !path_api.isAbsolute(relative); };
   const assert_file = async (root: string, target: string) => {
     if (!inside(root, target)) throw new Error(workspace_text("search_engine_the_file_is_located_outside_the_search_directory"));
-    const stat = await files_api.lstat(target);
+    const stat = await file_stat(target);
     if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink > 1) throw new Error(workspace_text("search_engine_replacement_supports_only_regular_files_with_unsigned_or_har"));
     const real = await files_api.realpath(target);
     if (real !== target || !inside(root, real)) throw new Error(workspace_text("search_engine_the_file_or_parent_directory_has_become_a_symbolic_link_plea"));
@@ -196,7 +199,7 @@ export function create_workspace_search_engine(modules: workspace_search_modules
       const {file_path, relative} = candidate;
       try {
         if (cancelled()) return candidate;
-        const stat = await files_api.lstat(file_path);
+        const stat = await file_stat(file_path);
         if (cancelled()) return candidate;
         if (!stat.isFile() || stat.isSymbolicLink() || await files_api.realpath(file_path) !== file_path) return {...candidate, skipped: "links"};
         if (cancelled()) return candidate;
@@ -206,8 +209,8 @@ export function create_workspace_search_engine(modules: workspace_search_modules
         let decoded: decoded_file;
         try { decoded = decode_file_bytes(bytes, options.encoding || "utf-8"); }
         catch { return {...candidate, skipped: "unreadable", message: workspace_text("search_engine_cannot_decode_with_the_specified_encoding", {value_0: String(relative)})}; }
-        const after_stat = await files_api.lstat(file_path);
-        if (identity(stat) !== identity(after_stat) || stat.mtimeMs !== after_stat.mtimeMs || stat.size !== after_stat.size) return {...candidate, skipped: "unreadable", message: workspace_text("search_engine_the_file_changed_while_reading_skipped", {value_0: String(relative)})};
+        const after_stat = await file_stat(file_path);
+        if (identity(stat) !== identity(after_stat) || modified_time(stat) !== modified_time(after_stat) || stat.size !== after_stat.size) return {...candidate, skipped: "unreadable", message: workspace_text("search_engine_the_file_changed_while_reading_skipped", {value_0: String(relative)})};
         let editor_modified=false;
         if(open_paths.has(file_key(file_path))&&modules.read_open_text){
           const text=await modules.read_open_text(file_path);if(cancelled())return candidate;
@@ -258,7 +261,7 @@ export function create_workspace_search_engine(modules: workspace_search_modules
             }
           }
           if (matches.length) {
-            snapshots.set(file_path, {bytes, decoded, identity: identity(stat), mode: stat.mode, editor_modified, matches});
+            snapshots.set(file_path, {bytes, decoded, identity: identity(stat), mode: Number(stat.mode), editor_modified, matches});
             const file = {file_path, relative_path: relative, matches: matches.map(({captures, groups, ...match}) => match)};
             result.files.push(file); result.counts.matched_files++; callbacks.on_file?.(file, structuredClone(result.counts));
           }

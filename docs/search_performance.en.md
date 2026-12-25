@@ -3,6 +3,13 @@
 <a id="section_b45dd7cf2345"></a>
 # Directory search performance and verification
 
+<a id="replace-identity"></a>
+## R090 File identity during replacement (2026-12-25)
+
+A file at a previewed path can be replaced with a byte-identical file. On Windows two distinct file IDs can round to the same JavaScript number. The search engine requests integer metadata with full precision before and after reading and during write checks. Compare device and inode as decimal strings, keeping the existing SSH string representation. Compare timestamps at the available precision and convert only bounded permission bits for file operations. A missing or changed target invalidates the plan. Keep content and link checks, temporary file cleanup and partial-write reporting. This does not lock the filesystem against concurrent writers.
+
+Exercise integer IDs that collide after rounding, swap targets during reading and before applying a plan, and verify a replacement never changes the new file. Retain the normal write and real filesystem tests.
+
 The fix for September 10, 2026, targets two actual entry points: top bar / `Ctrl+P` file name search, and sidebar content search. Original icons, search scope, click preview, double-click open, and preview before replacement are retained, without changing the project file.
 
 <a id="section_116157a967f7"></a>
