@@ -2456,6 +2456,7 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
+        "R071.11",
         "R041",
         "R044",
         "R046",
@@ -2501,6 +2502,7 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
+        "Wait for header resize delivery and its queued row render, then resize only the tree width and observe through the next render.",
         "新建/改名/复制/剪切/粘贴，按Delete取消与确认，关闭原生确认选项后直接回收",
         "2000行虚拟文件树，展开/根切换/迟到读取及销毁",
         "Use trusted clicks on a non-focusing outline control and the document to cancel rename without writes or swallowing the destination click; retain inside clicks and remove pending create/hide state.",
@@ -2509,6 +2511,7 @@
         "Use a real Git index and open an ignored child with the mouse, refresh rules and switch roots."
       ],
       "expected": [
+        "Changing width with a stable height does not rewrite virtual row attributes.",
         "取消不写入；回收成功后刷新；配置关闭时无确认框；无重复监听或过期结果",
         "Sticky parents remain actionable, collapse preserves the editor, root changes and disposal clear old rows.",
         "R041：未决调用保留互斥及阶段反馈，错误不被定位/刷新清除，取消不启动后续项目；现场根因与替身边界分别记录",

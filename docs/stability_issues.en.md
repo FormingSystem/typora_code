@@ -8,6 +8,7 @@
 - BUG-selection-depth　[R089.1](selection_highlight.en.md#selection-depth) Other matches were too faint, and the host can use a different prose selection background. Compare rendered active and matching backgrounds including opacity in each surface.
 - BUG-search-file-identity　[R090](search_performance.en.md#replace-identity) In TC-files-020 distinct Windows IDs could round to one number. Compare full IDs while reading and before replacement. Exercise two files with identical contents at the same path.
 - BUG-visual-source-first-frame　[R091](reading_code_blocks.en.md#preview-token-colors) Hidden code can retain stale tokens until resize observation. Reveal the source, check tag delimiters and names on the first visible frame and ensure one pending refresh per block.
+- TEST-explorer-width　[R071.11](workspace_responsiveness.en.md#r07111-interactions) A fixed frame count can include a pending height render. Check both sides of the width measurement against the actual resize callback and the row render it schedules.
 
 2026-12-24 [R014.4 Window zoom](workspace_zoom.en.md#zoom-responsiveness)
 

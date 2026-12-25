@@ -8,6 +8,7 @@
 - BUG-selection-depth　[R089.1](selection_highlight.md#selection-depth) 其他匹配过浅，宿主的正文与源码还可能使用不同的选区颜色。分视图实测选区和匹配的底色及透明度。
 - BUG-search-file-identity　[R090](search_performance.md#replace-identity) TC-files-020 中不同的 Windows 文件编号可能舍入为同一数值。读取中和写入前均比较完整编号，并用同路径同内容的新文件复验。
 - BUG-visual-source-first-frame　[R091](reading_code_blocks.md#preview-token-colors) 隐藏的代码在尺寸通知前保留旧标记。打开代码后在可见首帧分别检查定界符与标签名，复核本块的待处理刷新只执行一次。
+- TEST-explorer-width　[R071.11](workspace_responsiveness.md#r07111-interactions) 仅等待固定帧数会混入上次高度变化的虚拟行刷新。按实际尺寸通知和它调度的绘制划定宽度测量的起止点。
 
 2026-12-24 [R014.4 窗口缩放](workspace_zoom.md#zoom-responsiveness)
 

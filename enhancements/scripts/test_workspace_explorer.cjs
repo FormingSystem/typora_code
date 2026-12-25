@@ -67,9 +67,18 @@ app.whenReady().then(async()=>{
   await evaluate(`document.body.classList.remove('native-window','unibody-window','typ-ribbon--enable','typora-node');document.querySelector('#sidebar-content').classList.remove('sidebar-content');fixture_editor.remove();void 0`);
   await test_window.webContents.removeInsertedCSS(activity_css);await test_window.webContents.removeInsertedCSS(inset_css);
   const width_only=await evaluate(`(async()=>{
-    const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const tree=document.querySelector('.workspace-explorer-tree');
+    // Header changes can queue a height render after the first animation frame.
+    // Measure only after resize delivery and the row update it can schedule.
+    const settle=()=>new Promise(resolve=>{
+      const resize=new ResizeObserver(()=>{
+        resize.disconnect();
+        requestAnimationFrame(()=>requestAnimationFrame(resolve));
+      });
+      resize.observe(tree);
+    });
     await settle();
-    const tree=document.querySelector('.workspace-explorer-tree'),initial=tree.getBoundingClientRect();
+    const initial=tree.getBoundingClientRect();
     let writes=0;
     const observer=new MutationObserver(records=>{writes+=records.filter(r=>r.target.closest('.workspace-explorer-row')).length;});
     observer.observe(tree,{subtree:true,attributes:true});
