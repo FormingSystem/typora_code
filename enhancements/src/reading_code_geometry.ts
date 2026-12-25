@@ -97,17 +97,22 @@ export function bind_reading_code_geometry(on_height_change?:(fences:HTMLElement
   };
   document.addEventListener('typora-code:layout-resize',begin_resize,{signal:lifetime.signal});
   const queued=new Set<HTMLElement>();let frame=0,disposed=false;
-  const refresh=(fence:HTMLElement,item:fence_measurement)=>{
-    if(disposed||entries.get(fence)!==item||!item.pending||!item.visible||!fence.isConnected)return;
+  const refresh=(fence:HTMLElement,item:fence_measurement,revealing=false)=>{
+    if(disposed||entries.get(fence)!==item||!item.pending||!fence.isConnected)return;
+    // The visual preview preloads ahead of the viewport. Focus can arrive before our intersection record.
+    if(!item.visible&&!(revealing&&item.wrapper.contains(document.activeElement)))return;
     if((item.wrapper as HTMLElement&{CodeMirror?:fence_editor}).CodeMirror!==item.editor)return;
     // CSS wraps the live text while resizing or zooming. Rebuilding tokens on every
     // intermediate width also discards the reader's text anchor.
-    if(item.layout_only&&!item.wrapper.contains(document.activeElement)){
+    if(!revealing&&item.layout_only&&!item.wrapper.contains(document.activeElement)){
       if(gestures.size){held.add(fence);return;}
       const root=fence.closest<HTMLElement>('#write,.typ-markdown-preview');
       if(root&&defer_reading_projection(root,item,()=>refresh(fence,item)))return;
     }
-    if(!item.wrapper.getBoundingClientRect().width)return;
+    const width=item.wrapper.getBoundingClientRect().width;
+    if(!width)return;
+    // Source activation precedes ResizeObserver. Consume the pending layout once for this width.
+    if(revealing)item.width=width;
     held.delete(fence);item.pending=false;item.layout_only=false;item.editor.refresh();
   };
   const enqueue=(fence:HTMLElement,layout_only=false)=>{
@@ -176,6 +181,10 @@ export function bind_reading_code_geometry(on_height_change?:(fences:HTMLElement
       }
     },
     sync_fold,
+    reveal(fence:HTMLElement){
+      const item=entries.get(fence);
+      if(item)refresh(fence,item,true);
+    },
     refresh:(fence:HTMLElement)=>enqueue(fence),
     dispose(){
       if(disposed)return;

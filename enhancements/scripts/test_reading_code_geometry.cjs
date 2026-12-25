@@ -159,6 +159,27 @@ app.whenReady().then(async()=>{
  await evaluate(`document.querySelector('#diagram .CodeMirror').style.display='block'`);await pause(100);assert.equal(await evaluate('counts.diagram'),1,'first source reveal refreshes once');
  await evaluate(`document.querySelector('#diagram .CodeMirror').style.display='none'`);await pause(60);await evaluate(`document.querySelector('#diagram .CodeMirror').style.display='block'`);await pause(100);assert.equal(await evaluate('counts.diagram'),1,'unchanged source reveal reuses geometry');
  await evaluate(`document.querySelector('#diagram .CodeMirror').style.display='none';binding.refresh(document.querySelector('#diagram'))`);await pause(60);assert.equal(await evaluate('counts.diagram'),1);await evaluate(`document.querySelector('#diagram .CodeMirror').style.display='block'`);await pause(100);assert.equal(await evaluate('counts.diagram'),2,'hidden invalidation survives unchanged width');
+ await evaluate(`document.querySelector('#diagram .CodeMirror').style.display='none';binding.refresh(document.querySelector('#diagram'))`);await pause(60);
+ assert.equal(await evaluate(`(()=>{
+   const fence=document.querySelector('#diagram'),wrapper=fence.firstChild;
+   binding.reveal(fence);if(counts.diagram!==2)return -1;
+   wrapper.style.width='340px';wrapper.style.display='block';
+   binding.reveal(fence);binding.reveal(fence);return counts.diagram;
+ })()`),3,'source activation consumes pending syntax before the first frame');
+ await pause(100);assert.equal(await evaluate('counts.diagram'),3,'observer and repeated entry reuse the painted source');
+ assert.equal(await evaluate(`(()=>{
+   const fence=document.createElement('div'),editor=document.createElement('div');
+   fence.id='opening';fence.className='fence';editor.className='CodeMirror';editor.tabIndex=-1;editor.textContent='Opening source';
+   counts.opening=0;editor.CodeMirror={refresh(){counts.opening++;}};
+   fence.append(editor);document.querySelector('#viewport').prepend(fence);
+   binding.reconcile(document.querySelectorAll('.fence'));
+   binding.reveal(fence);if(counts.opening)return -1;
+   window.previous_source_focus=document.activeElement;
+   editor.focus();binding.reveal(fence);return counts.opening;
+ })()`),1,'focused source can open before the first intersection callback');
+ await pause(100);assert.equal(await evaluate('counts.opening'),1,'initial observer records do not redraw a focused source');
+ assert.equal(await evaluate("document.activeElement===document.querySelector('#opening .CodeMirror')"),true,'source activation retains editor focus');
+ await evaluate("window.previous_source_focus.focus();delete window.previous_source_focus;document.querySelector('#opening').remove();binding.reconcile(document.querySelectorAll('.fence'));");
  const margins=await evaluate(`(()=>{
    const long=document.querySelector('#long'),short=document.querySelector('#short');
    const model=value=>({work:100,getOption(name){return name==='workTime'?this.work:value;},setOption(name,next){if(name==='viewportMargin')value=next;else this.work=next;},refresh(){}});

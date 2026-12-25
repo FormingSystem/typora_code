@@ -6001,6 +6001,7 @@
       "level": "functional",
       "purpose": "implementation",
       "requirements": [
+        "R091",
         "R068",
         "R087.4",
         "R074.12",
@@ -6009,6 +6010,7 @@
       ],
       "design": "docs/reading_code_blocks.md",
       "implementation": [
+        "enhancements/src/reading_visual_code.ts",
         "enhancements/src/reading_code_geometry.ts",
         "enhancements/src/typora_enhancements.ts",
         "enhancements/src/reading_native_fences.ts",
@@ -10116,6 +10118,7 @@
       "level": "system",
       "purpose": "implementation",
       "requirements": [
+        "R091",
         "R068.12",
         "R074.7",
         "R074.9",
@@ -10124,6 +10127,9 @@
       ],
       "design": "docs/workspace_colors.md#r0749-vs-code默认主题与语法配色2026-10-04",
       "implementation": [
+        "enhancements/src/typora_enhancements.ts",
+        "enhancements/src/reading_visual_code.ts",
+        "enhancements/src/reading_code_geometry.ts",
         "enhancements/src/monaco_code_theme.ts",
         "enhancements/src/visual_code_view.ts",
         "enhancements/src/reading_native_code.ts",
@@ -10145,6 +10151,7 @@
         "独立测试目录及最终构建"
       ],
       "steps": [
+        "Open the HTML source from its visualization. Check visible delimiters and tag names across theme changes.",
         "Compare actual native fence characters and computed colors with production search and split readers in bash, tex, js, c and cpp under four theme identities.",
         "Compare Python, Java, C#, CSS, JS and TS source editor colors with the corresponding reader and verify model identity.",
         "Verify ARM, ld, PowerShell and Bash fence modes and compare rendered reader colors."

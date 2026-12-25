@@ -255,6 +255,7 @@ On 2026-09-12, the current requirements ledger was mapped to the existing docume
 | R088 | Cross-view workbench regressions | [Acceptance](stability_testing.en.md#r088) · [Moving files](file_operations.en.md#r088-split-relocation) · [Git restore](git_scm_actions.en.md#r088-restored-editors) · [Search](search_performance.en.md#search-match-editor-preview) · [Images and diagrams](link_preview.en.md#r088-images-and-diagrams-in-read-only-markdown) | Git restore, file operations, preview and search navigation |
 | R089 | Highlight other occurrences of the selection | [Selection highlights](selection_highlight.en.md) | Source, Markdown, native code blocks and read-only readers |
 | R090 | Protect a new file at the same path from replacement | [File identity](search_performance.en.md#replace-identity) | Preserve full file IDs from preview through write checks |
+| R091 | Keep syntax colors consistent across views | [Token colors](reading_code_blocks.en.md#preview-token-colors) | Native blocks and split previews after theme changes |
 | R074.11 | Quotation vertical padding | [Design](reading_minimap.en.md) | 2026-11-15 |
 | R074.12 | Code font synchronization | [Design](workspace_colors.en.md#r07412-code-font) | 2026-11-15 |
 | R074.13 | Code selection geometry | [Design](workspace_colors.en.md#r07413-code-selection) | 2026-11-15 |

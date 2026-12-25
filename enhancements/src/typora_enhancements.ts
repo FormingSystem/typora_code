@@ -178,7 +178,9 @@ function apply_textmate_mode(fence: Element): void {
   if(!original_code_modes.has(code_mirror))original_code_modes.set(code_mirror,code_mirror.getOption("mode"));
   code_mirror.setOption("mode", mode);
   code_mirror.state.linux_note_textmate_language = language;
-  code_mirror.refresh();
+  // Keep the mode change pending if a visual preview currently hides the editor.
+  if(fence instanceof HTMLElement&&fence.classList.contains('visual-code-native')&&code_geometry)code_geometry.refresh(fence);
+  else code_mirror.refresh();
 }
 
 function collapsed_code_height(): number {
@@ -506,7 +508,7 @@ async function initialize(controller: AbortController, lifetime: ReturnType<type
   await grammar_loading;
   if(!current())return;
   lifetime.add(await bind_code_theme());
-  visual_code=bind_reading_visual_code();lifetime.add(()=>{visual_code?.dispose();visual_code=undefined;});
+  visual_code=bind_reading_visual_code(fence=>code_geometry?.reveal(fence));lifetime.add(()=>{visual_code?.dispose();visual_code=undefined;});
   mermaid_theme=bind_native_mermaid_theme();lifetime.add(()=>{mermaid_theme?.dispose();mermaid_theme=undefined;});
   if(!current())return;
   performance.measure("typora-code:grammar","typora-code:grammar:start");

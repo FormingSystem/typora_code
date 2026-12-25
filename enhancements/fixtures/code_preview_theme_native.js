@@ -42,16 +42,38 @@
    document.querySelector('#write .md-fences[lang="'+language+'"]').scrollIntoView({block:'center'});
    await wait(()=>fence()?.CodeMirror,'native '+language);const cm=fence().CodeMirror;
    if(['c','cpp','arm','powershell','ld','bash'].includes(language))await wait(()=>cm.getOption('mode')==='linux-note-vscode-textmate-'+({ld:'linkerscript',bash:'shell'}[language]||language),'TextMate '+language);
-   const reveal_code=root=>{
+   const reveal_code=async root=>{
     const node=root.querySelector('code.language-'+language);
-    (node.closest('.visual-code-view')||node).scrollIntoView({block:'center'});
+    const view=node.closest('.visual-code-view');
+    (view||node).scrollIntoView({block:'center'});
+    if(view&&node.closest('pre').hidden){
+     // The media toolbar is mounted outside both the reader and its shadow root.
+     view.dispatchEvent(new PointerEvent('pointerleave'));
+     const previous=new Set(document.querySelectorAll('.reading-media-entry.is-revealed'));
+     view.dispatchEvent(new PointerEvent('pointerenter'));
+     const toolbar=[...document.querySelectorAll('.reading-media-entry.is-revealed')].find(item=>!previous.has(item));
+     toolbar.querySelector('.reading-image-more').click();
+     toolbar.querySelector('.reading-image-control-row button').click();
+     view.dispatchEvent(new PointerEvent('pointerleave'));
+     await wait(()=>node.getClientRects().length,'visible preview source '+language);
+    }
    };
-   reveal_code(reader);
+   await reveal_code(reader);
    if(language!=='unknown_fixture')await wait(()=>reader.querySelector('code.language-'+language+' span'),'split tokens '+language);else await pause(150);
-   reveal_code(shadow);
+   await reveal_code(shadow);
    for(const [theme,identity] of themes){
     ClientCommand.setTheme(theme,theme);await wait(()=>document.documentElement.dataset.workspaceCodeTheme===identity,'theme '+identity);await pause(250);
-    cm.refresh();await pause(80);
+    const visual=fence().closest('.visual-code-native');
+    if(visual){
+     // Hidden CodeMirror lines retain the old mode. Sample the first visible frame without forcing a refresh.
+     if(!fence().offsetWidth){
+      await wait(()=>visual.querySelector('.visual-code-view'),'native visual '+language);
+      const view=visual.querySelector('.visual-code-view');
+      view.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true,button:0}));
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+     }
+    }else{cm.refresh();await pause(80);}
+    assert(fence().offsetWidth>0,'visible native source '+language+' '+identity);
     const heading_color=identity.startsWith('dark')?'rgb(206, 145, 120)':'rgb(0, 102, 204)';
     assert(getComputedStyle(document.querySelector('#write h1')).color===heading_color,'preserve colored native heading '+language+' '+identity);
     assert(getComputedStyle(shadow.querySelector('h1')).color===heading_color,'preserve colored preview heading '+language+' '+identity);
@@ -59,9 +81,17 @@
     assert([...fence().querySelectorAll('pre.CodeMirror-line')].every(line=>getComputedStyle(line).marginBottom==='0px'),'native line boxes exclude Markdown paragraph spacing '+language+' '+identity);
     const native=[...fence().querySelectorAll('.CodeMirror-code .CodeMirror-line')].flatMap((line,index)=>[...(index?[{value:'\n',color:null}]:[]),...characters(line)]);
     assert(native.map(item=>item.value).join('')===source,'native source '+language+' '+identity+' '+JSON.stringify(native.map(item=>item.value).join('')));
+    if(language==='html'&&identity==='dark'){
+     // VS Code 68070681 dark_vs.json assigns distinct scopes to tag delimiters and names.
+     const delimiters=native.filter(item=>'<>/'.includes(item.value)),tag=native.slice(1,4);
+     fs.writeFileSync(path.join(base,'html_first_frame.json'),JSON.stringify({width:fence().offsetWidth,mode:cm.getOption('mode'),delimiters,tag}));
+     assert(delimiters.length===5&&delimiters.every(item=>item.color==='rgb(128, 128, 128)'),'HTML punctuation.definition.tag');
+     assert(tag.every(item=>item.color==='rgb(86, 156, 214)'),'HTML entity.name.tag');
+    }
     assert(getComputedStyle(fence()).backgroundColor==='rgba(0, 0, 0, 0)','transparent editor on the Markdown fence '+language+' '+identity);
     const results=[];
     for(const [kind,code] of [['split',reader.querySelector('code.language-'+language)],['search',shadow.querySelector('code.language-'+language)]]){
+     if(visual)assert(code.getClientRects().length,kind+' visible source '+language+' '+identity);
      const actual=characters(code);if(actual.at(-1)?.value==='\n')actual.pop();
      assert(actual.map(item=>item.value).join('')===source,kind+' source '+language+' '+identity);
      const differences=actual.flatMap((item,index)=>item.value!=='\n'&&item.color!==native[index]?.color?[{index,value:item.value,actual:item.color,expected:native[index]?.color}]:[]);

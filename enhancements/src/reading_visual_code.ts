@@ -8,7 +8,7 @@ type native_fence={getValue():string;on?(event:string,callback:()=>void):void;of
 type entry={source:string;language:string;model:native_fence;view?:ReturnType<typeof create_visual_code_view>;change:()=>void;visible:boolean;timer:number;placeholder:HTMLDivElement};
 
 /** Native fences keep the original CodeMirror model, selection, undo, and save path. */
-export function bind_reading_visual_code(){
+export function bind_reading_visual_code(reveal_source?:(fence:HTMLElement)=>void){
  const entries=new Map<HTMLElement,entry>(),media=bind_reading_media_entries(),style=acquire_workspace_style('typora-code-style:reading_visual_code',css);let disposed=false;
  // Only detached snapshots count towards the budget. Visible views own their resources.
  const cache=new Map<HTMLElement,svg_snapshot>();let bytes=0;
@@ -20,7 +20,13 @@ export function bind_reading_visual_code(){
  const render=(fence:HTMLElement,entry:entry)=>{
   if(disposed||!entry.visible)return;entry.view?.dispose();entry.placeholder.hidden=true;
   const source=entry.model.getValue(),previous=take(fence),cached=entry.source===source?previous:undefined;entry.source=source;
-  entry.view=create_visual_code_view(visual_code_format(entry.language)!,source,{media,edit_source:()=>{fence.classList.add('visual-code-opening');entry.model.focus?.();queueMicrotask(()=>fence.classList.remove('visual-code-opening'));}});
+  entry.view=create_visual_code_view(visual_code_format(entry.language)!,source,{media,edit_source:()=>{
+   fence.classList.add('visual-code-opening');
+   queueMicrotask(()=>fence.classList.remove('visual-code-opening'));
+   // A hidden editor can still contain lines painted with the host's previous syntax mode.
+   entry.model.focus?.();
+   reveal_source?.(fence);
+  }});
   fence.append(entry.view.root);entry.view.start(cached);
  };
  const observer=new IntersectionObserver(items=>{for(const item of items){const fence=item.target as HTMLElement,entry=entries.get(fence);if(!entry)continue;entry.visible=item.isIntersecting;if(entry.visible&&!entry.view)render(fence,entry);else if(!entry.visible){if(entry.view){entry.placeholder.style.height=entry.view.root.getBoundingClientRect().height+'px';remember(fence,entry.view.snapshot());}entry.placeholder.hidden=false;entry.view?.dispose();entry.view=undefined;}}},{rootMargin:'300px'});

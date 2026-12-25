@@ -6,6 +6,7 @@
 - BUG-selection-tab　CodeMirror renders a tab as several spaces. Mixing rendered offsets with source columns can mark the active selection twice. Select one of two short identifiers following a tab and verify that only the other one receives a mark.
 - TEST-selection-input　Check the target column across two frames before a double-click and verify both presses. In search previews, check the path, anchor and actual wheel delivery before asserting movement.
 - BUG-search-file-identity　[R090](search_performance.en.md#replace-identity) In TC-files-020 distinct Windows IDs could round to one number. Compare full IDs while reading and before replacement. Exercise two files with identical contents at the same path.
+- BUG-visual-source-first-frame　[R091](reading_code_blocks.en.md#preview-token-colors) Hidden code can retain stale tokens until resize observation. Reveal the source, check tag delimiters and names on the first visible frame and ensure one pending refresh per block.
 
 2026-12-24 [R014.4 Window zoom](workspace_zoom.en.md#zoom-responsiveness)
 
