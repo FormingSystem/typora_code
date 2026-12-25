@@ -1,5 +1,12 @@
 [Chinese](stability_issues.md)
 
+2026-12-25 [R089 selection highlights](selection_highlight.en.md)
+
+- BUG-selection-source　Loading Find alone leaves Monaco without selection highlights. Idle registration can also miss the first selection. Check synchronous decorations and the first marked frame across 20 new editors.
+- BUG-selection-tab　CodeMirror renders a tab as several spaces. Mixing rendered offsets with source columns can mark the active selection twice. Select one of two short identifiers following a tab and verify that only the other one receives a mark.
+- TEST-selection-input　Check the target column across two frames before a double-click and verify both presses. In search previews, check the path, anchor and actual wheel delivery before asserting movement.
+- BUG-search-file-identity　Separate open issue in TC-files-020. Replacing a file after preview with another file at the same path and with identical bytes can escape detection when distinct Windows file identifiers round to the same JavaScript number. Reproduced with isolated files on both the previous and current versions.
+
 2026-12-24 [R014.4 Window zoom](workspace_zoom.en.md#zoom-responsiveness)
 
 - BUG-window-zoom-layout　Recapturing text after the host changes scale forces intermediate layout at the old width with the new font. Temporary wraps and code block redraws can change the target during rapid zoom. Track the original unsaved character across reversals and record actual steps, frame delays, block reads and final scrolling.

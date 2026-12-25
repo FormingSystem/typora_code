@@ -1,5 +1,12 @@
 [English](stability_issues.en.md)
 
+2026-12-25 [R089 选区高亮](selection_highlight.md)
+
+- BUG-selection-source　只加载查找模块时，Monaco 选区没有其他匹配。只依赖空闲注册还可能漏掉新建编辑器的首次选区。每轮新建 20 个编辑器，分别检查同步装饰与出现标记的首帧。
+- BUG-selection-tab　CodeMirror 将制表符绘制成多个空格，混用渲染偏移和源码列会重复标记选区。用缩进后的两个短标识符验证只有另一个标色。
+- TEST-selection-input　双击前核对两帧的模型列，同一组按下必须命中同一字符。搜索预览先验目标路径和锚点，再核实滚轮确实送达预览并带动正文移动。
+- BUG-search-file-identity　独立的存量问题，TC-files-020 有时漏判替换预览后同路径换入同内容的新文件。Windows 上不同的文件编号转换为 JavaScript 数值时可能相同。旧版和本次版本均已用隔离文件复现，仍待单独修复。
+
 2026-12-24 [R014.4 窗口缩放](workspace_zoom.md#zoom-responsiveness)
 
 - BUG-window-zoom-layout　窗口比例改变后再次采集字符，正文使用新字号和旧宽度重复排版。连按中临时折行及代码块重绘会改变定位目标。用同一未保存字符检查正反向缩放，记录每键实际步进、帧延迟、块矩形读取和滚动尾延迟。
