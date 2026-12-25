@@ -3378,14 +3378,16 @@
       "requirements": [
         "R023",
         "R023.1",
-        "R088"
+        "R088",
+        "R089"
       ],
       "design": "docs/search_performance.md#search-match-editor-preview",
       "implementation": [
         "enhancements/src/workspace_files.ts",
         "enhancements/src/workspace_search.ts",
         "enhancements/src/workspace_preview_scale.ts",
-        "enhancements/src/workspace_search_matcher.ts"
+        "enhancements/src/workspace_search_matcher.ts",
+        "enhancements/src/reading_selection_highlight.ts"
       ],
       "related_modules": [
         "explorer",
@@ -3398,6 +3400,7 @@
       "environment": "隐藏Electron与宿主端口夹具",
       "preconditions": "使用包内固定依赖，临时工作区，禁止操作用户文档或真实远端",
       "steps": [
+        "Check selection highlights before Ctrl-click, then send a trusted wheel event to the ready preview.",
         "Click content matches, retain them with Enter, preview explicitly in the sidebar and interrupt a delayed open with another file open."
       ],
       "expected": [

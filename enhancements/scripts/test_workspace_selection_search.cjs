@@ -23,7 +23,7 @@ app.whenReady().then(async()=>{
   test_window=new BrowserWindow({show:false,width:1300,height:900,webPreferences:{contextIsolation:false,nodeIntegration:true,backgroundThrottling:false,offscreen:true}});
   const filename=path.join(root,'test.html');fs.writeFileSync(filename,'<!doctype html><meta charset="utf-8"><style>html,body{height:100%;margin:0;overflow:hidden;color:#24292f;background:white;font-family:Arial}#ribbon{position:absolute;left:0;top:0;bottom:0;width:36px}#sidebar-content{position:absolute;left:36px;top:0;bottom:0;width:370px}#editor-group{position:absolute;left:406px;right:0;top:0;bottom:0}.native-document{height:100%;overflow:auto}#write{padding:20px}#write p{margin:20px 0}.typ-ribbon-item{width:34px;height:34px}</style><div id="ribbon"><button class="typ-ribbon-item" data-id="core.search">搜索</button></div><div id="typora-sidebar"><div id="sidebar-content"></div></div><div id="editor-group"></div>');await test_window.loadFile(filename);
   if(native_css)await evaluate(`(()=>{const style=document.createElement('style');style.textContent=${JSON.stringify(native_css)};document.head.prepend(style);document.body.classList.add('pin-outline');document.querySelector('#typora-sidebar').style.width='406px';})()`);
-  const bundle=await build({plugins:editor_plugins(),stdin:{contents:'export {bind_workspace_files} from "./src/workspace_files";export {bind_workspace_search} from "./src/workspace_search";export {bind_workspace_link_dock} from "./src/workspace_link_dock";export * as monaco from "monaco-editor/editor/editor.api";',resolveDir:path.join(__dirname,'..')},bundle:true,loader:{'.css':'text'},format:'iife',globalName:'lookup_qa',write:false});await evaluate(bundle.outputFiles[0].text);
+  const bundle=await build({plugins:editor_plugins(),stdin:{contents:'export {bind_reading_selection_highlight} from "./src/reading_selection_highlight";export {bind_workspace_files} from "./src/workspace_files";export {bind_workspace_search} from "./src/workspace_search";export {bind_workspace_link_dock} from "./src/workspace_link_dock";export * as monaco from "monaco-editor/editor/editor.api";',resolveDir:path.join(__dirname,'..')},bundle:true,loader:{'.css':'text'},format:'iife',globalName:'lookup_qa',write:false});await evaluate(bundle.outputFiles[0].text);
   await evaluate(String.raw`(()=>{
     const style=document.createElement('style');style.textContent=${JSON.stringify(fs.readFileSync(path.join(__dirname,'../src/git_graph.css'),'utf8'))};document.head.append(style);
     window.workspace_path=${JSON.stringify(workspace)};window.native_opens=[];window.open_calls=[];window.leaves=[];window.factories=new Map();window.commands=new Map();window.listeners=new Map();window.link_clicks=0;
@@ -37,11 +37,15 @@ app.whenReady().then(async()=>{
     window.native_leaf={state:{path:workspace_path+'/source.md'},parent:parent_group,view:{containerEl:document_view,onOpen(){},onClose(){}},containerEl:document_view};leaves.push(native_leaf);let active=native_leaf;document.querySelector('#editor-group').append(document_view);
     const workspace_api={sidebar,activeFile:workspace_path+'/source.md',get activeLeaf(){return active},set activeLeaf(leaf){active?.view.onClose?.();active=leaf;document.querySelector('#editor-group').replaceChildren(leaf.view.containerEl);leaf.view.onOpen();listeners.get('active-leaf:change')?.forEach(callback=>callback(leaf))},eachLeaves(callback){leaves.forEach(callback)},createLeaf(descriptor){const leaf={...descriptor,parent:parent_group,containerEl:document.createElement('div')};leaf.view=factories.get(descriptor.type)(leaf);return leaf},on(event,callback){if(!listeners.has(event))listeners.set(event,[]);listeners.get(event).push(callback);return()=>{}}};
     window.core={SidebarPanel:panel,WorkspaceView:view,app:{openFile:file=>native_opens.push(file),workspace:workspace_api,viewManager:{registerView:(name,factory)=>factories.set(name,factory)},commands:{register:command=>commands.set(command.id,command),run:id=>commands.get(id)?.callback()}}};
+    window.highlights=lookup_qa.bind_reading_selection_highlight();
     window.files=lookup_qa.bind_workspace_files(core);const open=files.open_file;files.open_file=async(...args)=>{open_calls.push(args);if(args[0].endsWith(".md"))return;return open(...args)};window.search_panel=lookup_qa.bind_workspace_search(core,files);
     window.active_editor=()=>core.app.workspace.activeLeaf.view.editor?.focused_editor();
     window.select_dom=id=>{const node=document.querySelector(id);node.scrollIntoView({block:'center'});const range=document.createRange();range.selectNodeContents(node);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);const box=range.getBoundingClientRect();return{x:Math.round(box.x+box.width*.4),y:Math.round(box.y+box.height/2)}};
   })()`);
   const selected=await evaluate('select_dom("#chosen")');const reading_top=await evaluate('native_leaf.view.containerEl.scrollTop');
+  await wait('CSS.highlights.get("typora-selection-match")?.size===1');
+  assert(await evaluate('document.querySelector("#native-link").contains([...CSS.highlights.get("typora-selection-match")][0].startContainer) && getSelection().toString()==="needle"'));
+  checks.push('R089 highlights the second occurrence without altering the original selection or launching a search');
   await click_point(selected,['control']);await wait('search_panel.container.dataset.state==="ready" && document.querySelectorAll(".workspace-search-match").length===6');
   assert.equal(await evaluate('open_calls.length'),0);assert.equal(await evaluate('core.app.workspace.activeLeaf===native_leaf'),true);assert.equal(await evaluate('native_leaf.view.containerEl.scrollTop'),reading_top);
   assert(await evaluate('[...document.querySelectorAll("[data-path]")].some(node=>node.dataset.path.endsWith("source.md"))'));
@@ -269,8 +273,22 @@ app.whenReady().then(async()=>{
   await preview_in_sidebar('.workspace-search-file[data-path$="outline.md"] .workspace-search-match');
   await wait('document.querySelector(".workspace-lookup-markdown")?.shadowRoot.querySelectorAll("mark[data-lookup-match]").length===100');
   const anchored=await evaluate('document.querySelector(".workspace-search-match.is-selected").dataset.matchId');
-  const preview_point=await evaluate('(()=>{const r=document.querySelector(".workspace-lookup-preview-body").getBoundingClientRect();return{x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()');
+  // Mark creation can precede the first scrollable preview frame. Check the actual wheel target.
+  await wait(`document.querySelector('.workspace-lookup-preview-body')?.dataset.previewPath?.endsWith('outline.md') &&
+    document.querySelector('.workspace-search-match[aria-current=location]')?.dataset.matchId===${JSON.stringify(anchored)}`);
+  const preview_point=await evaluate(`(async()=>{
+    const body=document.querySelector('.workspace-lookup-preview-body');
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    await frame();await frame();
+    const r=body.getBoundingClientRect(),x=Math.round(r.left+r.width/2),y=Math.round(r.top+r.height/2);
+    if(!body.contains(document.elementFromPoint(x,y))||body.scrollHeight<=body.clientHeight)throw Error('No visible, scrollable preview at the wheel target');
+    window.preview_wheel_received=false;
+    body.addEventListener('wheel',event=>{window.preview_wheel_received=event.isTrusted;},{passive:true,once:true});
+    return {x,y};
+  })()`);
   test_window.webContents.sendInputEvent({type:'mouseMove',...preview_point});test_window.webContents.sendInputEvent({type:'mouseWheel',...preview_point,deltaY:-1600,deltaX:0,wheelTicksY:-13,wheelTicksX:0});await delay(180);
+  assert(await evaluate('preview_wheel_received'), 'Native wheel event reaches the ready preview');
+  assert(await evaluate('document.querySelector(".workspace-lookup-preview-body").scrollTop>0'), 'Preview content moved after the wheel input');
   const reading=await evaluate('document.querySelector(".workspace-search-match[aria-current=location]")?.dataset.matchId');assert(reading&&reading!==anchored);
   assert.equal(await evaluate('document.querySelector(".workspace-search-match.is-selected").dataset.matchId'),anchored);
   assert(await evaluate('(()=>{const row=document.querySelector(".workspace-search-match[aria-current=location]").getBoundingClientRect(),list=document.querySelector(".workspace-search-results").getBoundingClientRect();return row.top>=list.top-1&&row.bottom<=list.bottom+1})()'));
@@ -281,5 +299,5 @@ app.whenReady().then(async()=>{
   checks.push('100 same-file matches: trusted preview wheel follows the outline without changing selection, and toolbar return restores the anchor without stealing focus');
   fs.writeFileSync(path.join(root,'lookup.png'),(await test_window.webContents.capturePage()).toPNG());
   assert.deepEqual(Object.fromEntries(Object.keys(documents).map(name=>[name,fs.readFileSync(path.join(workspace,name),'utf8')])),documents);
-  console.log(JSON.stringify({status:'PASS',checks,native_css_sources,preview_geometry,narrow_geometry,evidence:root},null,2));await evaluate('search_panel.dispose()');
+  console.log(JSON.stringify({status:'PASS',checks,native_css_sources,preview_geometry,narrow_geometry,evidence:root},null,2));await evaluate('highlights.dispose();search_panel.dispose()');
 }).catch(async error=>{console.error(error);if(test_window){console.error(await evaluate('document.body.innerText'));fs.writeFileSync(path.join(root,'failure.png'),(await test_window.webContents.capturePage()).toPNG());}process.exitCode=1}).finally(()=>{test_window?.destroy();app.exit(process.exitCode||0)});
