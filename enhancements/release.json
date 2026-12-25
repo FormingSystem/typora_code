@@ -2,6 +2,21 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026122502,
+      "version": "2026.12.25.2",
+      "date": "2026-12-25",
+      "notes": [
+        "选中文字后，源码、Markdown 正文和代码块中的其他匹配使用与当前选区相同的底色和透明度。",
+        "从图形预览打开源码时，立即应用当前语法和主题，避免 HTML 等代码块在第一帧显示旧颜色。",
+        "修复 Windows 搜索替换在预览后可能误写同路径、同内容新文件的问题。"
+      ],
+      "notes_en": [
+        "Other matches in source, Markdown and code blocks now use the same background and opacity as the active selection.",
+        "Opening source from a visual preview now uses the current syntax and theme on the first frame, including HTML tag colors.",
+        "On Windows, applying a replacement preview now rejects a different file at the same path even when its contents are identical."
+      ]
+    },
+    {
       "sequence": 2026122501,
       "version": "2026.12.25.1",
       "date": "2026-12-25",
