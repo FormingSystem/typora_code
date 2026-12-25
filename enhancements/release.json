@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "sequence": 2026122501,
+      "version": "2026.12.25.1",
+      "date": "2026-12-25",
+      "notes": [
+        "在源码、Markdown 正文或代码块中选中文字，同一视图内的其他匹配会随选区高亮。支持双击、拖选和键盘扩选，取消选区即可清除。"
+      ],
+      "notes_en": [
+        "Selecting text in source files, Markdown or code blocks now highlights other matches in the same view. Double-click, drag or extend the selection with the keyboard. Collapse the selection to clear the highlights."
+      ]
+    },
+    {
       "sequence": 2026122402,
       "version": "2026.12.24.2",
       "date": "2026-12-24",

@@ -25335,10 +25335,10 @@ https://creativecommons.org/licenses/by/4.0/
                 console.error("Invalid tag 'onExP' found for property '".concat(key4, "'. Please use 'experiment' property instead."));
                 property.experiment = { mode: "startup" };
               }
-              const excluded = properties2[key4].hasOwnProperty("included") && !properties2[key4].included;
+              const excluded2 = properties2[key4].hasOwnProperty("included") && !properties2[key4].included;
               const policyName = properties2[key4].policy?.name;
               const policyReferenceName = properties2[key4].policyReference?.name;
-              if (excluded) {
+              if (excluded2) {
                 this.excludedConfigurationProperties[key4] = properties2[key4];
                 if (policyName) {
                   this.policyConfigurations.set(policyName, key4);
@@ -136477,8 +136477,8 @@ https://creativecommons.org/licenses/by/4.0/
             zones.map((z2) => z2.modified)
           ))));
           this._register(autorunWithStore((reader, store) => {
-            const blocks3 = movedBlockViewZones.read(reader);
-            for (const b2 of blocks3) {
+            const blocks4 = movedBlockViewZones.read(reader);
+            for (const b2 of blocks4) {
               store.add(new MovedBlockOverlayWidget(this._editors.original, b2.original, b2.move, "original", this._diffModel.get()));
               store.add(new MovedBlockOverlayWidget(this._editors.modified, b2.modified, b2.move, "modified", this._diffModel.get()));
             }
@@ -188793,6 +188793,7 @@ https://creativecommons.org/licenses/by/4.0/
       const css = [];
       modes.forEach((mode, index) => {
         const prefix = ":root[data-workspace-code-theme=".concat(mode, "] #write"), colors = resolved_default[mode].colors;
+        css.push(":root[data-workspace-code-theme=".concat(mode, "] ::highlight(typora-selection-match){background-color:").concat(colors["editor.selectionHighlightBackground"], "}"));
         css.push("".concat(prefix, " :is(.md-fences:not(.md-diagram),.CodeMirror,pre:not(.md-diagram),pre code){color:").concat(colors["editor.foreground"], "!important;background-color:").concat(colors["editor.background"], "!important}"), "".concat(prefix, " .CodeMirror-linenumber{color:").concat(colors["editorLineNumber.foreground"], "!important}"));
         css.push("".concat(prefix, " :is(.md-fences:not(.md-diagram),pre:not(.md-diagram,.CodeMirror-line,.CodeMirror-line-like)){background-color:var(--theme-code,").concat(colors["editor.background"], ")!important}"), "".concat(prefix, " :is(.md-fences:not(.md-diagram) .CodeMirror,pre:not(.md-diagram) code){background-color:transparent!important}"));
         css.push("".concat(prefix, " :where(.CodeMirror-line span,pre code span){color:").concat(colors["editor.foreground"], "!important}"));
@@ -194315,6 +194316,1186 @@ https://creativecommons.org/licenses/by/4.0/
     }
   }));
 
+  // node_modules/monaco-editor/esm/vs/editor/contrib/multicursor/browser/multicursor.js
+  init_aria2();
+  init_async();
+  init_keyCodes();
+  init_lifecycle();
+  init_editorExtensions();
+  init_cursorMoveCommands();
+  init_range();
+  init_selection();
+  init_editorContextKeys();
+  init_nls();
+  init_actions2();
+  init_contextkey();
+  init_languageFeatures();
+
+  // node_modules/monaco-editor/esm/vs/editor/contrib/wordHighlighter/browser/highlightDecorations.js
+  init_model2();
+  init_textModel();
+  init_languages();
+  init_nls();
+  init_colorUtils();
+  init_baseColors();
+  init_chartsColors();
+  init_editorColors();
+  init_inputColors();
+  init_listColors();
+  init_menuColors();
+  init_minimapColors();
+  init_miscColors();
+  init_quickpickColors();
+  init_searchColors();
+  init_themeService();
+  var wordHighlightBackground = registerColor("editor.wordHighlightBackground", { dark: "#575757B8", light: "#57575740", hcDark: null, hcLight: null }, localize(1615, "Background color of a symbol during read-access, like reading a variable. The color must not be opaque so as not to hide underlying decorations."), true);
+  registerColor("editor.wordHighlightStrongBackground", { dark: "#004972B8", light: "#0e639c40", hcDark: null, hcLight: null }, localize(1616, "Background color of a symbol during write-access, like writing to a variable. The color must not be opaque so as not to hide underlying decorations."), true);
+  registerColor("editor.wordHighlightTextBackground", wordHighlightBackground, localize(1617, "Background color of a textual occurrence for a symbol. The color must not be opaque so as not to hide underlying decorations."), true);
+  var wordHighlightBorder = registerColor("editor.wordHighlightBorder", { light: null, dark: null, hcDark: activeContrastBorder, hcLight: activeContrastBorder }, localize(1618, "Border color of a symbol during read-access, like reading a variable."));
+  registerColor("editor.wordHighlightStrongBorder", { light: null, dark: null, hcDark: activeContrastBorder, hcLight: activeContrastBorder }, localize(1619, "Border color of a symbol during write-access, like writing to a variable."));
+  registerColor("editor.wordHighlightTextBorder", wordHighlightBorder, localize(1620, "Border color of a textual occurrence for a symbol."));
+  var overviewRulerWordHighlightForeground = registerColor("editorOverviewRuler.wordHighlightForeground", "#A0A0A0CC", localize(1621, "Overview ruler marker color for symbol highlights. The color must not be opaque so as not to hide underlying decorations."), true);
+  var overviewRulerWordHighlightStrongForeground = registerColor("editorOverviewRuler.wordHighlightStrongForeground", "#C0A0C0CC", localize(1622, "Overview ruler marker color for write-access symbol highlights. The color must not be opaque so as not to hide underlying decorations."), true);
+  var overviewRulerWordHighlightTextForeground = registerColor("editorOverviewRuler.wordHighlightTextForeground", overviewRulerSelectionHighlightForeground, localize(1623, "Overview ruler marker color of a textual occurrence for a symbol. The color must not be opaque so as not to hide underlying decorations."), true);
+  var _WRITE_OPTIONS = ModelDecorationOptions.register({
+    description: "word-highlight-strong",
+    stickiness: 1,
+    className: "wordHighlightStrong",
+    overviewRuler: {
+      color: themeColorFromId(overviewRulerWordHighlightStrongForeground),
+      position: OverviewRulerLane2.Center
+    },
+    minimap: {
+      color: themeColorFromId(minimapSelectionOccurrenceHighlight),
+      position: 1
+      /* MinimapPosition.Inline */
+    }
+  });
+  var _TEXT_OPTIONS = ModelDecorationOptions.register({
+    description: "word-highlight-text",
+    stickiness: 1,
+    className: "wordHighlightText",
+    overviewRuler: {
+      color: themeColorFromId(overviewRulerWordHighlightTextForeground),
+      position: OverviewRulerLane2.Center
+    },
+    minimap: {
+      color: themeColorFromId(minimapSelectionOccurrenceHighlight),
+      position: 1
+      /* MinimapPosition.Inline */
+    }
+  });
+  var _SELECTION_HIGHLIGHT_OPTIONS = ModelDecorationOptions.register({
+    description: "selection-highlight-overview",
+    stickiness: 1,
+    className: "selectionHighlight",
+    overviewRuler: {
+      color: themeColorFromId(overviewRulerSelectionHighlightForeground),
+      position: OverviewRulerLane2.Center
+    },
+    minimap: {
+      color: themeColorFromId(minimapSelectionOccurrenceHighlight),
+      position: 1
+      /* MinimapPosition.Inline */
+    }
+  });
+  var _SELECTION_HIGHLIGHT_OPTIONS_NO_OVERVIEW = ModelDecorationOptions.register({
+    description: "selection-highlight",
+    stickiness: 1,
+    className: "selectionHighlight"
+  });
+  var _REGULAR_OPTIONS = ModelDecorationOptions.register({
+    description: "word-highlight",
+    stickiness: 1,
+    className: "wordHighlight",
+    overviewRuler: {
+      color: themeColorFromId(overviewRulerWordHighlightForeground),
+      position: OverviewRulerLane2.Center
+    },
+    minimap: {
+      color: themeColorFromId(minimapSelectionOccurrenceHighlight),
+      position: 1
+      /* MinimapPosition.Inline */
+    }
+  });
+  function getSelectionHighlightDecorationOptions(hasSemanticHighlights) {
+    return hasSemanticHighlights ? _SELECTION_HIGHLIGHT_OPTIONS_NO_OVERVIEW : _SELECTION_HIGHLIGHT_OPTIONS;
+  }
+  registerThemingParticipant((theme2, collector) => {
+    const selectionHighlight = theme2.getColor(editorSelectionHighlight);
+    if (selectionHighlight) {
+      collector.addRule(".monaco-editor .selectionHighlight { background-color: ".concat(selectionHighlight.transparent(0.5), "; }"));
+    }
+  });
+
+  // node_modules/monaco-editor/esm/vs/editor/contrib/multicursor/browser/multicursor.js
+  init_instantiation();
+  var __decorate95 = function(decorators, target, key4, desc) {
+    var c = arguments.length, r4 = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key4) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r4 = Reflect.decorate(decorators, target, key4, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r4 = (c < 3 ? d(r4) : c > 3 ? d(target, key4, r4) : d(target, key4)) || r4;
+    return c > 3 && r4 && Object.defineProperty(target, key4, r4), r4;
+  };
+  var __param88 = function(paramIndex, decorator) {
+    return function(target, key4) {
+      decorator(target, key4, paramIndex);
+    };
+  };
+  var SelectionHighlighter_1;
+  function announceCursorChange(previousCursorState, cursorState) {
+    const cursorDiff = cursorState.filter((cs2) => !previousCursorState.find((pcs) => pcs.equals(cs2)));
+    if (cursorDiff.length >= 1) {
+      const cursorPositions = cursorDiff.map((cs2) => "line ".concat(cs2.viewState.position.lineNumber, " column ").concat(cs2.viewState.position.column)).join(", ");
+      const msg = cursorDiff.length === 1 ? localize(1334, "Cursor added: {0}", cursorPositions) : localize(1335, "Cursors added: {0}", cursorPositions);
+      status(msg);
+    }
+  }
+  var InsertCursorAbove = class extends EditorAction {
+    constructor() {
+      super({
+        id: "editor.action.insertCursorAbove",
+        label: localize2(1344, "Add Cursor Above"),
+        precondition: void 0,
+        kbOpts: {
+          kbExpr: EditorContextKeys.editorTextFocus,
+          primary: 2048 | 512 | 16,
+          linux: {
+            primary: 1024 | 512 | 16,
+            secondary: [
+              2048 | 1024 | 16
+              /* KeyCode.UpArrow */
+            ]
+          },
+          weight: 100
+          /* KeybindingWeight.EditorContrib */
+        },
+        menuOpts: {
+          menuId: MenuId.MenubarSelectionMenu,
+          group: "3_multi",
+          title: localize(1336, "&&Add Cursor Above"),
+          order: 2
+        }
+      });
+    }
+    run(accessor, editor2, args) {
+      if (!editor2.hasModel()) {
+        return;
+      }
+      let useLogicalLine = true;
+      if (args && args.logicalLine === false) {
+        useLogicalLine = false;
+      }
+      const viewModel = editor2._getViewModel();
+      if (viewModel.cursorConfig.readOnly) {
+        return;
+      }
+      viewModel.model.pushStackElement();
+      const previousCursorState = viewModel.getCursorStates();
+      viewModel.setCursorStates(args.source, 3, CursorMoveCommands.addCursorUp(viewModel, previousCursorState, useLogicalLine));
+      viewModel.revealTopMostCursor(args.source);
+      announceCursorChange(previousCursorState, viewModel.getCursorStates());
+    }
+  };
+  var InsertCursorBelow = class extends EditorAction {
+    constructor() {
+      super({
+        id: "editor.action.insertCursorBelow",
+        label: localize2(1345, "Add Cursor Below"),
+        precondition: void 0,
+        kbOpts: {
+          kbExpr: EditorContextKeys.editorTextFocus,
+          primary: 2048 | 512 | 18,
+          linux: {
+            primary: 1024 | 512 | 18,
+            secondary: [
+              2048 | 1024 | 18
+              /* KeyCode.DownArrow */
+            ]
+          },
+          weight: 100
+          /* KeybindingWeight.EditorContrib */
+        },
+        menuOpts: {
+          menuId: MenuId.MenubarSelectionMenu,
+          group: "3_multi",
+          title: localize(1337, "A&&dd Cursor Below"),
+          order: 3
+        }
+      });
+    }
+    run(accessor, editor2, args) {
+      if (!editor2.hasModel()) {
+        return;
+      }
+      let useLogicalLine = true;
+      if (args && args.logicalLine === false) {
+        useLogicalLine = false;
+      }
+      const viewModel = editor2._getViewModel();
+      if (viewModel.cursorConfig.readOnly) {
+        return;
+      }
+      viewModel.model.pushStackElement();
+      const previousCursorState = viewModel.getCursorStates();
+      viewModel.setCursorStates(args.source, 3, CursorMoveCommands.addCursorDown(viewModel, previousCursorState, useLogicalLine));
+      viewModel.revealBottomMostCursor(args.source);
+      announceCursorChange(previousCursorState, viewModel.getCursorStates());
+    }
+  };
+  var InsertCursorAtEndOfEachLineSelected = class extends EditorAction {
+    constructor() {
+      super({
+        id: "editor.action.insertCursorAtEndOfEachLineSelected",
+        label: localize2(1346, "Add Cursors to Line Ends"),
+        precondition: void 0,
+        kbOpts: {
+          kbExpr: EditorContextKeys.editorTextFocus,
+          primary: 1024 | 512 | 39,
+          weight: 100
+          /* KeybindingWeight.EditorContrib */
+        },
+        menuOpts: {
+          menuId: MenuId.MenubarSelectionMenu,
+          group: "3_multi",
+          title: localize(1338, "Add C&&ursors to Line Ends"),
+          order: 4
+        }
+      });
+    }
+    getCursorsForSelection(selection, model, result) {
+      if (selection.isEmpty()) {
+        return;
+      }
+      for (let i = selection.startLineNumber; i < selection.endLineNumber; i++) {
+        const currentLineMaxColumn = model.getLineMaxColumn(i);
+        result.push(new Selection(i, currentLineMaxColumn, i, currentLineMaxColumn));
+      }
+      if (selection.endColumn > 1) {
+        result.push(new Selection(selection.endLineNumber, selection.endColumn, selection.endLineNumber, selection.endColumn));
+      }
+    }
+    run(accessor, editor2) {
+      if (!editor2.hasModel()) {
+        return;
+      }
+      const model = editor2.getModel();
+      const selections = editor2.getSelections();
+      const viewModel = editor2._getViewModel();
+      const previousCursorState = viewModel.getCursorStates();
+      const newSelections = [];
+      selections.forEach((sel) => this.getCursorsForSelection(sel, model, newSelections));
+      if (newSelections.length > 0) {
+        editor2.setSelections(newSelections);
+      }
+      announceCursorChange(previousCursorState, viewModel.getCursorStates());
+    }
+  };
+  var InsertCursorAtEndOfLineSelected = class extends EditorAction {
+    constructor() {
+      super({
+        id: "editor.action.addCursorsToBottom",
+        label: localize2(1347, "Add Cursors to Bottom"),
+        precondition: void 0
+      });
+    }
+    run(accessor, editor2) {
+      if (!editor2.hasModel()) {
+        return;
+      }
+      const selections = editor2.getSelections();
+      const lineCount = editor2.getModel().getLineCount();
+      const newSelections = [];
+      for (let i = selections[0].startLineNumber; i <= lineCount; i++) {
+        newSelections.push(new Selection(i, selections[0].startColumn, i, selections[0].endColumn));
+      }
+      const viewModel = editor2._getViewModel();
+      const previousCursorState = viewModel.getCursorStates();
+      if (newSelections.length > 0) {
+        editor2.setSelections(newSelections);
+      }
+      announceCursorChange(previousCursorState, viewModel.getCursorStates());
+    }
+  };
+  var InsertCursorAtTopOfLineSelected = class extends EditorAction {
+    constructor() {
+      super({
+        id: "editor.action.addCursorsToTop",
+        label: localize2(1348, "Add Cursors to Top"),
+        precondition: void 0
+      });
+    }
+    run(accessor, editor2) {
+      if (!editor2.hasModel()) {
+        return;
+      }
+      const selections = editor2.getSelections();
+      const newSelections = [];
+      for (let i = selections[0].startLineNumber; i >= 1; i--) {
+        newSelections.push(new Selection(i, selections[0].startColumn, i, selections[0].endColumn));
+      }
+      const viewModel = editor2._getViewModel();
+      const previousCursorState = viewModel.getCursorStates();
+      if (newSelections.length > 0) {
+        editor2.setSelections(newSelections);
+      }
+      announceCursorChange(previousCursorState, viewModel.getCursorStates());
+    }
+  };
+  var MultiCursorSessionResult = class {
+    constructor(selections, revealRange, revealScrollType) {
+      this.selections = selections;
+      this.revealRange = revealRange;
+      this.revealScrollType = revealScrollType;
+    }
+  };
+  var MultiCursorSession = class _MultiCursorSession {
+    static create(editor2, findController) {
+      if (!editor2.hasModel()) {
+        return null;
+      }
+      const findState = findController.getState();
+      if (!editor2.hasTextFocus() && findState.isRevealed && findState.searchString.length > 0) {
+        return new _MultiCursorSession(editor2, findController, false, findState.searchString, findState.wholeWord, findState.matchCase, null);
+      }
+      let isDisconnectedFromFindController = false;
+      let wholeWord;
+      let matchCase;
+      const selections = editor2.getSelections();
+      if (selections.length === 1 && selections[0].isEmpty()) {
+        isDisconnectedFromFindController = true;
+        wholeWord = true;
+        matchCase = true;
+      } else {
+        wholeWord = findState.wholeWord;
+        matchCase = findState.matchCase;
+      }
+      const s15 = editor2.getSelection();
+      let searchText;
+      let currentMatch = null;
+      if (s15.isEmpty()) {
+        const word = editor2.getConfiguredWordAtPosition(s15.getStartPosition());
+        if (!word) {
+          return null;
+        }
+        searchText = word.word;
+        currentMatch = new Selection(s15.startLineNumber, word.startColumn, s15.startLineNumber, word.endColumn);
+      } else {
+        searchText = editor2.getModel().getValueInRange(s15).replace(/\r\n/g, "\n");
+      }
+      return new _MultiCursorSession(editor2, findController, isDisconnectedFromFindController, searchText, wholeWord, matchCase, currentMatch);
+    }
+    constructor(_editor, findController, isDisconnectedFromFindController, searchText, wholeWord, matchCase, currentMatch) {
+      this._editor = _editor;
+      this.findController = findController;
+      this.isDisconnectedFromFindController = isDisconnectedFromFindController;
+      this.searchText = searchText;
+      this.wholeWord = wholeWord;
+      this.matchCase = matchCase;
+      this.currentMatch = currentMatch;
+    }
+    addSelectionToNextFindMatch() {
+      if (!this._editor.hasModel()) {
+        return null;
+      }
+      const nextMatch = this._getNextMatch();
+      if (!nextMatch) {
+        return null;
+      }
+      const allSelections = this._editor.getSelections();
+      return new MultiCursorSessionResult(
+        allSelections.concat(nextMatch),
+        nextMatch,
+        0
+        /* ScrollType.Smooth */
+      );
+    }
+    moveSelectionToNextFindMatch() {
+      if (!this._editor.hasModel()) {
+        return null;
+      }
+      const nextMatch = this._getNextMatch();
+      if (!nextMatch) {
+        return null;
+      }
+      const allSelections = this._editor.getSelections();
+      return new MultiCursorSessionResult(
+        allSelections.slice(0, allSelections.length - 1).concat(nextMatch),
+        nextMatch,
+        0
+        /* ScrollType.Smooth */
+      );
+    }
+    _getNextMatch() {
+      if (!this._editor.hasModel()) {
+        return null;
+      }
+      if (this.currentMatch) {
+        const result = this.currentMatch;
+        this.currentMatch = null;
+        return result;
+      }
+      this.findController.highlightFindOptions();
+      const allSelections = this._editor.getSelections();
+      const lastAddedSelection = allSelections[allSelections.length - 1];
+      const nextMatch = this._editor.getModel().findNextMatch(this.searchText, lastAddedSelection.getEndPosition(), false, this.matchCase, this.wholeWord ? this._editor.getOption(
+        148
+        /* EditorOption.wordSeparators */
+      ) : null, false);
+      if (!nextMatch) {
+        return null;
+      }
+      return new Selection(nextMatch.range.startLineNumber, nextMatch.range.startColumn, nextMatch.range.endLineNumber, nextMatch.range.endColumn);
+    }
+    addSelectionToPreviousFindMatch() {
+      if (!this._editor.hasModel()) {
+        return null;
+      }
+      const previousMatch = this._getPreviousMatch();
+      if (!previousMatch) {
+        return null;
+      }
+      const allSelections = this._editor.getSelections();
+      return new MultiCursorSessionResult(
+        allSelections.concat(previousMatch),
+        previousMatch,
+        0
+        /* ScrollType.Smooth */
+      );
+    }
+    moveSelectionToPreviousFindMatch() {
+      if (!this._editor.hasModel()) {
+        return null;
+      }
+      const previousMatch = this._getPreviousMatch();
+      if (!previousMatch) {
+        return null;
+      }
+      const allSelections = this._editor.getSelections();
+      return new MultiCursorSessionResult(
+        allSelections.slice(0, allSelections.length - 1).concat(previousMatch),
+        previousMatch,
+        0
+        /* ScrollType.Smooth */
+      );
+    }
+    _getPreviousMatch() {
+      if (!this._editor.hasModel()) {
+        return null;
+      }
+      if (this.currentMatch) {
+        const result = this.currentMatch;
+        this.currentMatch = null;
+        return result;
+      }
+      this.findController.highlightFindOptions();
+      const allSelections = this._editor.getSelections();
+      const lastAddedSelection = allSelections[allSelections.length - 1];
+      const previousMatch = this._editor.getModel().findPreviousMatch(this.searchText, lastAddedSelection.getStartPosition(), false, this.matchCase, this.wholeWord ? this._editor.getOption(
+        148
+        /* EditorOption.wordSeparators */
+      ) : null, false);
+      if (!previousMatch) {
+        return null;
+      }
+      return new Selection(previousMatch.range.startLineNumber, previousMatch.range.startColumn, previousMatch.range.endLineNumber, previousMatch.range.endColumn);
+    }
+    selectAll(searchScope) {
+      if (!this._editor.hasModel()) {
+        return [];
+      }
+      this.findController.highlightFindOptions();
+      const editorModel = this._editor.getModel();
+      if (searchScope) {
+        return editorModel.findMatches(
+          this.searchText,
+          searchScope,
+          false,
+          this.matchCase,
+          this.wholeWord ? this._editor.getOption(
+            148
+            /* EditorOption.wordSeparators */
+          ) : null,
+          false,
+          1073741824
+          /* Constants.MAX_SAFE_SMALL_INTEGER */
+        );
+      }
+      return editorModel.findMatches(
+        this.searchText,
+        true,
+        false,
+        this.matchCase,
+        this.wholeWord ? this._editor.getOption(
+          148
+          /* EditorOption.wordSeparators */
+        ) : null,
+        false,
+        1073741824
+        /* Constants.MAX_SAFE_SMALL_INTEGER */
+      );
+    }
+  };
+  var MultiCursorSelectionController = class _MultiCursorSelectionController extends Disposable {
+    static {
+      this.ID = "editor.contrib.multiCursorController";
+    }
+    static get(editor2) {
+      return editor2.getContribution(_MultiCursorSelectionController.ID);
+    }
+    constructor(editor2) {
+      super();
+      this._sessionDispose = this._register(new DisposableStore());
+      this._editor = editor2;
+      this._ignoreSelectionChange = false;
+      this._session = null;
+    }
+    dispose() {
+      this._endSession();
+      super.dispose();
+    }
+    _beginSessionIfNeeded(findController) {
+      if (!this._session) {
+        const session = MultiCursorSession.create(this._editor, findController);
+        if (!session) {
+          return;
+        }
+        this._session = session;
+        const newState = { searchString: this._session.searchText };
+        if (this._session.isDisconnectedFromFindController) {
+          newState.wholeWordOverride = 1;
+          newState.matchCaseOverride = 1;
+          newState.isRegexOverride = 2;
+        }
+        findController.getState().change(newState, false);
+        this._sessionDispose.add(this._editor.onDidChangeCursorSelection((e) => {
+          if (this._ignoreSelectionChange) {
+            return;
+          }
+          this._endSession();
+        }));
+        this._sessionDispose.add(this._editor.onDidBlurEditorText(() => {
+          this._endSession();
+        }));
+        this._sessionDispose.add(findController.getState().onFindReplaceStateChange((e) => {
+          if (e.matchCase || e.wholeWord) {
+            this._endSession();
+          }
+        }));
+      }
+    }
+    _endSession() {
+      this._sessionDispose.clear();
+      if (this._session && this._session.isDisconnectedFromFindController) {
+        const newState = {
+          wholeWordOverride: 0,
+          matchCaseOverride: 0,
+          isRegexOverride: 0
+        };
+        this._session.findController.getState().change(newState, false);
+      }
+      this._session = null;
+    }
+    _setSelections(selections) {
+      this._ignoreSelectionChange = true;
+      this._editor.setSelections(selections);
+      this._ignoreSelectionChange = false;
+    }
+    _expandEmptyToWord(model, selection) {
+      if (!selection.isEmpty()) {
+        return selection;
+      }
+      const word = this._editor.getConfiguredWordAtPosition(selection.getStartPosition());
+      if (!word) {
+        return selection;
+      }
+      return new Selection(selection.startLineNumber, word.startColumn, selection.startLineNumber, word.endColumn);
+    }
+    _applySessionResult(result) {
+      if (!result) {
+        return;
+      }
+      this._setSelections(result.selections);
+      if (result.revealRange) {
+        this._editor.revealRangeInCenterIfOutsideViewport(result.revealRange, result.revealScrollType);
+      }
+    }
+    getSession(findController) {
+      return this._session;
+    }
+    addSelectionToNextFindMatch(findController) {
+      if (!this._editor.hasModel()) {
+        return;
+      }
+      if (!this._session) {
+        const allSelections = this._editor.getSelections();
+        if (allSelections.length > 1) {
+          const findState = findController.getState();
+          const matchCase = findState.matchCase;
+          const selectionsContainSameText = modelRangesContainSameText(this._editor.getModel(), allSelections, matchCase);
+          if (!selectionsContainSameText) {
+            const model = this._editor.getModel();
+            const resultingSelections = [];
+            for (let i = 0, len = allSelections.length; i < len; i++) {
+              resultingSelections[i] = this._expandEmptyToWord(model, allSelections[i]);
+            }
+            this._editor.setSelections(resultingSelections);
+            return;
+          }
+        }
+      }
+      this._beginSessionIfNeeded(findController);
+      if (this._session) {
+        this._applySessionResult(this._session.addSelectionToNextFindMatch());
+      }
+    }
+    addSelectionToPreviousFindMatch(findController) {
+      this._beginSessionIfNeeded(findController);
+      if (this._session) {
+        this._applySessionResult(this._session.addSelectionToPreviousFindMatch());
+      }
+    }
+    moveSelectionToNextFindMatch(findController) {
+      this._beginSessionIfNeeded(findController);
+      if (this._session) {
+        this._applySessionResult(this._session.moveSelectionToNextFindMatch());
+      }
+    }
+    moveSelectionToPreviousFindMatch(findController) {
+      this._beginSessionIfNeeded(findController);
+      if (this._session) {
+        this._applySessionResult(this._session.moveSelectionToPreviousFindMatch());
+      }
+    }
+    selectAll(findController) {
+      if (!this._editor.hasModel()) {
+        return;
+      }
+      let matches = null;
+      const findState = findController.getState();
+      if (findState.isRevealed && findState.searchString.length > 0 && findState.isRegex) {
+        const editorModel = this._editor.getModel();
+        if (findState.searchScope) {
+          matches = editorModel.findMatches(
+            findState.searchString,
+            findState.searchScope,
+            findState.isRegex,
+            findState.matchCase,
+            findState.wholeWord ? this._editor.getOption(
+              148
+              /* EditorOption.wordSeparators */
+            ) : null,
+            false,
+            1073741824
+            /* Constants.MAX_SAFE_SMALL_INTEGER */
+          );
+        } else {
+          matches = editorModel.findMatches(
+            findState.searchString,
+            true,
+            findState.isRegex,
+            findState.matchCase,
+            findState.wholeWord ? this._editor.getOption(
+              148
+              /* EditorOption.wordSeparators */
+            ) : null,
+            false,
+            1073741824
+            /* Constants.MAX_SAFE_SMALL_INTEGER */
+          );
+        }
+      } else {
+        this._beginSessionIfNeeded(findController);
+        if (!this._session) {
+          return;
+        }
+        matches = this._session.selectAll(findState.searchScope);
+      }
+      if (matches.length > 0) {
+        const editorSelection = this._editor.getSelection();
+        for (let i = 0, len = matches.length; i < len; i++) {
+          const match2 = matches[i];
+          const intersection2 = match2.range.intersectRanges(editorSelection);
+          if (intersection2) {
+            matches[i] = matches[0];
+            matches[0] = match2;
+            break;
+          }
+        }
+        this._setSelections(matches.map((m) => new Selection(m.range.startLineNumber, m.range.startColumn, m.range.endLineNumber, m.range.endColumn)));
+      }
+    }
+  };
+  var MultiCursorSelectionControllerAction = class extends EditorAction {
+    run(accessor, editor2) {
+      const multiCursorController = MultiCursorSelectionController.get(editor2);
+      if (!multiCursorController) {
+        return;
+      }
+      const viewModel = editor2._getViewModel();
+      if (viewModel) {
+        const previousCursorState = viewModel.getCursorStates();
+        const findController = CommonFindController.get(editor2);
+        if (findController) {
+          this._run(multiCursorController, findController);
+        } else {
+          const newFindController = accessor.get(IInstantiationService).createInstance(CommonFindController, editor2);
+          this._run(multiCursorController, newFindController);
+          newFindController.dispose();
+        }
+        announceCursorChange(previousCursorState, viewModel.getCursorStates());
+      }
+    }
+  };
+  var AddSelectionToNextFindMatchAction = class extends MultiCursorSelectionControllerAction {
+    constructor() {
+      super({
+        id: "editor.action.addSelectionToNextFindMatch",
+        label: localize2(1349, "Add Selection to Next Find Match"),
+        precondition: void 0,
+        kbOpts: {
+          kbExpr: EditorContextKeys.focus,
+          primary: 2048 | 34,
+          weight: 100
+          /* KeybindingWeight.EditorContrib */
+        },
+        menuOpts: {
+          menuId: MenuId.MenubarSelectionMenu,
+          group: "3_multi",
+          title: localize(1339, "Add &&Next Occurrence"),
+          order: 5
+        }
+      });
+    }
+    _run(multiCursorController, findController) {
+      multiCursorController.addSelectionToNextFindMatch(findController);
+    }
+  };
+  var AddSelectionToPreviousFindMatchAction = class extends MultiCursorSelectionControllerAction {
+    constructor() {
+      super({
+        id: "editor.action.addSelectionToPreviousFindMatch",
+        label: localize2(1350, "Add Selection to Previous Find Match"),
+        precondition: void 0,
+        menuOpts: {
+          menuId: MenuId.MenubarSelectionMenu,
+          group: "3_multi",
+          title: localize(1340, "Add P&&revious Occurrence"),
+          order: 6
+        }
+      });
+    }
+    _run(multiCursorController, findController) {
+      multiCursorController.addSelectionToPreviousFindMatch(findController);
+    }
+  };
+  var MoveSelectionToNextFindMatchAction = class extends MultiCursorSelectionControllerAction {
+    constructor() {
+      super({
+        id: "editor.action.moveSelectionToNextFindMatch",
+        label: localize2(1351, "Move Last Selection to Next Find Match"),
+        precondition: void 0,
+        kbOpts: {
+          kbExpr: EditorContextKeys.focus,
+          primary: KeyChord(
+            2048 | 41,
+            2048 | 34
+            /* KeyCode.KeyD */
+          ),
+          weight: 100
+          /* KeybindingWeight.EditorContrib */
+        }
+      });
+    }
+    _run(multiCursorController, findController) {
+      multiCursorController.moveSelectionToNextFindMatch(findController);
+    }
+  };
+  var MoveSelectionToPreviousFindMatchAction = class extends MultiCursorSelectionControllerAction {
+    constructor() {
+      super({
+        id: "editor.action.moveSelectionToPreviousFindMatch",
+        label: localize2(1352, "Move Last Selection to Previous Find Match"),
+        precondition: void 0
+      });
+    }
+    _run(multiCursorController, findController) {
+      multiCursorController.moveSelectionToPreviousFindMatch(findController);
+    }
+  };
+  var SelectHighlightsAction = class extends MultiCursorSelectionControllerAction {
+    constructor() {
+      super({
+        id: "editor.action.selectHighlights",
+        label: localize2(1353, "Select All Occurrences of Find Match"),
+        precondition: void 0,
+        kbOpts: {
+          kbExpr: EditorContextKeys.focus,
+          primary: 2048 | 1024 | 42,
+          weight: 100
+          /* KeybindingWeight.EditorContrib */
+        },
+        menuOpts: {
+          menuId: MenuId.MenubarSelectionMenu,
+          group: "3_multi",
+          title: localize(1341, "Select All &&Occurrences"),
+          order: 7
+        }
+      });
+    }
+    _run(multiCursorController, findController) {
+      multiCursorController.selectAll(findController);
+    }
+  };
+  var CompatChangeAll = class extends MultiCursorSelectionControllerAction {
+    constructor() {
+      super({
+        id: "editor.action.changeAll",
+        label: localize2(1354, "Change All Occurrences"),
+        precondition: ContextKeyExpr.and(EditorContextKeys.writable, EditorContextKeys.editorTextFocus),
+        kbOpts: {
+          kbExpr: EditorContextKeys.editorTextFocus,
+          primary: 2048 | 60,
+          weight: 100
+          /* KeybindingWeight.EditorContrib */
+        },
+        contextMenuOpts: {
+          group: "1_modification",
+          order: 1.2
+        }
+      });
+    }
+    _run(multiCursorController, findController) {
+      multiCursorController.selectAll(findController);
+    }
+  };
+  var SelectionHighlighterState = class {
+    constructor(_model, _searchText, _matchCase, _wordSeparators, prevState) {
+      this._model = _model;
+      this._searchText = _searchText;
+      this._matchCase = _matchCase;
+      this._wordSeparators = _wordSeparators;
+      this._cachedFindMatches = null;
+      this._modelVersionId = this._model.getVersionId();
+      if (prevState && this._model === prevState._model && this._searchText === prevState._searchText && this._matchCase === prevState._matchCase && this._wordSeparators === prevState._wordSeparators && this._modelVersionId === prevState._modelVersionId) {
+        this._cachedFindMatches = prevState._cachedFindMatches;
+      }
+    }
+    findMatches() {
+      if (this._cachedFindMatches === null) {
+        this._cachedFindMatches = this._model.findMatches(this._searchText, true, false, this._matchCase, this._wordSeparators, false).map((m) => m.range);
+        this._cachedFindMatches.sort(Range.compareRangesUsingStarts);
+      }
+      return this._cachedFindMatches;
+    }
+  };
+  var SelectionHighlighter = class SelectionHighlighter2 extends Disposable {
+    static {
+      SelectionHighlighter_1 = this;
+    }
+    static {
+      this.ID = "editor.contrib.selectionHighlighter";
+    }
+    constructor(editor2, _languageFeaturesService) {
+      super();
+      this._languageFeaturesService = _languageFeaturesService;
+      this.editor = editor2;
+      this._isEnabled = editor2.getOption(
+        122
+        /* EditorOption.selectionHighlight */
+      );
+      this._isEnabledMultiline = editor2.getOption(
+        124
+        /* EditorOption.selectionHighlightMultiline */
+      );
+      this._maxLength = editor2.getOption(
+        123
+        /* EditorOption.selectionHighlightMaxLength */
+      );
+      this._decorations = editor2.createDecorationsCollection();
+      this.updateSoon = this._register(new RunOnceScheduler(() => this._update(), 300));
+      this.state = null;
+      this._register(editor2.onDidChangeConfiguration((e) => {
+        this._isEnabled = editor2.getOption(
+          122
+          /* EditorOption.selectionHighlight */
+        );
+        this._isEnabledMultiline = editor2.getOption(
+          124
+          /* EditorOption.selectionHighlightMultiline */
+        );
+        this._maxLength = editor2.getOption(
+          123
+          /* EditorOption.selectionHighlightMaxLength */
+        );
+      }));
+      this._register(editor2.onDidChangeCursorSelection((e) => {
+        if (!this._isEnabled) {
+          return;
+        }
+        if (e.selection.isEmpty()) {
+          if (e.reason === 3) {
+            if (this.state) {
+              this._setState(null);
+            }
+            this.updateSoon.schedule();
+          } else {
+            this._setState(null);
+          }
+        } else {
+          this._update();
+        }
+      }));
+      this._register(editor2.onDidChangeModel((e) => {
+        this._setState(null);
+      }));
+      this._register(editor2.onDidChangeModelContent((e) => {
+        if (this._isEnabled) {
+          this.updateSoon.schedule();
+        }
+      }));
+      const findController = CommonFindController.get(editor2);
+      if (findController) {
+        this._register(findController.getState().onFindReplaceStateChange((e) => {
+          this._update();
+        }));
+      }
+      this.updateSoon.schedule();
+    }
+    _update() {
+      this._setState(SelectionHighlighter_1._createState(this.state, this._isEnabled, this._isEnabledMultiline, this._maxLength, this.editor));
+    }
+    static _createState(oldState, isEnabled, isEnabledMultiline, maxLength, editor2) {
+      if (!isEnabled) {
+        return null;
+      }
+      if (!editor2.hasModel()) {
+        return null;
+      }
+      if (!isEnabledMultiline) {
+        const s15 = editor2.getSelection();
+        if (s15.startLineNumber !== s15.endLineNumber) {
+          return null;
+        }
+      }
+      const multiCursorController = MultiCursorSelectionController.get(editor2);
+      if (!multiCursorController) {
+        return null;
+      }
+      const findController = CommonFindController.get(editor2);
+      if (!findController) {
+        return null;
+      }
+      let r4 = multiCursorController.getSession(findController);
+      if (!r4) {
+        const allSelections = editor2.getSelections();
+        if (allSelections.length > 1) {
+          const findState2 = findController.getState();
+          const matchCase = findState2.matchCase;
+          const selectionsContainSameText = modelRangesContainSameText(editor2.getModel(), allSelections, matchCase);
+          if (!selectionsContainSameText) {
+            return null;
+          }
+        }
+        r4 = MultiCursorSession.create(editor2, findController);
+      }
+      if (!r4) {
+        return null;
+      }
+      if (r4.currentMatch) {
+        return null;
+      }
+      if (/^[ \t]+$/.test(r4.searchText)) {
+        return null;
+      }
+      if (maxLength > 0 && r4.searchText.length > maxLength) {
+        return null;
+      }
+      const findState = findController.getState();
+      const caseSensitive = findState.matchCase;
+      if (findState.isRevealed) {
+        let findStateSearchString = findState.searchString;
+        if (!caseSensitive) {
+          findStateSearchString = findStateSearchString.toLowerCase();
+        }
+        let mySearchString = r4.searchText;
+        if (!caseSensitive) {
+          mySearchString = mySearchString.toLowerCase();
+        }
+        if (findStateSearchString === mySearchString && r4.matchCase === findState.matchCase && r4.wholeWord === findState.wholeWord && !findState.isRegex) {
+          return null;
+        }
+      }
+      return new SelectionHighlighterState(editor2.getModel(), r4.searchText, r4.matchCase, r4.wholeWord ? editor2.getOption(
+        148
+        /* EditorOption.wordSeparators */
+      ) : null, oldState);
+    }
+    _setState(newState) {
+      this.state = newState;
+      if (!this.state) {
+        this._decorations.clear();
+        return;
+      }
+      if (!this.editor.hasModel()) {
+        return;
+      }
+      const model = this.editor.getModel();
+      if (model.isTooLargeForTokenization()) {
+        return;
+      }
+      const allMatches = this.state.findMatches();
+      const selections = this.editor.getSelections();
+      selections.sort(Range.compareRangesUsingStarts);
+      const matches = [];
+      for (let i = 0, j3 = 0, len = allMatches.length, lenJ = selections.length; i < len; ) {
+        const match2 = allMatches[i];
+        if (j3 >= lenJ) {
+          matches.push(match2);
+          i++;
+        } else {
+          const cmp3 = Range.compareRangesUsingStarts(match2, selections[j3]);
+          if (cmp3 < 0) {
+            if (selections[j3].isEmpty() || !Range.areIntersecting(match2, selections[j3])) {
+              matches.push(match2);
+            }
+            i++;
+          } else if (cmp3 > 0) {
+            j3++;
+          } else {
+            i++;
+            j3++;
+          }
+        }
+      }
+      const occurrenceHighlighting = this.editor.getOption(
+        90
+        /* EditorOption.occurrencesHighlight */
+      ) !== "off";
+      const hasSemanticHighlights = this._languageFeaturesService.documentHighlightProvider.has(model) && occurrenceHighlighting;
+      const decorations = matches.map((r4) => {
+        return {
+          range: r4,
+          options: getSelectionHighlightDecorationOptions(hasSemanticHighlights)
+        };
+      });
+      this._decorations.set(decorations);
+    }
+    dispose() {
+      this._setState(null);
+      super.dispose();
+    }
+  };
+  SelectionHighlighter = SelectionHighlighter_1 = __decorate95([
+    __param88(1, ILanguageFeaturesService)
+  ], SelectionHighlighter);
+  function modelRangesContainSameText(model, ranges2, matchCase) {
+    const selectedText = getValueInRange(model, ranges2[0], !matchCase);
+    for (let i = 1, len = ranges2.length; i < len; i++) {
+      const range2 = ranges2[i];
+      if (range2.isEmpty()) {
+        return false;
+      }
+      const thisSelectedText = getValueInRange(model, range2, !matchCase);
+      if (selectedText !== thisSelectedText) {
+        return false;
+      }
+    }
+    return true;
+  }
+  function getValueInRange(model, range2, toLowerCase) {
+    const text4 = model.getValueInRange(range2);
+    return toLowerCase ? text4.toLowerCase() : text4;
+  }
+  var FocusNextCursor = class extends EditorAction {
+    constructor() {
+      super({
+        id: "editor.action.focusNextCursor",
+        label: localize2(1355, "Focus Next Cursor"),
+        metadata: {
+          description: localize(1342, "Focuses the next cursor"),
+          args: []
+        },
+        precondition: void 0
+      });
+    }
+    run(accessor, editor2, args) {
+      if (!editor2.hasModel()) {
+        return;
+      }
+      const viewModel = editor2._getViewModel();
+      if (viewModel.cursorConfig.readOnly) {
+        return;
+      }
+      viewModel.model.pushStackElement();
+      const previousCursorState = Array.from(viewModel.getCursorStates());
+      const firstCursor = previousCursorState.shift();
+      if (!firstCursor) {
+        return;
+      }
+      previousCursorState.push(firstCursor);
+      viewModel.setCursorStates(args.source, 3, previousCursorState);
+      viewModel.revealPrimaryCursor(args.source, true);
+      announceCursorChange(previousCursorState, viewModel.getCursorStates());
+    }
+  };
+  var FocusPreviousCursor = class extends EditorAction {
+    constructor() {
+      super({
+        id: "editor.action.focusPreviousCursor",
+        label: localize2(1356, "Focus Previous Cursor"),
+        metadata: {
+          description: localize(1343, "Focuses the previous cursor"),
+          args: []
+        },
+        precondition: void 0
+      });
+    }
+    run(accessor, editor2, args) {
+      if (!editor2.hasModel()) {
+        return;
+      }
+      const viewModel = editor2._getViewModel();
+      if (viewModel.cursorConfig.readOnly) {
+        return;
+      }
+      viewModel.model.pushStackElement();
+      const previousCursorState = Array.from(viewModel.getCursorStates());
+      const firstCursor = previousCursorState.pop();
+      if (!firstCursor) {
+        return;
+      }
+      previousCursorState.unshift(firstCursor);
+      viewModel.setCursorStates(args.source, 3, previousCursorState);
+      viewModel.revealPrimaryCursor(args.source, true);
+      announceCursorChange(previousCursorState, viewModel.getCursorStates());
+    }
+  };
+  registerEditorContribution(
+    MultiCursorSelectionController.ID,
+    MultiCursorSelectionController,
+    4
+    /* EditorContributionInstantiation.Lazy */
+  );
+  registerEditorContribution(
+    SelectionHighlighter.ID,
+    SelectionHighlighter,
+    1
+    /* EditorContributionInstantiation.AfterFirstRender */
+  );
+  registerEditorAction(InsertCursorAbove);
+  registerEditorAction(InsertCursorBelow);
+  registerEditorAction(InsertCursorAtEndOfEachLineSelected);
+  registerEditorAction(AddSelectionToNextFindMatchAction);
+  registerEditorAction(AddSelectionToPreviousFindMatchAction);
+  registerEditorAction(MoveSelectionToNextFindMatchAction);
+  registerEditorAction(MoveSelectionToPreviousFindMatchAction);
+  registerEditorAction(SelectHighlightsAction);
+  registerEditorAction(CompatChangeAll);
+  registerEditorAction(InsertCursorAtEndOfLineSelected);
+  registerEditorAction(InsertCursorAtTopOfLineSelected);
+  registerEditorAction(FocusNextCursor);
+  registerEditorAction(FocusPreviousCursor);
+
   // node_modules/monaco-editor/esm/vs/editor/contrib/contextmenu/browser/contextmenu.js
   init_dom();
   init_actionViewItems();
@@ -194330,13 +195511,13 @@ https://creativecommons.org/licenses/by/4.0/
   init_keybinding();
   init_configuration();
   init_workspace();
-  var __decorate95 = function(decorators, target, key4, desc) {
+  var __decorate96 = function(decorators, target, key4, desc) {
     var c = arguments.length, r4 = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key4) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r4 = Reflect.decorate(decorators, target, key4, desc);
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r4 = (c < 3 ? d(r4) : c > 3 ? d(target, key4, r4) : d(target, key4)) || r4;
     return c > 3 && r4 && Object.defineProperty(target, key4, r4), r4;
   };
-  var __param88 = function(paramIndex, decorator) {
+  var __param89 = function(paramIndex, decorator) {
     return function(target, key4) {
       decorator(target, key4, paramIndex);
     };
@@ -194634,14 +195815,14 @@ https://creativecommons.org/licenses/by/4.0/
       this._toDispose.dispose();
     }
   };
-  ContextMenuController = ContextMenuController_1 = __decorate95([
-    __param88(1, IContextMenuService),
-    __param88(2, IContextViewService),
-    __param88(3, IContextKeyService),
-    __param88(4, IKeybindingService),
-    __param88(5, IMenuService),
-    __param88(6, IConfigurationService),
-    __param88(7, IWorkspaceContextService)
+  ContextMenuController = ContextMenuController_1 = __decorate96([
+    __param89(1, IContextMenuService),
+    __param89(2, IContextViewService),
+    __param89(3, IContextKeyService),
+    __param89(4, IKeybindingService),
+    __param89(5, IMenuService),
+    __param89(6, IConfigurationService),
+    __param89(7, IWorkspaceContextService)
   ], ContextMenuController);
   var ShowContextMenu = class extends EditorAction {
     constructor() {
@@ -196120,13 +197301,13 @@ https://creativecommons.org/licenses/by/4.0/
   init_uri();
   init_model();
   init_configuration();
-  var __decorate96 = function(decorators, target, key4, desc) {
+  var __decorate97 = function(decorators, target, key4, desc) {
     var c = arguments.length, r4 = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key4) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r4 = Reflect.decorate(decorators, target, key4, desc);
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r4 = (c < 3 ? d(r4) : c > 3 ? d(target, key4, r4) : d(target, key4)) || r4;
     return c > 3 && r4 && Object.defineProperty(target, key4, r4), r4;
   };
-  var __param89 = function(paramIndex, decorator) {
+  var __param90 = function(paramIndex, decorator) {
     return function(target, key4) {
       decorator(target, key4, paramIndex);
     };
@@ -196552,12 +197733,12 @@ https://creativecommons.org/licenses/by/4.0/
       );
     }
   };
-  FoldingController = FoldingController_1 = __decorate96([
-    __param89(1, IContextKeyService),
-    __param89(2, ILanguageConfigurationService),
-    __param89(3, INotificationService),
-    __param89(4, ILanguageFeatureDebounceService),
-    __param89(5, ILanguageFeaturesService)
+  FoldingController = FoldingController_1 = __decorate97([
+    __param90(1, IContextKeyService),
+    __param90(2, ILanguageConfigurationService),
+    __param90(3, INotificationService),
+    __param90(4, ILanguageFeatureDebounceService),
+    __param90(5, ILanguageFeaturesService)
   ], FoldingController);
   var RangesLimitReporter = class extends Disposable {
     constructor(editor2) {
@@ -198052,13 +199233,13 @@ https://creativecommons.org/licenses/by/4.0/
   // node_modules/monaco-editor/esm/vs/editor/contrib/linesOperations/browser/moveLinesCommand.js
   init_autoIndent();
   init_enterAction();
-  var __decorate97 = function(decorators, target, key4, desc) {
+  var __decorate98 = function(decorators, target, key4, desc) {
     var c = arguments.length, r4 = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key4) : desc, d;
     if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r4 = Reflect.decorate(decorators, target, key4, desc);
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r4 = (c < 3 ? d(r4) : c > 3 ? d(target, key4, r4) : d(target, key4)) || r4;
     return c > 3 && r4 && Object.defineProperty(target, key4, r4), r4;
   };
-  var __param90 = function(paramIndex, decorator) {
+  var __param91 = function(paramIndex, decorator) {
     return function(target, key4) {
       decorator(target, key4, paramIndex);
     };
@@ -198340,8 +199521,8 @@ https://creativecommons.org/licenses/by/4.0/
       return result;
     }
   };
-  MoveLinesCommand = __decorate97([
-    __param90(3, ILanguageConfigurationService)
+  MoveLinesCommand = __decorate98([
+    __param91(3, ILanguageConfigurationService)
   ], MoveLinesCommand);
 
   // node_modules/monaco-editor/esm/vs/editor/contrib/linesOperations/browser/sortLinesCommand.js
@@ -215672,7 +216853,7 @@ https://creativecommons.org/licenses/by/4.0/
     restore_reflow_anchor(scroller, root, anchor);
   }
   function bind_reading_reflow(scroller, root) {
-    const blocks3 = acquire_reading_blocks(root);
+    const blocks4 = acquire_reading_blocks(root);
     let disposed = false, frame3 = 0, anchor;
     let geometry = "", restored_scroll;
     let zooming = false;
@@ -215692,7 +216873,7 @@ https://creativecommons.org/licenses/by/4.0/
       if (anchor && root.contains(anchor.node) && anchor.offset < anchor.node.length) {
         if (zooming || host_changed) {
           zooming = true;
-          blocks3.hold(release_zoom);
+          blocks4.hold(release_zoom);
           return anchor;
         }
         const rect = character_rect(anchor.node, anchor.offset), view = scroller.getBoundingClientRect();
@@ -215700,7 +216881,7 @@ https://creativecommons.org/licenses/by/4.0/
       } else anchor = void 0;
       anchor ??= capture_reflow_anchor(scroller, root, fence);
       zooming = !!anchor;
-      if (zooming) blocks3.hold(release_zoom);
+      if (zooming) blocks4.hold(release_zoom);
       return anchor;
     };
     const lifetime = new AbortController();
@@ -215721,7 +216902,7 @@ https://creativecommons.org/licenses/by/4.0/
       if (!restored) {
         release_zoom();
         anchor = capture_reflow_anchor(scroller, root, anchor?.fence);
-      } else if (zooming) blocks3.hold(release_zoom);
+      } else if (zooming) blocks4.hold(release_zoom);
     };
     const resize = new ResizeObserver(() => {
       if (zooming || size() !== geometry) restore();
@@ -215747,7 +216928,7 @@ https://creativecommons.org/licenses/by/4.0/
         capture();
       }
       action();
-      blocks3.invalidate();
+      blocks4.invalidate();
       restore();
       if (!zooming && !frame3) frame3 = requestAnimationFrame(() => {
         frame3 = 0;
@@ -215759,7 +216940,7 @@ https://creativecommons.org/licenses/by/4.0/
       lifetime.abort();
       cancelAnimationFrame(frame3);
       resize.disconnect();
-      blocks3.dispose();
+      blocks4.dispose();
       scroller.removeEventListener("scroll", scroll);
       anchor = void 0;
       if (active_bindings.get(root) === binding) active_bindings.delete(root);
@@ -215768,8 +216949,8 @@ https://creativecommons.org/licenses/by/4.0/
     return binding;
   }
   function bind_workspace_reading_reflow() {
-    const readers2 = "#write,.typ-markdown-preview", source = "#typora-source .CodeMirror";
-    const targets = readers2 + "," + source, excluded = ".workspace-link-preview,.workspace-lookup-preview";
+    const readers3 = "#write,.typ-markdown-preview", source = "#typora-source .CodeMirror";
+    const targets = readers3 + "," + source, excluded2 = ".workspace-link-preview,.workspace-lookup-preview";
     const sources = /* @__PURE__ */ new Map();
     const initializing = /* @__PURE__ */ new Set();
     const bindings9 = /* @__PURE__ */ new Map();
@@ -215794,9 +216975,9 @@ https://creativecommons.org/licenses/by/4.0/
         if (binding) sources.set(root, binding);
         else initializing.add(root);
       }
-      for (const root of bindings9.keys()) if (!root.isConnected || !root.matches(readers2)) release(root);
-      for (const root of document.querySelectorAll(readers2)) {
-        let scroller = root.closest(excluded) ? null : root.parentElement;
+      for (const root of bindings9.keys()) if (!root.isConnected || !root.matches(readers3)) release(root);
+      for (const root of document.querySelectorAll(readers3)) {
+        let scroller = root.closest(excluded2) ? null : root.parentElement;
         while (scroller && scroller !== document.body && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
         if (bindings9.get(root)?.scroller === scroller) continue;
         release(root);
@@ -218872,7 +220053,7 @@ https://creativecommons.org/licenses/by/4.0/
     const layout2 = bind_reading_image_layout(root, selector2);
     const selection = bind_reading_image_selection(root, selector2);
     const controls = bind_reading_media_entries(root), entries3 = /* @__PURE__ */ new Map();
-    const blocks3 = /* @__PURE__ */ new Map();
+    const blocks4 = /* @__PURE__ */ new Map();
     const controller = new AbortController(), { signal } = controller;
     let disposed = false, frame3 = 0, write = null, hovered;
     let session;
@@ -218933,16 +220114,16 @@ https://creativecommons.org/licenses/by/4.0/
       layout2.update(images);
       selection.update();
       const sources = new Map(images.map((image) => [image, image]));
-      blocks3.clear();
+      blocks4.clear();
       if (links) {
         write = root.querySelector("content > #write");
         if (write) for (const { anchor, image } of links.native_link_images(write)) {
           sources.set(anchor, image);
           const block3 = reading_image_container(anchor);
           if (block3) {
-            const list3 = blocks3.get(block3);
+            const list3 = blocks4.get(block3);
             if (list3) list3.push(anchor);
-            else blocks3.set(block3, [anchor]);
+            else blocks4.set(block3, [anchor]);
           }
         }
       }
@@ -218968,7 +220149,7 @@ https://creativecommons.org/licenses/by/4.0/
     function projected_at(event) {
       for (const node of event.composedPath()) {
         if (!(node instanceof HTMLElement)) continue;
-        for (const anchor of blocks3.get(node) ?? []) {
+        for (const anchor of blocks4.get(node) ?? []) {
           const box = linked(anchor)?.frame_bounds;
           if (box && event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom) return anchor;
         }
@@ -219012,7 +220193,7 @@ https://creativecommons.org/licenses/by/4.0/
       cancelAnimationFrame(frame3);
       observer3.disconnect();
       for (const [source, entry] of entries3) remove(source, entry);
-      blocks3.clear();
+      blocks4.clear();
       controls.dispose();
       layout2.dispose();
       selection.dispose();
@@ -220507,6 +221688,7 @@ https://creativecommons.org/licenses/by/4.0/
       sync_monaco_code_theme();
     }
     bind_editor(view) {
+      view.getContribution("editor.contrib.selectionHighlighter");
       this.subscriptions.push(bind_monaco_source_clipboard(view));
       this.subscriptions.push(view.onDidFocusEditorText(() => {
         this.last_focused_editor = view;
@@ -228954,7 +230136,7 @@ https://creativecommons.org/licenses/by/4.0/
     if (!root.contains(range2.startContainer) || !root.contains(range2.endContainer)) return;
     const cursor = e.selection.buildUndo();
     if (!cursor || cursor.type !== "cursor") return;
-    const blocks3 = [];
+    const blocks4 = [];
     for (const block3 of root.querySelectorAll("[cid]")) {
       if (block3.querySelector("[cid]") || !range2.intersectsNode(block3)) continue;
       const id = block3.getAttribute("cid"), node = e.getNode(id);
@@ -229018,10 +230200,10 @@ https://creativecommons.org/licenses/by/4.0/
         if (item.end > item.start) runs.push({ start: item.start, end: item.end, color: color_at(item.node.parentElement) });
         if (item.selected) selected.push(item.selected);
       }
-      blocks3.push({ id, table_id: block3.closest('[mdtype="table"][cid]')?.getAttribute("cid") || void 0, source, runs, cuts, selected });
+      blocks4.push({ id, table_id: block3.closest('[mdtype="table"][cid]')?.getAttribute("cid") || void 0, source, runs, cuts, selected });
     }
-    if (!blocks3.length) return;
-    return { editor: e, bundle: file.bundle, owner: owner3, markdown: e.getMarkdown(), cursor: clone3(cursor), blocks: blocks3 };
+    if (!blocks4.length) return;
+    return { editor: e, bundle: file.bundle, owner: owner3, markdown: e.getMarkdown(), cursor: clone3(cursor), blocks: blocks4 };
   }
   function apply_text_color(runtime3, owner3, snapshot, color) {
     const e = snapshot.editor, file = runtime3.File;
@@ -229466,6 +230648,199 @@ https://creativecommons.org/licenses/by/4.0/
     return lifetime;
   }
 
+  // src/reading_selection_highlight.ts
+  var highlight_name = "typora-selection-match";
+  var readers = "#write,.typ-markdown-preview,#typora-source";
+  var blocks3 = "p,li,blockquote,pre,h1,h2,h3,h4,h5,h6,td,th,figcaption,[data-side]";
+  var excluded = "button,input,textarea,select,script,style,svg,math,[hidden],.monaco-editor,.CodeMirror-measure,.CodeMirror-gutters,.CodeMirror-gutter-wrapper,.CodeMirror-cursors,.CodeMirror-selection-layer,.md-meta,.md-diagram-panel-preview,.md-math-block,.md-math-inline";
+  var max_length = 200;
+  var max_marks = 1e4;
+  var work_slice_ms = 4;
+  function element_of(node) {
+    return node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+  }
+  function selected_code(wrapper) {
+    const root = wrapper.closest(readers), editor2 = wrapper.CodeMirror;
+    if (!editor2 || !root) return;
+    const from = editor2.getCursor("from"), to = editor2.getCursor("to");
+    if (from.line !== to.line || to.ch === from.ch || to.ch - from.ch > max_length) return;
+    const handle = editor2.getLineHandleVisualStart?.(from.line);
+    const rendered = handle && editor2.display?.view?.find((row) => row.line === handle);
+    const line = rendered?.text ?? wrapper.querySelectorAll(".CodeMirror-code .CodeMirror-line")[from.line - editor2.getViewport().from];
+    return { root, text: editor2.getSelection(), line, column: from.ch };
+  }
+  function selected_text(selection) {
+    if (!selection?.rangeCount || selection.isCollapsed) return;
+    const range2 = selection.getRangeAt(0);
+    const start = element_of(range2.startContainer), end = element_of(range2.endContainer);
+    const root = start?.closest(readers);
+    if (!root || !root.contains(range2.endContainer) || !root.isConnected || start?.closest(".CodeMirror") || start?.closest(excluded) || end?.closest(excluded) || start?.closest(blocks3) !== end?.closest(blocks3)) return;
+    if (range2.startContainer === range2.endContainer && range2.endOffset - range2.startOffset > max_length) return;
+    return { root, text: range2.toString(), range: range2 };
+  }
+  function* text_runs(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode(node) {
+        if (node instanceof Element) {
+          if (node.matches(excluded)) return NodeFilter.FILTER_REJECT;
+          return node.tagName === "BR" ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+        }
+        return node.nodeValue ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      }
+    });
+    let run;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!(node instanceof Text)) {
+        if (run) yield run;
+        run = void 0;
+        continue;
+      }
+      const parent = node.parentElement;
+      const block3 = parent.closest(blocks3) ?? root;
+      const value = block3.classList.contains("CodeMirror-line") ? parent.getAttribute("cm-text") ?? node.data : node.data;
+      if (!value) continue;
+      if (!run || block3 !== run.block) {
+        if (run) yield run;
+        run = { block: block3, text: "", nodes: [] };
+      }
+      run.nodes.push({ node, offset: run.text.length, length: value.length });
+      run.text += value;
+    }
+    if (run) yield run;
+  }
+  function* match_ranges(run, pattern, selected) {
+    const { nodes, text: text4, block: block3 } = run;
+    let first = 0, last = 0;
+    pattern.lastIndex = 0;
+    for (let match2; match2 = pattern.exec(text4); ) {
+      const start = match2.index, end = pattern.lastIndex;
+      if (block3 === selected.line && start < selected.column + selected.text.length && end > selected.column) continue;
+      while (first + 1 < nodes.length && nodes[first + 1].offset <= start) first++;
+      last = Math.max(first, last);
+      while (last + 1 < nodes.length && nodes[last + 1].offset < end) last++;
+      const startContainer = nodes[first].node, startOffset = start - nodes[first].offset;
+      const endContainer = nodes[last].node, logical_end = end - nodes[last].offset;
+      const endOffset = logical_end === nodes[last].length ? endContainer.length : logical_end;
+      const current2 = selected.range;
+      if (current2 && current2.comparePoint(startContainer, startOffset) <= 0 && current2.comparePoint(endContainer, endOffset) >= 0) {
+        if (!(current2.startContainer === endContainer && current2.startOffset === endOffset) && !(current2.endContainer === startContainer && current2.endOffset === startOffset)) continue;
+      }
+      yield new StaticRange({ startContainer, startOffset, endContainer, endOffset });
+    }
+  }
+  function bind_reading_selection_highlight() {
+    const lifetime = create_workspace_lifetime();
+    const registry = CSS.highlights;
+    let frame3 = 0, root, shadow, code;
+    let index;
+    const clear = () => {
+      cancelAnimationFrame(frame3);
+      frame3 = 0;
+      registry?.delete(highlight_name);
+    };
+    const release = () => {
+      clear();
+      mutation.disconnect();
+      root = void 0;
+      index = void 0;
+    };
+    const draw = (selected) => {
+      const pattern = new RegExp(selected.text.replace(/[.*+?^$(){}|[\]\\]/gu, "\\$&"), "giu");
+      const hits = new Highlight();
+      hits.priority = -1;
+      const rows = index ?? [];
+      function* work() {
+        for (const row of index ?? text_runs(selected.root)) {
+          if (!index) rows.push(row);
+          yield* match_ranges(row, pattern, selected);
+          yield void 0;
+        }
+        index = rows;
+      }
+      const pending = work();
+      const step = () => {
+        frame3 = 0;
+        if (!selected.root.isConnected) {
+          release();
+          return;
+        }
+        const deadline = performance.now() + work_slice_ms;
+        do {
+          const entry = pending.next();
+          if (entry.value) hits.add(entry.value);
+          if (entry.done || hits.size >= max_marks) {
+            if (hits.size) registry.set(highlight_name, hits);
+            return;
+          }
+        } while (performance.now() < deadline);
+        if (hits.size && !registry.has(highlight_name)) registry.set(highlight_name, hits);
+        frame3 = requestAnimationFrame(step);
+      };
+      step();
+    };
+    const refresh = () => {
+      frame3 = 0;
+      if (code && !code.isConnected) set_code();
+      if (shadow && !shadow.isConnected) shadow = void 0;
+      const active2 = code?.contains(document.activeElement) ? code : void 0;
+      const selected = active2 ? selected_code(active2) : selected_text(shadow?.getSelection() ?? document.getSelection());
+      if (!selected || !selected.text.trim() || selected.text.length > max_length || /[\r\n]/u.test(selected.text)) {
+        release();
+        return;
+      }
+      if (root !== selected.root) {
+        release();
+        root = selected.root;
+        mutation.observe(root, { childList: true, subtree: true, characterData: true });
+      }
+      draw(selected);
+    };
+    const schedule2 = () => {
+      clear();
+      if (!code && !shadow && document.getSelection()?.isCollapsed) {
+        if (root) release();
+        return;
+      }
+      frame3 = requestAnimationFrame(refresh);
+    };
+    const mutation = new MutationObserver((records) => {
+      if (records.every((record) => element_of(record.target)?.closest(".CodeMirror-cursors,.CodeMirror-selection-layer,.CodeMirror-measure,.CodeMirror-gutters"))) return;
+      index = void 0;
+      schedule2();
+    });
+    const set_code = (next) => {
+      if (next === code) return;
+      code?.CodeMirror?.off("cursorActivity", schedule2);
+      code = next;
+      code?.CodeMirror?.on("cursorActivity", schedule2);
+    };
+    const activate = (event) => {
+      const target = event.composedPath()[0];
+      if (!(target instanceof Element)) return;
+      if (!target.closest(readers)) {
+        reset2();
+        return;
+      }
+      const tree = target.getRootNode();
+      shadow = tree instanceof ShadowRoot ? tree : void 0;
+      set_code(target.closest(".CodeMirror") ?? void 0);
+      schedule2();
+    };
+    const reset2 = () => {
+      release();
+      set_code();
+      shadow = void 0;
+    };
+    if (registry && typeof Highlight !== "undefined" && typeof StaticRange !== "undefined") {
+      lifetime.listen(document, "selectionchange", schedule2);
+      lifetime.listen(document, "focusin", activate, true);
+      lifetime.listen(document, "pointerdown", activate, true);
+      lifetime.listen(window, "linux-note-workspace-context-changed", reset2);
+      lifetime.add(reset2);
+    }
+    return { reset: reset2, dispose: lifetime.dispose };
+  }
+
   // src/file_path_actions.ts
   var active_dispose2;
   function bind_file_path_actions() {
@@ -229871,13 +231246,13 @@ https://creativecommons.org/licenses/by/4.0/
     return detail.result || Promise.resolve([]);
   }
   function bind_git_file_title_actions(host, controller_for) {
-    const readers2 = /* @__PURE__ */ new Set();
+    const readers3 = /* @__PURE__ */ new Set();
     let disposed = false;
     const entries3 = async (request) => {
       const { file_path, current: current2, signal } = request;
       if (disposed || signal.aborted || !current2() || !host.path_api.isAbsolute(file_path)) return [];
       const directory = host.path_api.dirname(file_path), reader = host.runner(load_graph_settings(localStorage, directory));
-      readers2.add(reader);
+      readers3.add(reader);
       const cancel = () => reader.cancel();
       signal.addEventListener("abort", cancel, { once: true });
       const valid = () => !disposed && !signal.aborted && current2();
@@ -229931,7 +231306,7 @@ https://creativecommons.org/licenses/by/4.0/
       } finally {
         signal.removeEventListener("abort", cancel);
         reader.dispose?.();
-        readers2.delete(reader);
+        readers3.delete(reader);
       }
     };
     const contribute = (event) => {
@@ -229943,8 +231318,8 @@ https://creativecommons.org/licenses/by/4.0/
       if (disposed) return;
       disposed = true;
       document.removeEventListener(FILE_TITLE_ACTIONS_EVENT, contribute);
-      for (const reader of readers2) reader.dispose?.();
-      readers2.clear();
+      for (const reader of readers3) reader.dispose?.();
+      readers3.clear();
     } };
   }
 
@@ -230329,15 +231704,15 @@ https://creativecommons.org/licenses/by/4.0/
   }
 
   // src/terminal_state.ts
-  var readers = /* @__PURE__ */ new WeakMap();
+  var readers2 = /* @__PURE__ */ new WeakMap();
   function bind_terminal_state(owner3, read3) {
-    readers.set(owner3, read3);
+    readers2.set(owner3, read3);
     return () => {
-      if (readers.get(owner3) === read3) readers.delete(owner3);
+      if (readers2.get(owner3) === read3) readers2.delete(owner3);
     };
   }
   function read_terminal_state(owner3) {
-    return readers.get(owner3)?.();
+    return readers2.get(owner3)?.();
   }
 
   // node_modules/@xterm/xterm/css/xterm.css
@@ -273340,6 +274715,17 @@ https://creativecommons.org/licenses/by/4.0/
     schema: 1,
     releases: [
       {
+        sequence: 2026122501,
+        version: "2026.12.25.1",
+        date: "2026-12-25",
+        notes: [
+          "\u5728\u6E90\u7801\u3001Markdown \u6B63\u6587\u6216\u4EE3\u7801\u5757\u4E2D\u9009\u4E2D\u6587\u5B57\uFF0C\u540C\u4E00\u89C6\u56FE\u5185\u7684\u5176\u4ED6\u5339\u914D\u4F1A\u968F\u9009\u533A\u9AD8\u4EAE\u3002\u652F\u6301\u53CC\u51FB\u3001\u62D6\u9009\u548C\u952E\u76D8\u6269\u9009\uFF0C\u53D6\u6D88\u9009\u533A\u5373\u53EF\u6E05\u9664\u3002"
+        ],
+        notes_en: [
+          "Selecting text in source files, Markdown or code blocks now highlights other matches in the same view. Double-click, drag or extend the selection with the keyboard. Collapse the selection to clear the highlights."
+        ]
+      },
+      {
         sequence: 2026122402,
         version: "2026.12.24.2",
         date: "2026-12-24",
@@ -284225,7 +285611,7 @@ https://creativecommons.org/licenses/by/4.0/
       });
       return result;
     };
-    const excluded = (file_path, options2) => Object.entries(options2.exclude).some(([pattern, enabled]) => enabled && [
+    const excluded2 = (file_path, options2) => Object.entries(options2.exclude).some(([pattern, enabled]) => enabled && [
       file_path.replaceAll("\\", "/"),
       options2.workspace_root ? path_api.relative(options2.workspace_root, file_path).replaceAll("\\", "/") : path_api.basename(file_path)
     ].some((path2) => history_glob_matches(pattern, path2)));
@@ -284242,7 +285628,7 @@ https://creativecommons.org/licenses/by/4.0/
     const record = (file_path, input, source = "File Saved", force = false) => {
       if (!path_api.isAbsolute(file_path)) return Promise.resolve(void 0);
       const options2 = read_options();
-      if (!options2.enabled || excluded(file_path, options2) || detect_binary_bytes(input)) return Promise.resolve(void 0);
+      if (!options2.enabled || excluded2(file_path, options2) || detect_binary_bytes(input)) return Promise.resolve(void 0);
       const bytes = input.slice();
       return serialize(file_path, async () => {
         const entries3 = await list3(file_path), digest = hash2(bytes), previous = entries3[0];
@@ -284308,7 +285694,7 @@ https://creativecommons.org/licenses/by/4.0/
     }
     async function capture(file_path, source = "File Saved", force = false) {
       const options2 = read_options();
-      if (!options2.enabled || excluded(file_path, options2)) return;
+      if (!options2.enabled || excluded2(file_path, options2)) return;
       const stat = await fs2.stat(file_path);
       if (!stat.isFile()) return;
       return record(file_path, await read_snapshot(file_path), source, force);
@@ -291134,6 +292520,8 @@ https://creativecommons.org/licenses/by/4.0/
     const core = window[Symbol.for("typora-code:workspace")];
     if (core?.app) lifetime.add(() => bind_workspace_editor_status(core).dispose());
     reading_binding = lifetime.own(bind_reading_navigation());
+    const selection = lifetime.own(bind_reading_selection_highlight());
+    lifetime.add(core?.app?.workspace.on("file:will-open", selection.reset));
     lifetime.own(bind_file_path_actions());
     if (core?.app) lifetime.own(bind_markdown_color_menu(core));
     performance.mark("typora-code:git-bind:start");
