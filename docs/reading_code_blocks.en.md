@@ -8,6 +8,8 @@
 
 The old comparison read a hidden zero-width CodeMirror instance while the HTML visualization was visible. The cached blue delimiters belonged to the previous mode. First-frame sampling also showed that the old mode can persist on reveal until the resize observer runs. Synchronize that editor when its source becomes visible, leaving subsequent size changes to normal layout. VS Code 68070681 assigns #808080 to punctuation.definition.tag and #569CD6 to entity.name.tag in `extensions/theme-defaults/themes/dark_vs.json`. Use the same TextMate scopes in both views. Open the code from the visualization and inspect visible lines on first display and after theme changes. Avoid forced rendering in hidden editors. Keep preview rendering independent of live editors, preserve native fallback on failure and release work with its owner. Compare actual per-character colors for multiple languages in the native, split and read-only views across light and dark themes. Distinguish tag names from punctuation explicitly.
 
+This revises R087.4 only for an outstanding invalidation when opening source. Activate the existing model and let the layout owner apply the pending refresh immediately. Reopening an unchanged block at the same width does not require another refresh. Of 20 activations in each SVG scenario, one per scenario included a refresh.
+
 <a id="section_d07d8ed0d4d4"></a>
 ## R068.9 Wheel Ownership for Collapsing Code
 
