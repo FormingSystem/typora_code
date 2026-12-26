@@ -3,6 +3,8 @@
 <a id="section_021365874446"></a>
 # R077 Test temporary product lifecycle
 
+2026-12-26. A factory host can open an update dialog during input and rendering tests. Disable the host's background update check in each disposable profile. Keep welcome-screen scenarios, workbench update tests and the installed user profile independent. Check the recorded window list and rerun trusted wheel delivery and SVG scroll restoration with the original assertions.
+
 2026-09-25: Native acceptance copies the entire host each time, installs test cases by copying the distribution files and generates multiple isolated backups; the runner only terminates processes, not recovers payloads. Failed test cases and temporary UI directories are also retained for a long time. The host has accumulated about 226GiB of such directories, and users have manually cleaned them up. The new rules only manage test-generated products. Real Typora's backup, user documents, themes, and configurations are not within the automatic cleanup scope.
 
 <a id="section_05207b74f6ab"></a>

@@ -117,7 +117,8 @@ try:
         target = user_data / 'linux_note_enhancements/terminal_runtime' / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    profile = {'framelessWindow': True, 'enableAutoSave': False}
+    # The factory updater can take focus from the private desktop during trusted input.
+    profile = {'framelessWindow': True, 'enableAutoSave': False, 'enableAutoUpdate': False}
     if fixture_path.name in ('image_layout_native.js', 'go_line_native.js', 'code_edit_stability_native.js',
                              'document_browse_native.js', 'menu_slots_native.js', 'code_shrink_native.js',
                              'quick_open_glob_native.js', 'terminal_scrollback_native.js',
@@ -126,8 +127,8 @@ try:
                            'rename_dismiss_native.js', 'language_plugins_native.js', 'git_interactions_native.js',
                            'window_restore_native.js', 'dismissal_native.js', 'code_editor_colors_native.js',
                            'code_analysis_native.js', 'math_stability_native.js', 'selection_highlight_native.js', 'fence_response_native.js', 'sidebar_resize_native.js'):
-        # These interactions require a normal document window with no first-launch or updater dialog.
-        profile.update(version=host_version, didShowWelcomePanel2=True, enableAutoUpdate=False)
+        # These interactions also need a document window without the first-launch dialog.
+        profile.update(version=host_version, didShowWelcomePanel2=True)
     if fixture_path.name in ('math_stability_native.js', 'fence_response_native.js'):
         profile.update(noHintForUnibody=True, enable_inline_math=True, theme='vscode_2026_default_light.css')
     (user_data / 'profile.data').write_text(json.dumps(profile).encode('utf-8').hex(), encoding='ascii')
